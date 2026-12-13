@@ -1,19 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { emitTo } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { exit } from "@tauri-apps/plugin-process";
 
 const { t } = useI18n();
 
 async function navigateTo(route: string) {
-  const mainWindow = await WebviewWindow.getByLabel("main");
-  if (mainWindow) {
-    await mainWindow.show();
-    await mainWindow.setFocus();
-  }
-  await emitTo("main", "navigate", route);
+  await invoke("open_main_route", { route });
   await getCurrentWindow().hide();
 }
 
@@ -22,9 +16,9 @@ async function quitApp() {
 }
 
 const itemClass =
-  "group flex h-6 w-full items-center justify-between rounded-[5px] px-2 text-body text-fg outline-none hover:bg-accent hover:text-white focus-visible:bg-accent focus-visible:text-white";
+  "group flex h-7 w-full items-center justify-between rounded-md px-2 text-body text-fg outline-none hover:bg-sidebar hover:text-rail-fg focus-visible:bg-sidebar focus-visible:text-rail-fg";
 const shortcutClass =
-  "font-sans text-body tracking-wider text-fg-muted group-hover:text-white/80 group-focus-visible:text-white/80";
+  "text-caption tabular-nums tracking-wide text-fg-muted group-hover:text-rail-fg/70 group-focus-visible:text-rail-fg/70";
 </script>
 
 <template>

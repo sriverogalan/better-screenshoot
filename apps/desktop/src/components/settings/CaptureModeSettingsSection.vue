@@ -265,12 +265,12 @@ onUnmounted(() => {
           class="mt-px flex size-4 shrink-0 items-center justify-center rounded-full transition-colors"
           :class="
             currentMode === option.value
-              ? 'bg-accent shadow-control'
-              : 'bg-field shadow-[inset_0_0_0_1px_var(--color-fg-tertiary)]'
+              ? 'bg-sidebar'
+              : 'border border-sep bg-field'
           "
           aria-hidden="true"
         >
-          <span v-if="currentMode === option.value" class="size-1.5 rounded-full bg-white" />
+          <span v-if="currentMode === option.value" class="size-1.5 rounded-full bg-rail-fg" />
         </span>
         <span class="min-w-0 flex-1">
           <span class="block text-body font-medium text-fg">{{ option.title }}</span>

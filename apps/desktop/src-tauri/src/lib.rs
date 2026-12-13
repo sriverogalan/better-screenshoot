@@ -5,6 +5,7 @@ mod commands;
 mod deep_link;
 mod display_geometry;
 mod errors;
+mod instance_forward;
 mod shortcuts;
 mod state;
 mod system_capture;
@@ -16,12 +17,31 @@ mod window_layout;
 
 use tauri::{Emitter, Manager};
 use tauri_plugin_autostart::MacosLauncher;
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_single_instance::init as single_instance;
 
 use state::{load_settings, save_settings, AppState};
 
+/// Unsticks the macOS single-instance listener. Its accept loop reads with a
+/// blocking call on the async runtime, so a capture or window task spawned from
+/// that callback sits queued until some other connection arrives.
+#[cfg(target_os = "macos")]
+fn wake_instance_listener() {
+    std::thread::spawn(|| {
+        use std::io::Write;
+        let Ok(mut stream) = std::os::unix::net::UnixStream::connect(
+            "/tmp/com_betterscreenshoot_app_si.sock",
+        ) else {
+            return;
+        };
+        let _ = stream.write_all(b"/\0\0better-screenshoot\0betterscreenshoot://noop");
+    });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    instance_forward::forward_to_primary_instance();
+
     let app_state = AppState::new();
 
     tauri::Builder::default()
@@ -45,7 +65,15 @@ pub fn run() {
         )
         .plugin(single_instance(|app, args, _cwd| {
             if let Some(url) = args.iter().find(|a| a.starts_with("betterscreenshoot://")) {
-                deep_link::handle_deep_link(app, vec![url.clone()]);
+                // `noop` is the wake-up below, not a user action.
+                if url != "betterscreenshoot://noop" {
+                    deep_link::handle_deep_link(app, vec![url.clone()]);
+                    // The single-instance listener blocks its runtime thread on
+                    // the next read, so the task just spawned above is not polled
+                    // until another connection arrives. Poke it.
+                    #[cfg(target_os = "macos")]
+                    wake_instance_listener();
+                }
             } else if !capture_session::is_active_fresh() {
                 if let Some(main) = app.get_webview_window("main") {
                     let hub_epoch = capture_session::current_hub_show_epoch();
@@ -105,6 +133,19 @@ pub fn run() {
                 let _ = editor.hide();
             }
 
+            // macOS delivers betterscreenshoot:// to the running app as an
+            // open-url event. The single-instance callback only sees a second
+            // process, which Launch Services does not start for a URL.
+            let link_handle = handle.clone();
+            app.deep_link().on_open_url(move |event| {
+                let urls = event
+                    .urls()
+                    .into_iter()
+                    .map(|url| url.to_string())
+                    .collect();
+                deep_link::handle_deep_link(&link_handle, urls);
+            });
+
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -155,6 +196,7 @@ pub fn run() {
             window_layout::reset_main_window_layout,
             window_layout::exit_main_editor_mode,
             shortcuts::handle_capture_action,
+            shortcuts::open_main_route,
             tray::update_tray_tooltip,
         ])
         .build(tauri::generate_context!())

@@ -262,6 +262,9 @@ async fn hide_detached_editor_window(app: &AppHandle) {
 }
 
 async fn prepare_capture_surface(app: &AppHandle) -> Result<WebviewWindow, String> {
+    if capture_session::hub_owns_screen() {
+        return Err(app_error("hubRequested"));
+    }
     let main = app
         .get_webview_window("main")
         .ok_or_else(|| app_error("mainWindowNotFound"))?;
@@ -313,6 +316,10 @@ async fn maintain_capture_surface(app: &AppHandle) {
     let mut tick = 0u32;
 
     loop {
+        if !crate::window_layout::is_main_editor_mode() || capture_session::is_active() {
+            break;
+        }
+
         let Some(surface) = app.get_webview_window("main") else {
             break;
         };
@@ -348,7 +355,9 @@ async fn maintain_capture_surface(app: &AppHandle) {
         tokio::time::sleep(tokio::time::Duration::from_millis(delay_ms)).await;
     }
 
-    crate::window_layout::set_main_editor_mode(false);
+    if !capture_session::is_active() {
+        crate::window_layout::set_main_editor_mode(false);
+    }
 }
 
 async fn editor_open_failed(app: &AppHandle, record: &SavedCapture, tried_fullscreen: bool) {
@@ -462,10 +471,25 @@ async fn present_editor_with_capture(
     };
 
     // Preload the capture while the window stays hidden: the image will be ready when shown.
+    if capture_session::hub_owns_screen() {
+        crate::window_layout::set_main_editor_mode(false);
+        return false;
+    }
+
     deliver_capture_to_editor(&surface, record).await;
     tokio::time::sleep(tokio::time::Duration::from_millis(40)).await;
 
+    if capture_session::hub_owns_screen() {
+        crate::window_layout::set_main_editor_mode(false);
+        return false;
+    }
+
     present_editor_window(&surface, fullscreen).await;
+
+    if capture_session::hub_owns_screen() {
+        crate::window_layout::set_main_editor_mode(false);
+        return false;
+    }
 
     let _ = surface.emit("editor-presented", ());
     let _ = surface.emit("capture-complete", record);
@@ -485,11 +509,24 @@ async fn deliver_capture_to_editor(editor: &WebviewWindow, record: &SavedCapture
 }
 
 fn show_editor_with_capture(app: &AppHandle, record: &SavedCapture, fullscreen: bool) {
+    if capture_session::hub_owns_screen() {
+        return;
+    }
     let app_bg = app.clone();
     let record_bg = record.clone();
     tauri::async_runtime::spawn(async move {
-        let _session_end = capture_session::CaptureSessionEndGuard::current(&app_bg);
-        let opened = present_editor_with_capture(&app_bg, &record_bg, fullscreen).await;
+        if capture_session::hub_owns_screen() {
+            return;
+        }
+        // Release the session once the editor is up. Keeping it for the whole
+        // stay-in-front loop made the next hotkey or URL action a silent no-op.
+        let opened = {
+            let _session_end = capture_session::CaptureSessionEndGuard::current(&app_bg);
+            present_editor_with_capture(&app_bg, &record_bg, fullscreen).await
+        };
+        if capture_session::hub_owns_screen() {
+            return;
+        }
         if opened {
             maintain_capture_surface(&app_bg).await;
         } else {

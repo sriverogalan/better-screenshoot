@@ -1,0 +1,777 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T21:15:00+01:00",
+  "title": "Design System: Better Screenshoot",
+  "extensions": {
+    "colorMeta": {
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#f7f6f2",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#272624",
+          "#464542",
+          "#676663",
+          "#8A8985",
+          "#AFAEAA",
+          "#D1D1CE",
+          "#EFEEED"
+        ]
+      },
+      "carbon": {
+        "role": "primary",
+        "displayName": "Carbon",
+        "canonical": "#1f4e79",
+        "tonalRamp": [
+          "#020C18",
+          "#0D2841",
+          "#1F476E",
+          "#3B6A97",
+          "#5E8DBD",
+          "#87B3DF",
+          "#B5D5F6",
+          "#DFF1FF"
+        ]
+      },
+      "canary": {
+        "role": "primary",
+        "displayName": "Canary",
+        "canonical": "#e8b931",
+        "tonalRamp": [
+          "#140900",
+          "#3A2100",
+          "#633D00",
+          "#8A5D00",
+          "#AF8100",
+          "#D2A834",
+          "#ECCE84",
+          "#FDEDC7"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#14181c",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#24272A",
+          "#41464A",
+          "#62676C",
+          "#858A8F",
+          "#AAAEB3",
+          "#CED1D5",
+          "#EDEFF1"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#3d5870",
+        "tonalRamp": [
+          "#050C12",
+          "#192836",
+          "#30485C",
+          "#4E6982",
+          "#708DA7",
+          "#97B1CA",
+          "#C0D4E6",
+          "#E5F0FA"
+        ]
+      },
+      "mark": {
+        "role": "danger",
+        "displayName": "Mark",
+        "canonical": "#d23b2f",
+        "tonalRamp": [
+          "#200000",
+          "#530000",
+          "#8A0000",
+          "#BA2018",
+          "#E54E40",
+          "#FF7E6D",
+          "#FFB1A2",
+          "#FFDFD5"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
+        ]
+      },
+      "paper-hover": {
+        "role": "neutral",
+        "displayName": "Paper Hover",
+        "canonical": "#f3f1ea",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272623",
+          "#464540",
+          "#686660",
+          "#8B8983",
+          "#B0AEA8",
+          "#D2D1CC",
+          "#EFEEEC"
+        ]
+      },
+      "rail-mist": {
+        "role": "neutral",
+        "displayName": "Rail Mist",
+        "canonical": "#d5e2ee",
+        "tonalRamp": [
+          "#090C0E",
+          "#21272D",
+          "#3D464F",
+          "#5C6872",
+          "#7F8B96",
+          "#A4AFBA",
+          "#CAD2DA",
+          "#EAEFF3"
+        ]
+      },
+      "carbon-wash": {
+        "role": "primary",
+        "displayName": "Carbon Wash",
+        "canonical": "rgb(31 78 121 / 0.08)",
+        "tonalRamp": [
+          "#020C18",
+          "#0D2841",
+          "#1F476E",
+          "#3B6A97",
+          "#5E8DBD",
+          "#87B3DF",
+          "#B5D5F6",
+          "#DFF1FF"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(31 78 121 / 0.16)",
+        "tonalRamp": [
+          "#020C18",
+          "#0D2841",
+          "#1F476E",
+          "#3B6A97",
+          "#5E8DBD",
+          "#87B3DF",
+          "#B5D5F6",
+          "#DFF1FF"
+        ]
+      },
+      "success": {
+        "role": "success",
+        "displayName": "Success",
+        "canonical": "#1f7a4d",
+        "tonalRamp": [
+          "#001005",
+          "#003017",
+          "#00542E",
+          "#1D784B",
+          "#489D6E",
+          "#76C195",
+          "#ABE0BE",
+          "#DBF7E4"
+        ]
+      },
+      "success-wash": {
+        "role": "success",
+        "displayName": "Success Wash",
+        "canonical": "#d9efe4",
+        "tonalRamp": [
+          "#080C0A",
+          "#1E2924",
+          "#394942",
+          "#586B62",
+          "#7B8F85",
+          "#A0B3AA",
+          "#C7D5CE",
+          "#E9F1ED"
+        ]
+      },
+      "success-ink": {
+        "role": "success",
+        "displayName": "Success Ink",
+        "canonical": "#145c38",
+        "tonalRamp": [
+          "#010F06",
+          "#052F1A",
+          "#145232",
+          "#327650",
+          "#579A72",
+          "#82BE99",
+          "#B2DDC1",
+          "#DEF5E6"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Warning",
+        "canonical": "#9a3412",
+        "tonalRamp": [
+          "#1C0300",
+          "#4A0E00",
+          "#7B2201",
+          "#A74121",
+          "#D06546",
+          "#F38F72",
+          "#FFBCA6",
+          "#FFE4D7"
+        ]
+      },
+      "warning-wash": {
+        "role": "warning",
+        "displayName": "Warning Wash",
+        "canonical": "#f8e6d4",
+        "tonalRamp": [
+          "#0E0A07",
+          "#2D251C",
+          "#4F4235",
+          "#726353",
+          "#968676",
+          "#BAAB9C",
+          "#DACFC3",
+          "#F4EDE7"
+        ]
+      },
+      "warning-line": {
+        "role": "warning",
+        "displayName": "Warning Line",
+        "canonical": "#e8c4a8",
+        "tonalRamp": [
+          "#110904",
+          "#342214",
+          "#593F29",
+          "#7E5F45",
+          "#A38267",
+          "#C6A78F",
+          "#E4CCBA",
+          "#F9ECE2"
+        ]
+      },
+      "tissue": {
+        "role": "neutral",
+        "displayName": "Tissue",
+        "canonical": "#12304c",
+        "tonalRamp": [
+          "#050C14",
+          "#162839",
+          "#2D4762",
+          "#4A6989",
+          "#6C8DAE",
+          "#93B1D1",
+          "#BDD4EB",
+          "#E4F0FD"
+        ]
+      },
+      "tissue-rail": {
+        "role": "neutral",
+        "displayName": "Tissue Rail",
+        "canonical": "#0a1c30",
+        "tonalRamp": [
+          "#070C12",
+          "#1C2735",
+          "#35475B",
+          "#536880",
+          "#768BA5",
+          "#9CB0C8",
+          "#C4D3E5",
+          "#E7EFF9"
+        ]
+      },
+      "tissue-well": {
+        "role": "neutral",
+        "displayName": "Tissue Well",
+        "canonical": "#0e2740",
+        "tonalRamp": [
+          "#050C13",
+          "#192838",
+          "#30475F",
+          "#4E6986",
+          "#708CAB",
+          "#97B1CE",
+          "#C0D3E9",
+          "#E5F0FC"
+        ]
+      },
+      "tissue-card": {
+        "role": "neutral",
+        "displayName": "Tissue Card",
+        "canonical": "#173a5c",
+        "tonalRamp": [
+          "#040C15",
+          "#13283D",
+          "#284767",
+          "#45698E",
+          "#688DB4",
+          "#8FB2D6",
+          "#BBD4EF",
+          "#E2F0FF"
+        ]
+      },
+      "tissue-control": {
+        "role": "neutral",
+        "displayName": "Tissue Control",
+        "canonical": "#1b4468",
+        "tonalRamp": [
+          "#030C16",
+          "#10283E",
+          "#244868",
+          "#416A90",
+          "#638DB6",
+          "#8BB2D8",
+          "#B8D5F1",
+          "#E1F1FF"
+        ]
+      },
+      "tissue-control-hover": {
+        "role": "neutral",
+        "displayName": "Tissue Control Hover",
+        "canonical": "#21527c",
+        "tonalRamp": [
+          "#020C17",
+          "#0B2841",
+          "#1D486D",
+          "#396A96",
+          "#5C8EBC",
+          "#86B3DE",
+          "#B4D5F5",
+          "#DFF1FF"
+        ]
+      },
+      "night-canary": {
+        "role": "primary",
+        "displayName": "Night Canary",
+        "canonical": "#f2c84b",
+        "tonalRamp": [
+          "#130900",
+          "#382200",
+          "#603E00",
+          "#865F00",
+          "#AB8300",
+          "#CEAA3B",
+          "#E9CF87",
+          "#FCEEC8"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#f4f7fa",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252728",
+          "#434547",
+          "#646669",
+          "#87898C",
+          "#ACAEB1",
+          "#CFD1D3",
+          "#EDEEF0"
+        ]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#c5d5e4",
+        "tonalRamp": [
+          "#080C0F",
+          "#20272F",
+          "#3B4752",
+          "#5A6875",
+          "#7C8B99",
+          "#A2B0BD",
+          "#C8D2DC",
+          "#EAEFF5"
+        ]
+      },
+      "night-tertiary": {
+        "role": "neutral",
+        "displayName": "Night Tertiary",
+        "canonical": "#9bb3c9",
+        "tonalRamp": [
+          "#070C11",
+          "#1B2833",
+          "#354758",
+          "#53697D",
+          "#758CA1",
+          "#9BB1C5",
+          "#C3D3E2",
+          "#E7F0F8"
+        ]
+      },
+      "night-carbon": {
+        "role": "primary",
+        "displayName": "Night Carbon",
+        "canonical": "#8fb4d6",
+        "tonalRamp": [
+          "#040C14",
+          "#152839",
+          "#2A4862",
+          "#476A89",
+          "#6A8DAE",
+          "#91B2D1",
+          "#BCD4EB",
+          "#E3F0FD"
+        ]
+      },
+      "night-mark": {
+        "role": "danger",
+        "displayName": "Night Mark",
+        "canonical": "#ff6b61",
+        "tonalRamp": [
+          "#200000",
+          "#520001",
+          "#880007",
+          "#B82525",
+          "#E25149",
+          "#FF8074",
+          "#FFB2A7",
+          "#FFDFD8"
+        ]
+      },
+      "night-success": {
+        "role": "success",
+        "displayName": "Night Green",
+        "canonical": "#7dcea0",
+        "tonalRamp": [
+          "#001006",
+          "#003019",
+          "#005331",
+          "#22784F",
+          "#4B9C71",
+          "#79C097",
+          "#ACDFC0",
+          "#DBF6E5"
+        ]
+      },
+      "night-success-ink": {
+        "role": "success",
+        "displayName": "Night Success Ink",
+        "canonical": "#b7e7cc",
+        "tonalRamp": [
+          "#040E08",
+          "#132C20",
+          "#284E3B",
+          "#45715A",
+          "#68957C",
+          "#90B9A2",
+          "#BBDAC8",
+          "#E3F3EA"
+        ]
+      },
+      "night-warning": {
+        "role": "warning",
+        "displayName": "Night Warning",
+        "canonical": "#f0b429",
+        "tonalRamp": [
+          "#160700",
+          "#3E1E00",
+          "#683900",
+          "#915900",
+          "#B77D00",
+          "#D9A42F",
+          "#F2CB82",
+          "#FFECC6"
+        ]
+      },
+      "night-warning-ink": {
+        "role": "warning",
+        "displayName": "Night Warning Ink",
+        "canonical": "#f8e3b0",
+        "tonalRamp": [
+          "#0F0A02",
+          "#302509",
+          "#534319",
+          "#776435",
+          "#9B8757",
+          "#BEAC80",
+          "#DDD0B0",
+          "#F5EEDD"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Onboarding welcome only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "History date groups. Onboarding step titles reuse this size at weight 700."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page headers. Dialog titles and the editor's empty line use this size at weight 600."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default UI text."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Descriptions, hints, and setting secondary lines."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Shortcuts, tool names, versions, thumbnail times, and rail section labels."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Scheme and path strings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "control",
+        "value": "0 1px 2px rgb(20 24 28 / 0.1)",
+        "purpose": "Buttons, fields, selects, key caps, and the toggle thumb in daylight."
+      },
+      {
+        "name": "control-night",
+        "value": "0 1px 2px rgb(8 16 28 / 0.28)",
+        "purpose": "The same control shadow on the night tissue."
+      },
+      {
+        "name": "popover",
+        "value": "0 12px 28px rgb(20 24 28 / 0.16)",
+        "purpose": "Dialogs, menus, tooltips, the menu-bar panel, and update prompts in daylight."
+      },
+      {
+        "name": "popover-night",
+        "value": "0 12px 28px rgb(8 16 28 / 0.4)",
+        "purpose": "The same popover shadow on the night tissue."
+      },
+      {
+        "name": "sheet",
+        "value": "3px 6px 14px rgb(20 24 28 / 0.14)",
+        "purpose": "The top sheet of a carbon duplicate in daylight."
+      },
+      {
+        "name": "sheet-night",
+        "value": "3px 6px 16px rgb(8 16 28 / 0.35)",
+        "purpose": "The top sheet of a carbon duplicate at night."
+      },
+      {
+        "name": "capture-frame",
+        "value": "0 0 0 0.5px rgb(20 24 28 / 0.16), 0 12px 40px rgb(0 0 0 / 0.3), 0 2px 6px rgb(0 0 0 / 0.15)",
+        "purpose": "The image on the editor stage. The hairline darkens to rgb(20 24 28 / 0.28) at night."
+      },
+      {
+        "name": "scrim",
+        "value": "rgb(0 0 0 / 0.25)",
+        "purpose": "Dialog overlay."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-sheet",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Carbon sheet, dialogs, and the toggle thumb."
+      },
+      {
+        "name": "ease-menu",
+        "value": "cubic-bezier(0.2, 0.9, 0.3, 1.1)",
+        "purpose": "Menu-bar panel entrance."
+      },
+      {
+        "name": "ease-out",
+        "value": "ease-out",
+        "purpose": "Context menus and tooltips."
+      },
+      {
+        "name": "duration-press",
+        "value": "100ms",
+        "purpose": "Buttons and annotation swatches."
+      },
+      {
+        "name": "duration-sheet",
+        "value": "280ms",
+        "purpose": "Carbon sheet hover lift."
+      },
+      {
+        "name": "duration-dialog",
+        "value": "220ms",
+        "purpose": "Dialog panel entrance."
+      },
+      {
+        "name": "duration-toggle",
+        "value": "200ms",
+        "purpose": "Toggle color and thumb."
+      },
+      {
+        "name": "duration-menu-panel",
+        "value": "160ms",
+        "purpose": "Menu-bar panel entrance."
+      },
+      {
+        "name": "duration-menu",
+        "value": "120ms",
+        "purpose": "Context menu entrance."
+      },
+      {
+        "name": "duration-tip",
+        "value": "100ms",
+        "purpose": "Tooltip entrance."
+      },
+      {
+        "name": "duration-segment",
+        "value": "150ms",
+        "purpose": "Segmented control selection."
+      },
+      {
+        "name": "duration-reduced",
+        "value": "1ms",
+        "purpose": "Duration when reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Sidebar fill and rail text for ordinary primary actions.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Open permissions</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-control, 8px); background: var(--color-sidebar, #1f4e79); color: var(--color-rail-fg, #f7f6f2); font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 13px; line-height: 18px; font-weight: 400; box-shadow: var(--shadow-control, 0 1px 2px rgb(20 24 28 / 0.1)); cursor: default; transition: filter 100ms; } .ds-btn-primary:hover { filter: brightness(1.1); } .ds-btn-primary:active { filter: brightness(0.95); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-accent, #1f4e79); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.4; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Control fill for secondary actions, including Copy and discard.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Copy and discard</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-control, 8px); background: var(--color-control, #ffffff); color: var(--color-fg, #14181c); font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 13px; line-height: 18px; font-weight: 400; box-shadow: var(--shadow-control, 0 1px 2px rgb(20 24 28 / 0.1)); cursor: default; transition: background-color 100ms, filter 100ms; } .ds-btn-secondary:hover { background: var(--color-control-hover, #f3f1ea); } .ds-btn-secondary:active { filter: brightness(0.95); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-accent, #1f4e79); outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.4; }"
+    },
+    {
+      "name": "Copy and Save",
+      "kind": "button",
+      "refersTo": "button-file",
+      "description": "The canary action. Ink text on canary, in both appearances.",
+      "html": "<button class=\"ds-btn ds-btn-file\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3h12v18H6z\"/><path d=\"M9 8h6M9 12h6M9 16h4\"/></svg><span>Copy and save</span></button>",
+      "css": ".ds-btn-file { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-control, 8px); background: var(--color-canary, #e8b931); color: var(--color-ink, #14181c); font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 13px; line-height: 18px; font-weight: 400; box-shadow: var(--shadow-control, 0 1px 2px rgb(20 24 28 / 0.1)); cursor: default; transition: filter 100ms; } .ds-btn-file:hover { filter: brightness(0.95); } .ds-btn-file:focus-visible { outline: 2px solid var(--color-accent, #1f4e79); outline-offset: 2px; } .ds-btn-file:disabled { opacity: 0.4; }"
+    },
+    {
+      "name": "Sheet Button",
+      "kind": "button",
+      "refersTo": "button-sheet",
+      "description": "Leading capture action and selected tool. Sheet and Ink, hardcoded in both appearances.",
+      "html": "<button class=\"ds-btn ds-btn-sheet\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3h12v18H6z\"/><path d=\"M9 8h6M9 12h6M9 16h4\"/></svg><span>Capture region</span><kbd class=\"ds-btn-sheet__key\">⌘⇧X</kbd></button>",
+      "css": ".ds-btn-sheet { display: inline-flex; align-items: center; gap: 8px; width: 216px; padding: 8px 10px; border: 0; border-radius: 8px; background: #f7f6f2; color: #14181c; font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 13px; line-height: 18px; font-weight: 600; box-shadow: var(--shadow-control, 0 1px 2px rgb(20 24 28 / 0.1)); cursor: default; text-align: left; } .ds-btn-sheet span { flex: 1; } .ds-btn-sheet__key { font: 400 11px/14px \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.025em; opacity: 0.8; } .ds-btn-sheet:focus-visible { outline: 2px solid #f7f6f2; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Single-line field. 28px tall, control radius, accent focus ring.",
+      "html": "<input class=\"ds-field\" type=\"text\" placeholder=\"Folder\" />",
+      "css": ".ds-field { box-sizing: border-box; width: 240px; height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius-control, 8px); background: var(--color-field, #ffffff); color: var(--color-fg, #14181c); font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 13px; line-height: 18px; box-shadow: var(--shadow-control, 0 1px 2px rgb(20 24 28 / 0.1)); } .ds-field::placeholder { color: var(--color-fg-tertiary, #3d5870); } .ds-field:focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent, #1f4e79) 45%, transparent); } .ds-field:disabled { opacity: 0.4; }"
+    },
+    {
+      "name": "Toggle",
+      "kind": "input",
+      "refersTo": "toggle-on",
+      "description": "34 by 20 switch. On uses the sidebar fill. The thumb stays Sheet.",
+      "html": "<button class=\"ds-toggle\" type=\"button\" role=\"switch\" aria-checked=\"true\" aria-label=\"On\"></button>",
+      "css": ".ds-toggle { position: relative; width: 34px; height: 20px; padding: 0; border: 0; border-radius: 9999px; background: var(--color-sidebar, #1f4e79); box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12); cursor: default; } .ds-toggle::after { content: \"\"; position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 9999px; background: #f7f6f2; box-shadow: var(--shadow-control, 0 1px 2px rgb(20 24 28 / 0.1)); } .ds-toggle:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-accent, #1f4e79) 50%, transparent); outline-offset: 1px; }"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Current page on the carbon rail: 15% white wash, semibold, 32px row.",
+      "html": "<a class=\"ds-nav\" href=\"#\" aria-current=\"page\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3h12v18H6z\"/><path d=\"M9 8h6M9 12h6M9 16h4\"/></svg><span>History</span></a>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 8px; width: 216px; height: 32px; padding: 0 8px; border-radius: 8px; background: rgb(255 255 255 / 0.15); color: var(--color-rail-fg, #f7f6f2); font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 13px; line-height: 18px; font-weight: 600; text-decoration: none; } .ds-nav:hover { background: rgb(255 255 255 / 0.1); } .ds-nav:focus-visible { outline: 2px solid #f7f6f2; outline-offset: 2px; }"
+    },
+    {
+      "name": "Carbon Sheet",
+      "kind": "custom",
+      "refersTo": "carbon-sheet",
+      "description": "Saved thumbnail: canary second sheet offset under the top sheet.",
+      "html": "<div class=\"ds-carbon-sheet\"><span class=\"ds-carbon-sheet__copy\"></span><div class=\"ds-carbon-sheet__top\"></div></div>",
+      "css": ".ds-carbon-sheet { position: relative; display: block; width: 240px; height: 158px; } .ds-carbon-sheet__copy { position: absolute; z-index: 0; inset: 8px -8px -8px 8px; border-radius: 12px; background: var(--color-canary, #e8b931); } .ds-carbon-sheet__top { position: relative; z-index: 1; height: 150px; border-radius: 12px; background: var(--color-group, #ffffff); box-shadow: var(--shadow-sheet, 3px 6px 14px rgb(20 24 28 / 0.14)); transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-carbon-sheet:hover .ds-carbon-sheet__top { transform: translate(-3px, -4px); }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "input",
+      "description": "Selected segment is sidebar fill and rail text, not canary.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"ds-seg__btn\" type=\"button\">Off</button><button class=\"ds-seg__btn ds-seg__btn--on\" type=\"button\" aria-pressed=\"true\">On</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 1px; padding: 2px; border-radius: 7px; background: var(--color-hover, rgb(31 78 121 / 0.08)); box-shadow: inset 0 0 0 0.5px var(--color-sep, rgb(31 78 121 / 0.16)); } .ds-seg__btn { height: 20px; min-width: 64px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent; color: var(--color-fg-muted, #3d5870); font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 12px; line-height: 16px; cursor: default; transition: background-color 150ms, color 150ms; } .ds-seg__btn:hover { color: var(--color-fg, #14181c); } .ds-seg__btn--on { background: var(--color-sidebar, #1f4e79); color: var(--color-rail-fg, #f7f6f2); font-weight: 600; } .ds-seg__btn:focus-visible { outline: 2px solid var(--color-accent, #1f4e79); outline-offset: 2px; }"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "description": "Success status pill. Warning uses the warning wash and ink.",
+      "html": "<span class=\"ds-badge\"><span class=\"ds-badge__dot\"></span>Up to date</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 9999px; background: var(--color-success-bg, #d9efe4); color: var(--color-success-fg, #145c38); font-family: \"Libre Franklin\", \"Helvetica Neue\", system-ui, sans-serif; font-size: 11px; line-height: 14px; font-weight: 500; } .ds-badge__dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--color-success, #1f7a4d); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Carbon duplicate pad",
+    "overview": "Better Screenshoot is a carbon duplicate pad (talonario carbón). The daylight desk is a warm top sheet on a carbon-blue rail. A capture is filed when the canary second sheet shows under the thumbnail and when Copy and save is the canary action. The working plate stays small, shortcuts and macOS permissions stay visible, and the product name is spelled Better Screenshoot.\n\nLight appearance is that desk. Dark appearance is the blue carbon tissue, because appearance stays a setting rather than a second product. Structure, type, and radii do not change. Navigation, tools, thickness, toggles, theme selection, and primary buttons are carbon blue or the light top sheet. Canary is not a general accent.\n\nNew strokes default to mark red, not shell blue. The interface has no paper grain, no ledger rules, no rainbow tinted icons, and no glass blur used as decoration.",
+    "keyCharacteristics": [
+      "Daylight sheet on a carbon rail; night is the same desk on blue tissue",
+      "Canary reserved for the offset second sheet and Copy and save",
+      "Self-hosted Libre Franklin, with the history date as the large figure",
+      "Annotation default is mark red",
+      "Saved thumbnails sit on an offset canary sheet",
+      "Shortcuts and permission states stay visible"
+    ],
+    "rules": [
+      {
+        "name": "The Canary Rule",
+        "body": "Canary is the filed second sheet under a saved thumbnail and the Copy and save action. Navigation, tools, thickness, toggles, theme selection, and primary buttons use carbon blue or the light top sheet (Sheet fill with Ink text), not canary.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Skins Rule",
+        "body": "Light is the daylight desk. Dark is the blue carbon tissue, because appearance stays a setting. Night substitutes the night tokens in the same roles. The light top sheet, Ink on canary, white on mark, and the sidebar focus ring stay put.",
+        "section": "colors"
+      },
+      {
+        "name": "The Date Figure Rule",
+        "body": "The history plate's large figure is 22px semibold, and nothing on that plate goes larger. Editor, settings, and the menu bar stay at 15px or smaller. Onboarding's welcome line is the one 28px display.",
+        "section": "typography"
+      },
+      {
+        "name": "The Second Sheet Rule",
+        "body": "Depth under a saved thumbnail is a canary rectangle offset 8px to the right and 8px down. The top sheet lifts 3px left and 4px up on hover and focus-within, over 280ms. It is not a hard offset shadow. Menu-bar recents use the same form at a 3px offset and an 8px radius.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do spell the product Better Screenshoot.",
+      "Do use self-hosted Libre Franklin at weights 400–700, with Helvetica Neue, system-ui, and sans-serif behind it.",
+      "Do keep Copy and save on canary with Ink text, and Copy and discard on the secondary control fill with no yellow.",
+      "Do default a new annotation stroke to mark red (#d23b2f) in both appearances.",
+      "Do show shortcuts on capture actions, editor tools, and menu rows, and keep screen-recording and accessibility states visible.",
+      "Do use the sidebar fill for primary buttons, toggles, and selected segments, and the light top sheet (Sheet with Ink text) for the selected tool and the leading capture action."
+    ],
+    "donts": [
+      "Don't use canary for navigation, tools, thickness, toggles, theme selection, or primary buttons.",
+      "Don't add paper grain, ledger rules, or rainbow tinted icons.",
+      "Don't add backdrop-filter or frosted fills on sheets, dialogs, or cards. The menu-bar webview is transparent only so the system menu material can sit behind an opaque panel.",
+      "Don't default annotation ink to shell blue.",
+      "Don't set Copy and discard on canary or yellow."
+    ]
+  }
+}

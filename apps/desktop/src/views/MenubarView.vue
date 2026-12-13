@@ -67,7 +67,7 @@ onUnmounted(() => {
   <div class="flex h-full flex-col">
     <div
       ref="panelRef"
-      class="menubar-panel flex flex-1 flex-col overflow-hidden rounded-[13px] bg-win/30"
+      class="menubar-panel flex flex-1 flex-col overflow-hidden rounded-xl bg-content text-fg shadow-popover"
     >
       <MenubarActions />
       <MenubarRecents />
