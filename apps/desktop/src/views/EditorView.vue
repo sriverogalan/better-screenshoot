@@ -7,6 +7,7 @@ import { useRoute, useRouter } from "vue-router";
 import EditorCanvas from "../components/editor/EditorCanvas.vue";
 import EditorStyleBar from "../components/editor/EditorStyleBar.vue";
 import EditorToolbar from "../components/editor/EditorToolbar.vue";
+import EditorToolRail from "../components/editor/EditorToolRail.vue";
 import TextAnnotationEditor from "../components/editor/TextAnnotationEditor.vue";
 import { useEditorHistory } from "../composables/useEditorHistory";
 import { useEditorLayout } from "../composables/useEditorLayout";
@@ -759,14 +760,31 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="grid h-full min-h-0 w-full grid-rows-[auto_auto_1fr] bg-win">
+  <div class="flex h-full min-h-0 w-full bg-content">
+    <aside class="flex w-[188px] shrink-0 flex-col gap-4 overflow-y-auto bg-sidebar px-2 py-3 text-rail-fg">
+      <EditorToolRail
+        :active-tool="activeTool"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
+        @update:active-tool="setTool"
+        @undo="handleUndo"
+        @redo="handleRedo"
+      />
+      <EditorStyleBar
+        :style="editorStyle"
+        :active-tool="activeTool"
+        :selected-tool="selectedAnnotationTool"
+        @update:stroke="onStyleStroke"
+        @update:stroke-width="onStyleStrokeWidth"
+        @update:font-size="onStyleFontSize"
+      />
+    </aside>
+
+    <div class="flex min-w-0 flex-1 flex-col">
     <EditorToolbar
-      :active-tool="activeTool"
       :action-busy="actionBusy"
       :action-error="actionError"
       :can-export="!!imagePreviewSrc"
-      :can-undo="canUndo"
-      :can-redo="canRedo"
       :image-width="displayLayout.imageWidth"
       :image-height="displayLayout.imageHeight"
       :zoom-percent="displayLayout.zoomPercent"
@@ -775,21 +793,9 @@ onUnmounted(() => {
       :png-bytes="exportPngBytes"
       :jpeg-bytes="exportJpegBytes"
       :sizes-busy="sizesBusy"
-      @update:active-tool="setTool"
       @update:compress="compressExport = $event"
-      @undo="handleUndo"
-      @redo="handleRedo"
       @copy-and-discard="handleCopyAndDiscard"
       @copy-and-save="handleCopyAndSave"
-    />
-
-    <EditorStyleBar
-      :style="editorStyle"
-      :active-tool="activeTool"
-      :selected-tool="selectedAnnotationTool"
-      @update:stroke="onStyleStroke"
-      @update:stroke-width="onStyleStrokeWidth"
-      @update:font-size="onStyleFontSize"
     />
 
     <div ref="canvasHost" class="relative min-h-0 h-full">
@@ -828,6 +834,7 @@ onUnmounted(() => {
           @cancel="cancelTextEdit"
         />
       </div>
+    </div>
     </div>
   </div>
 </template>

@@ -32,21 +32,18 @@ async function triggerCapture(action: "capture-area" | "capture-screen") {
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-2 p-2.5">
+  <div class="flex flex-col gap-1.5 p-2.5">
     <button
-      v-for="item in actions"
+      v-for="(item, index) in actions"
       :key="item.action"
       type="button"
-      class="flex flex-col items-start gap-2 rounded-xl bg-tile p-2.5 text-left shadow-[inset_0_0_0_.5px_var(--color-sep)] outline-none transition-[background-color,transform] duration-100 hover:bg-control-hover focus-visible:shadow-[0_0_0_2px_var(--color-accent)] active:scale-[.97]"
+      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left outline-none"
+      :class="index === 0 ? 'bg-[#F7F6F2] text-ink' : 'bg-group text-fg hover:bg-hover'"
       @click="triggerCapture(item.action)"
     >
-      <span class="flex size-8 items-center justify-center rounded-full bg-accent text-white shadow-control">
-        <component :is="item.icon" class="size-[18px]" stroke-width="2" />
-      </span>
-      <span class="min-w-0">
-        <span class="block truncate text-body font-semibold text-fg">{{ item.label }}</span>
-        <kbd class="block font-sans text-caption tracking-wider text-fg-muted">{{ item.hotkey }}</kbd>
-      </span>
+      <component :is="item.icon" class="size-4 shrink-0" stroke-width="1.75" />
+      <span class="min-w-0 flex-1 truncate text-body font-semibold">{{ item.label }}</span>
+      <kbd class="shrink-0 text-caption tabular-nums tracking-wide opacity-80">{{ item.hotkey }}</kbd>
     </button>
   </div>
 </template>

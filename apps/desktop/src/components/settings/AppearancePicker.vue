@@ -29,8 +29,8 @@ const options = computed(() => [
         class="relative block h-[46px] w-[68px] overflow-hidden rounded-[7px] transition-shadow duration-150"
         :class="
           model === option.value
-            ? 'shadow-[0_0_0_3px_var(--color-accent)]'
-            : 'shadow-[0_0_0_.5px_var(--color-sep),0_1px_2px_rgb(0_0_0_/_.15)] group-hover:shadow-[0_0_0_.5px_var(--color-sep),0_0_0_3px_var(--color-hover)]'
+            ? 'shadow-[0_0_0_3px_var(--color-sidebar)]'
+            : 'shadow-[0_1px_2px_rgb(20_24_28_/_.12)] group-hover:shadow-[0_0_0_3px_var(--color-hover)]'
         "
       >
         <span class="thumb absolute inset-0" :class="`thumb-${option.value}`" />
@@ -57,34 +57,34 @@ const options = computed(() => [
 
 <style scoped>
 .thumb-light.thumb {
-  background: linear-gradient(135deg, #7ab8ff, #c79bff);
+  background: #1f4e79;
 }
 
 .thumb-dark.thumb {
-  background: linear-gradient(135deg, #1b3a6b, #3d1f5c);
+  background: #0a1c30;
 }
 
 .thumb-auto.thumb {
-  background: linear-gradient(90deg, #7ab8ff 0 50%, #1b3a6b 50% 100%);
+  background: linear-gradient(90deg, #1f4e79 0 50%, #0a1c30 50% 100%);
 }
 
 .thumb-light.thumb-window {
-  background: #f5f5f7;
-  --thumb-line: rgb(0 0 0 / 0.14);
+  background: #f7f6f2;
+  --thumb-line: rgb(31 78 121 / 0.22);
 }
 
 .thumb-dark.thumb-window {
-  background: #2c2c2e;
-  --thumb-line: rgb(255 255 255 / 0.2);
+  background: #12304c;
+  --thumb-line: rgb(213 226 238 / 0.28);
 }
 
 .thumb-auto.thumb-window {
-  background: linear-gradient(90deg, #f5f5f7 0 calc(50% - 5px), #2c2c2e calc(50% - 5px) 100%);
-  --thumb-line: rgb(128 128 128 / 0.35);
+  background: linear-gradient(90deg, #f7f6f2 0 calc(50% - 5px), #12304c calc(50% - 5px) 100%);
+  --thumb-line: rgb(31 78 121 / 0.28);
 }
 
 .thumb-accent {
-  background: #0a84ff;
+  background: #e8b931;
 }
 
 .thumb-line {

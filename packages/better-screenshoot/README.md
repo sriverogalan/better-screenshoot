@@ -30,7 +30,6 @@ Raycast commands will not work until steps 2 and 3 are done.
 | --- | --- |
 | Capture Area | Select a region to capture |
 | Capture Screen | Capture the full screen |
-| Capture Window | Capture a specific window |
 | Open History | Open capture history |
 
 ## Local development

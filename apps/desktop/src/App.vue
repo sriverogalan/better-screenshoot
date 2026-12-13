@@ -85,9 +85,11 @@ onMounted(async () => {
   if (getCurrentWindow().label === "main") {
     listeners.push(
       listen<string>("navigate", (event) => {
-        if (event.payload) {
-          router.push(event.payload);
-        }
+        const target = event.payload;
+        if (!target) return;
+        const current = router.currentRoute.value.path;
+        if (current === target || current.startsWith(`${target}/`)) return;
+        void router.push(target);
       }),
     );
   }
@@ -110,7 +112,7 @@ onUnmounted(() => {
     >
       <div
         v-if="notice && !isOverlay"
-        class="fixed left-1/2 top-3 z-50 flex max-w-[min(480px,calc(100vw-32px))] -translate-x-1/2 items-start gap-2.5 rounded-xl bg-material px-3.5 py-2.5 text-body text-fg shadow-popover backdrop-blur-2xl backdrop-saturate-150"
+        class="fixed left-1/2 top-3 z-50 flex max-w-[min(480px,calc(100vw-32px))] -translate-x-1/2 items-start gap-2.5 rounded-xl border border-sep bg-elev px-3.5 py-2.5 text-body text-fg shadow-popover"
         role="alert"
       >
         <IconExclamationCircleFilled class="mt-px size-4 shrink-0 text-danger" aria-hidden="true" />

@@ -10,7 +10,6 @@ Requires **Allow external control** to be enabled in Settings.
 |-----|--------|
 | `betterscreenshoot://capture-area` | Opens the region selector |
 | `betterscreenshoot://capture-screen` | Captures the primary screen |
-| `betterscreenshoot://capture-window` | Opens the window selector |
 | `betterscreenshoot://open-history` | Opens history |
 | `betterscreenshoot://open-settings` | Opens settings |
 

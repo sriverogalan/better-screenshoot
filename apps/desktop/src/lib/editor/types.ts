@@ -48,25 +48,25 @@ export interface TextEditorState {
 }
 
 export const DEFAULT_EDITOR_STYLE: EditorStyle = {
-  stroke: "#0A84FF",
+  stroke: "#D23B2F",
   strokeWidth: 4,
   fontSize: 18,
 };
 
-/** Fallback when canvas host has no measured size (toolbar + style bar). */
-export const HEADER_HEIGHT = 128;
+/** Fallback when the canvas host has not been measured yet (action bar). */
+export const HEADER_HEIGHT = 52;
 export const MIN_DRAW_SIZE = 4;
 export const HIGHLIGHT_OPACITY = 0.35;
 
 export const COLOR_PRESETS = [
-  "#0A84FF",
-  "#FF453A",
-  "#30D158",
-  "#FFD60A",
+  "#D23B2F",
+  "#1F4E79",
+  "#1F7A4D",
+  "#E8B931",
   "#FFFFFF",
-  "#000000",
-  "#FF9F0A",
-  "#BF5AF2",
+  "#14181C",
+  "#9A3412",
+  "#5C4D78",
 ] as const;
 
 export const STROKE_WIDTHS = [2, 4, 6] as const;

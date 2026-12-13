@@ -109,46 +109,46 @@ function onThumbnailDragStart(item: CaptureRecord) {
 
     <div
       v-if="recents.length === 0"
-      class="flex flex-col items-center gap-1.5 rounded-xl bg-tile py-5 shadow-[inset_0_0_0_.5px_var(--color-sep)]"
+      class="flex flex-col items-center gap-1.5 border border-sep bg-group py-5"
     >
       <IconPhotoOff class="size-5 text-fg-tertiary" stroke-width="1.5" />
       <p class="text-subhead text-fg-muted">{{ t("history.empty") }}</p>
     </div>
 
-    <div v-else class="grid grid-cols-3 gap-1.5">
-      <button
-        v-for="item in recents"
-        :key="item.id"
-        type="button"
-        draggable="true"
-        class="aspect-[16/10] overflow-hidden rounded-lg bg-tile shadow-[0_0_0_.5px_var(--color-sep)] outline-none transition-[transform,box-shadow] duration-100 hover:shadow-[0_0_0_2px_var(--color-accent)] focus-visible:shadow-[0_0_0_2px_var(--color-accent)] active:scale-[.96]"
-        :class="contextMenu?.item.id === item.id ? 'shadow-[0_0_0_2px_var(--color-accent)]' : undefined"
-        :title="t('history.openCaptureInEditor', { width: item.width, height: item.height })"
-        @click="openInEditor(item)"
-        @contextmenu.prevent="openContextMenu($event, item)"
-        @dragstart.prevent="onThumbnailDragStart(item)"
-      >
-        <img
-          :src="previewSrc(item.file_path)"
-          :alt="t('history.captureAlt', { id: item.id })"
-          draggable="false"
-          class="h-full w-full object-cover"
-        />
-      </button>
+    <div v-else class="grid grid-cols-3 gap-2.5 px-1 pb-1">
+      <div v-for="item in recents" :key="item.id" class="carbon-sheet carbon-sheet--compact">
+        <span class="carbon-sheet__copy" aria-hidden="true" />
+        <button
+          type="button"
+          draggable="true"
+          class="carbon-sheet__top aspect-[16/10] outline-none"
+          :title="t('history.openCaptureInEditor', { width: item.width, height: item.height })"
+          @click="openInEditor(item)"
+          @contextmenu.prevent="openContextMenu($event, item)"
+          @dragstart.prevent="onThumbnailDragStart(item)"
+        >
+          <img
+            :src="previewSrc(item.file_path)"
+            :alt="t('history.captureAlt', { id: item.id })"
+            draggable="false"
+            class="h-full w-full object-cover"
+          />
+        </button>
+      </div>
     </div>
 
     <div v-if="contextMenu" class="fixed inset-0 z-40" @click="closeContextMenu" @contextmenu.prevent="closeContextMenu" />
 
     <div
       v-if="contextMenu"
-      class="fixed z-50 w-[200px] rounded-[9px] bg-material p-[5px] text-body shadow-popover backdrop-blur-2xl"
+      class="fixed z-50 w-[200px] rounded-xl bg-elev p-[5px] text-body shadow-popover"
       :style="{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }"
       role="menu"
     >
       <button
         type="button"
         role="menuitem"
-        class="flex h-6 w-full items-center gap-2 rounded-[5px] px-2 text-fg hover:bg-accent hover:text-white"
+        class="flex h-6 w-full items-center gap-2 rounded-md px-2 text-fg hover:bg-sidebar hover:text-rail-fg"
         @click="copyToClipboard(contextMenu.item)"
       >
         <IconCopy class="size-4 shrink-0" stroke-width="1.75" />
@@ -158,7 +158,7 @@ function onThumbnailDragStart(item: CaptureRecord) {
       <button
         type="button"
         role="menuitem"
-        class="flex h-6 w-full items-center gap-2 rounded-[5px] px-2 text-fg hover:bg-accent hover:text-white"
+        class="flex h-6 w-full items-center gap-2 rounded-md px-2 text-fg hover:bg-sidebar hover:text-rail-fg"
         @click="revealInFinder(contextMenu.item)"
       >
         <IconFolderOpen class="size-4 shrink-0" stroke-width="1.75" />
@@ -170,7 +170,7 @@ function onThumbnailDragStart(item: CaptureRecord) {
       <button
         type="button"
         role="menuitem"
-        class="flex h-6 w-full items-center gap-2 rounded-[5px] px-2 text-danger hover:bg-accent hover:text-white"
+        class="flex h-6 w-full items-center gap-2 rounded-md px-2 text-danger hover:bg-sidebar hover:text-rail-fg"
         @click="deleteCapture(contextMenu.item)"
       >
         <IconTrash class="size-4 shrink-0" stroke-width="1.75" />
