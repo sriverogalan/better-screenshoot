@@ -18,7 +18,8 @@ struct Cli {
 enum Commands {
     /// Trigger capture via URL scheme (opens the desktop app)
     Open {
-        /// Action: capture-area, capture-screen, open-history, open-settings.        action: String,
+        /// Action: capture-area, capture-screen, open-history, open-settings
+        action: String,
     },
     /// Headless capture (no GUI) — saves PNG to file
     Capture {
