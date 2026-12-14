@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.8.0-0A84FF?style=flat-square" alt="v0.8.0"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/version-0.8.1-0A84FF?style=flat-square" alt="v0.8.1"></a>
   <a href="#install"><img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat-square" alt="macOS 12+"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Homebrew-cask-0A84FF?style=flat-square" alt="Homebrew"></a>
   <a href="https://github.com/sriverogalan/better-screenshoot/issues/new/choose"><img src="https://img.shields.io/badge/Feedback-open%20an%20issue-success?style=flat-square" alt="Feedback"></a>
@@ -25,7 +25,7 @@
 ## Demo (macOS)
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="Better Screenshoot demo on macOS: menu bar, history, settings, and editor" width="920">
+  <img src="docs/assets/demo.gif" alt="Better Screenshoot demo: menu bar, history, editor, and settings" width="920">
 </p>
 
 <details>
@@ -145,8 +145,10 @@ API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching
 
 1. Bump the root `package.json` version and open a PR to `develop`.
 2. Merge `develop` → `main` (CI must pass).
-3. On `main`, build the DMG: `cd apps/desktop && pnpm tauri build`
-4. Upload to `sriverogalan/better-screenshoot-releases` and update the cask in `sriverogalan/homebrew-tap`.
+3. On `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release, updates `sriverogalan/homebrew-tap`, and opens a chore PR to sync the monorepo cask.
+
+Fallback only if Actions is down: `pnpm release:mac vX.Y.Z --all-arch` (see [docs/branching.md](docs/branching.md)).
 
 ## License
 
