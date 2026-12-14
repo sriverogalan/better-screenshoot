@@ -218,7 +218,7 @@ onUnmounted(() => {
             v-if="currentStep === 1"
             :src="appIcon"
             alt=""
-            class="size-28 drop-shadow-[0_10px_24px_rgb(0_0_0_/_.3)]"
+            class="size-28"
             draggable="false"
           />
           <TintedIcon

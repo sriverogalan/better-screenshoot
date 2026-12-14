@@ -74,7 +74,7 @@ onUnmounted(() => {
           tabindex="-1"
           :aria-labelledby="titleId"
           :aria-describedby="description ? descriptionId : undefined"
-          class="dialog-panel w-full max-w-[440px] rounded-xl bg-material p-5 text-fg shadow-popover outline-none backdrop-blur-2xl backdrop-saturate-150"
+          class="dialog-panel w-full max-w-[440px] rounded-xl bg-elev p-5 text-fg shadow-popover outline-none"
         >
           <h2 :id="titleId" class="text-title3 font-semibold">
             {{ title }}
@@ -105,7 +105,7 @@ onUnmounted(() => {
 
 <style scoped>
 .dialog-panel {
-  animation: dialog-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  animation: dialog-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes dialog-in {

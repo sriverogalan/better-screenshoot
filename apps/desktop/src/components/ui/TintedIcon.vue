@@ -27,11 +27,8 @@ const glyphClasses: Record<string, string> = {
 
 <template>
   <span
-    class="inline-flex shrink-0 items-center justify-center text-white shadow-[inset_0_0_0_.5px_rgb(0_0_0_/_.12),0_.5px_1px_rgb(0_0_0_/_.15)]"
+    class="inline-flex shrink-0 items-center justify-center bg-sidebar text-rail-fg"
     :class="boxClasses[size]"
-    :style="{
-      backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${tint} 78%, white), ${tint})`,
-    }"
     aria-hidden="true"
   >
     <component :is="icon" :class="glyphClasses[size]" stroke-width="2" />

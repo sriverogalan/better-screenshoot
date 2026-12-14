@@ -15,7 +15,7 @@ defineProps<{
       class="h-[20px] min-w-16 rounded-[5px] px-3 text-subhead transition-[background-color,color,box-shadow] duration-150"
       :class="
         model === option.value
-          ? 'bg-segment font-medium text-fg shadow-control'
+          ? 'bg-sidebar font-semibold text-rail-fg'
           : 'text-fg-muted hover:text-fg'
       "
       :aria-pressed="model === option.value"
