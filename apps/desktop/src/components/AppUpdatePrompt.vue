@@ -38,7 +38,7 @@ const progressLabel = computed(() => {
 
 <template>
   <div
-    class="fixed right-3 top-3 z-50 w-[340px] rounded-2xl bg-material p-3 text-body text-fg shadow-popover backdrop-blur-2xl backdrop-saturate-150"
+    class="fixed right-3 top-3 z-50 w-[340px] rounded-xl border border-sep bg-elev p-3 text-body text-fg shadow-popover"
     role="status"
     aria-live="polite"
   >

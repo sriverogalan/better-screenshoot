@@ -113,7 +113,7 @@ onMounted(() => {
     <div v-if="downloadPercent !== null" class="px-3 pb-3">
       <div class="h-1 overflow-hidden rounded-full bg-hover">
         <div
-          class="h-full rounded-full bg-accent transition-[width] duration-300"
+          class="h-full rounded-full bg-sidebar transition-[width] duration-300"
           :style="{ width: `${downloadPercent}%` }"
         />
       </div>

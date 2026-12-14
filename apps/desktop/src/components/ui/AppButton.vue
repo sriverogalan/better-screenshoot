@@ -18,11 +18,11 @@ defineEmits<{ click: [MouseEvent] }>();
 
 const variantClasses: Record<string, string> = {
   primary:
-    "bg-accent text-white shadow-control bg-linear-to-b from-white/12 to-transparent enabled:hover:brightness-110 enabled:active:brightness-90",
+    "bg-sidebar text-rail-fg shadow-control enabled:hover:brightness-110 enabled:active:brightness-95",
   secondary:
-    "bg-control text-fg shadow-control enabled:hover:bg-control-hover enabled:active:bg-selected",
+    "bg-control text-fg shadow-control enabled:hover:bg-control-hover enabled:active:brightness-95",
   danger:
-    "bg-danger text-white shadow-control bg-linear-to-b from-white/12 to-transparent enabled:hover:brightness-110 enabled:active:brightness-90",
+    "bg-danger text-white shadow-control enabled:hover:brightness-110 enabled:active:brightness-90",
   plain: "text-accent enabled:hover:bg-hover enabled:active:bg-selected",
 };
 

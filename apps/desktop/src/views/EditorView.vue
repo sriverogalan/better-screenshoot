@@ -7,13 +7,14 @@ import { useRoute, useRouter } from "vue-router";
 import EditorCanvas from "../components/editor/EditorCanvas.vue";
 import EditorStyleBar from "../components/editor/EditorStyleBar.vue";
 import EditorToolbar from "../components/editor/EditorToolbar.vue";
+import EditorToolRail from "../components/editor/EditorToolRail.vue";
 import TextAnnotationEditor from "../components/editor/TextAnnotationEditor.vue";
 import { useEditorHistory } from "../composables/useEditorHistory";
 import { useEditorLayout } from "../composables/useEditorLayout";
 import { useEditorEvents } from "../composables/useEditorEvents";
 import { useEditorLifecycle } from "../composables/useEditorLifecycle";
 import { useEditorShortcuts } from "../composables/useEditorShortcuts";
-import { createBlurredRegionDataUrl } from "../lib/editor/blur";
+import { createPixelatedRegionDataUrl } from "../lib/editor/blur";
 import { isCaptureSessionReady } from "../lib/editor/capture-session";
 import type { KonvaNode } from "../lib/editor/konva";
 import type {
@@ -48,6 +49,8 @@ import {
   clearPendingCapture,
   copyImageToClipboard,
   discardCapture,
+  encodePngToJpeg,
+  estimateImageSizes,
   saveImageToDisk,
   takePendingCapture,
 } from "../lib/tauri";
@@ -67,6 +70,12 @@ const draft = ref<DraftAnnotation | null>(null);
 const textEditor = ref<TextEditorState | null>(null);
 const actionBusy = ref(false);
 const actionError = ref<string | null>(null);
+const compressExport = ref(false);
+const exportPngBytes = ref<number | null>(null);
+const exportJpegBytes = ref<number | null>(null);
+const sizesBusy = ref(false);
+let sizesEstimateTimer: ReturnType<typeof setTimeout> | null = null;
+let sizesEstimateToken = 0;
 
 const FULLSCREEN_LAYOUT_DELAY_MS = 150;
 
@@ -355,7 +364,7 @@ async function finalizeActiveDraft(): Promise<boolean> {
   if (isAnnotationTooSmall(currentDraft)) return false;
 
   if (currentDraft.tool === "blur" && konvaImage.value) {
-    const dataUrl = await createBlurredRegionDataUrl(
+    const dataUrl = await createPixelatedRegionDataUrl(
       konvaImage.value,
       currentDraft.x,
       currentDraft.y,
@@ -534,6 +543,44 @@ async function exportPngBase64(): Promise<string> {
   );
 }
 
+async function refreshExportSizeEstimates() {
+  if (!konvaImage.value || !canvasRef.value?.getAnnotationLayer()) {
+    exportPngBytes.value = null;
+    exportJpegBytes.value = null;
+    return;
+  }
+
+  const token = ++sizesEstimateToken;
+  sizesBusy.value = true;
+  try {
+    await prepareForExport();
+    const png = await exportPngBase64();
+    if (token !== sizesEstimateToken) return;
+    const estimate = await estimateImageSizes(png);
+    if (token !== sizesEstimateToken) return;
+    exportPngBytes.value = estimate.pngBytes;
+    exportJpegBytes.value = estimate.jpegBytes;
+  } catch {
+    if (token !== sizesEstimateToken) return;
+    exportPngBytes.value = null;
+    exportJpegBytes.value = null;
+  } finally {
+    if (token === sizesEstimateToken) {
+      sizesBusy.value = false;
+    }
+  }
+}
+
+function scheduleExportSizeEstimates() {
+  if (sizesEstimateTimer !== null) {
+    clearTimeout(sizesEstimateTimer);
+  }
+  sizesEstimateTimer = setTimeout(() => {
+    sizesEstimateTimer = null;
+    void refreshExportSizeEstimates();
+  }, 450);
+}
+
 function resetInteractionState() {
   textEditor.value = null;
   selectedId.value = null;
@@ -604,12 +651,15 @@ async function runEditorAction(action: "discard" | "save") {
   try {
     await prepareForExport();
     const png = await exportPngBase64();
-    await copyImageToClipboard(png);
+    const payload = compressExport.value
+      ? await encodePngToJpeg(png)
+      : png;
+    await copyImageToClipboard(payload);
 
     const pending = captureStore.current;
 
     if (action === "save") {
-      await saveImageToDisk(png);
+      await saveImageToDisk(payload);
       if (pending?.id && pending.file_path && isEphemeralCapturePath(pending.file_path)) {
         await discardCapture(pending.id, pending.file_path);
       }
@@ -660,6 +710,15 @@ useEditorShortcuts({
   isTextEditing: () => textEditor.value !== null,
 });
 
+watch(
+  [() => annotations.value.length, imagePreviewSrc, () => history.value.length],
+  () => {
+    if (imagePreviewSrc.value) {
+      scheduleExportSizeEstimates();
+    }
+  },
+);
+
 onMounted(async () => {
   const win = getCurrentWindow();
   if (isCaptureSurfaceWindow(win.label)) {
@@ -683,41 +742,60 @@ onMounted(async () => {
   if (captureStore.current && history.value.length === 0) {
     initHistory();
   }
+
+  if (imagePreviewSrc.value) {
+    scheduleExportSizeEstimates();
+  }
 });
 
 onUnmounted(() => {
+  if (sizesEstimateTimer !== null) {
+    clearTimeout(sizesEstimateTimer);
+    sizesEstimateTimer = null;
+  }
+  sizesEstimateToken += 1;
   events.cleanup();
   lifecycle.cleanup();
 });
 </script>
 
 <template>
-  <div class="grid h-full min-h-0 w-full grid-rows-[auto_auto_1fr] bg-win">
+  <div class="flex h-full min-h-0 w-full bg-content">
+    <aside class="flex w-[188px] shrink-0 flex-col gap-4 overflow-y-auto bg-sidebar px-2 py-3 text-rail-fg">
+      <EditorToolRail
+        :active-tool="activeTool"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
+        @update:active-tool="setTool"
+        @undo="handleUndo"
+        @redo="handleRedo"
+      />
+      <EditorStyleBar
+        :style="editorStyle"
+        :active-tool="activeTool"
+        :selected-tool="selectedAnnotationTool"
+        @update:stroke="onStyleStroke"
+        @update:stroke-width="onStyleStrokeWidth"
+        @update:font-size="onStyleFontSize"
+      />
+    </aside>
+
+    <div class="flex min-w-0 flex-1 flex-col">
     <EditorToolbar
-      :active-tool="activeTool"
       :action-busy="actionBusy"
       :action-error="actionError"
       :can-export="!!imagePreviewSrc"
-      :can-undo="canUndo"
-      :can-redo="canRedo"
       :image-width="displayLayout.imageWidth"
       :image-height="displayLayout.imageHeight"
       :zoom-percent="displayLayout.zoomPercent"
       :has-capture="!!captureStore.current"
-      @update:active-tool="setTool"
-      @undo="handleUndo"
-      @redo="handleRedo"
+      :compress="compressExport"
+      :png-bytes="exportPngBytes"
+      :jpeg-bytes="exportJpegBytes"
+      :sizes-busy="sizesBusy"
+      @update:compress="compressExport = $event"
       @copy-and-discard="handleCopyAndDiscard"
       @copy-and-save="handleCopyAndSave"
-    />
-
-    <EditorStyleBar
-      :style="editorStyle"
-      :active-tool="activeTool"
-      :selected-tool="selectedAnnotationTool"
-      @update:stroke="onStyleStroke"
-      @update:stroke-width="onStyleStrokeWidth"
-      @update:font-size="onStyleFontSize"
     />
 
     <div ref="canvasHost" class="relative min-h-0 h-full">
@@ -756,6 +834,7 @@ onUnmounted(() => {
           @cancel="cancelTextEdit"
         />
       </div>
+    </div>
     </div>
   </div>
 </template>

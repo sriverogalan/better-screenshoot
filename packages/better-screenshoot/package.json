@@ -26,14 +26,6 @@
       "mode": "no-view"
     },
     {
-      "name": "capture-window",
-      "title": "Capture Window",
-      "subtitle": "Better Screenshoot",
-      "description": "Capture a specific window",
-      "icon": "capture-window.png",
-      "mode": "no-view"
-    },
-    {
       "name": "open-history",
       "title": "Open History",
       "subtitle": "Better Screenshoot",

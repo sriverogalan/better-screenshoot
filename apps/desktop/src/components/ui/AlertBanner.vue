@@ -11,9 +11,9 @@ withDefaults(
 );
 
 const toneClasses: Record<string, string> = {
-  warning: "bg-warning-bg shadow-[inset_0_0_0_.5px_var(--color-warning-border)]",
-  danger: "bg-danger/10 shadow-[inset_0_0_0_.5px_color-mix(in_srgb,var(--color-danger)_35%,transparent)]",
-  info: "bg-accent/10 shadow-[inset_0_0_0_.5px_color-mix(in_srgb,var(--color-accent)_35%,transparent)]",
+  warning: "border border-warning-border bg-warning-bg",
+  danger: "border border-danger/40 bg-danger/10",
+  info: "border border-sep bg-group",
 };
 
 const iconClasses: Record<string, string> = {
