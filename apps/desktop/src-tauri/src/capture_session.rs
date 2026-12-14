@@ -223,8 +223,16 @@ mod tests {
         HUB_SHOW_EPOCH, SESSION_STARTED_AT_MS, STALE_SESSION_MS,
     };
     use std::sync::atomic::Ordering;
+    use std::sync::{Mutex, MutexGuard};
 
-    fn reset_state() {
+    // These tests share process-wide atomics; serialize them so parallel lib
+    // tests cannot clobber ACTIVE / SESSION_STARTED_AT_MS mid-assertion.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn reset_state() -> MutexGuard<'static, ()> {
+        let guard = TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         ACTIVE.store(false, Ordering::SeqCst);
         HUB_SHOW_EPOCH.store(0, Ordering::SeqCst);
         SESSION_STARTED_AT_MS.store(0, Ordering::SeqCst);
@@ -232,18 +240,19 @@ mod tests {
         HUB_OWNS_SCREEN.store(false, Ordering::SeqCst);
         HUB_ROUTE_SETTINGS.store(false, Ordering::SeqCst);
         HUB_CLAIM.store(0, Ordering::SeqCst);
+        guard
     }
 
     #[test]
     fn should_show_hub_when_idle_and_epoch_matches() {
-        reset_state();
+        let _lock = reset_state();
         let epoch = current_hub_show_epoch();
         assert!(should_show_hub(epoch));
     }
 
     #[test]
     fn should_show_hub_rejects_stale_epoch() {
-        reset_state();
+        let _lock = reset_state();
         let stale = current_hub_show_epoch();
         HUB_SHOW_EPOCH.fetch_add(1, Ordering::SeqCst);
         assert!(!should_show_hub(stale));
@@ -252,7 +261,7 @@ mod tests {
 
     #[test]
     fn should_show_hub_rejects_while_active() {
-        reset_state();
+        let _lock = reset_state();
         let epoch = current_hub_show_epoch();
         ACTIVE.store(true, Ordering::SeqCst);
         SESSION_STARTED_AT_MS.store(now_ms(), Ordering::SeqCst);
@@ -261,7 +270,7 @@ mod tests {
 
     #[test]
     fn is_active_fresh_clears_stale_session() {
-        reset_state();
+        let _lock = reset_state();
         ACTIVE.store(true, Ordering::SeqCst);
         SESSION_STARTED_AT_MS.store(0, Ordering::SeqCst);
 
@@ -276,7 +285,7 @@ mod tests {
 
     #[test]
     fn force_clear_session_resets_state() {
-        reset_state();
+        let _lock = reset_state();
         ACTIVE.store(true, Ordering::SeqCst);
         SESSION_STARTED_AT_MS.store(42, Ordering::SeqCst);
         CURRENT_GEN.store(7, Ordering::SeqCst);
@@ -288,7 +297,7 @@ mod tests {
 
     #[test]
     fn explicit_hub_request_remembers_the_route_until_a_capture_starts() {
-        reset_state();
+        let _lock = reset_state();
         note_explicit_hub("/history");
         assert!(hub_owns_screen());
         assert_eq!(explicit_hub_route(), "/history");
@@ -298,12 +307,11 @@ mod tests {
 
         clear_hub_ownership();
         assert!(!hub_owns_screen());
-        reset_state();
     }
 
     #[test]
     fn claim_session_replaces_a_stale_hold() {
-        reset_state();
+        let _lock = reset_state();
         ACTIVE.store(true, Ordering::SeqCst);
         CURRENT_GEN.store(3, Ordering::SeqCst);
         SESSION_STARTED_AT_MS.store(now_ms().saturating_sub(STALE_SESSION_MS + 5), Ordering::SeqCst);
@@ -311,18 +319,16 @@ mod tests {
         assert!(claim_session());
         assert!(ACTIVE.load(Ordering::SeqCst));
         assert_eq!(CURRENT_GEN.load(Ordering::SeqCst), 0);
-        reset_state();
     }
 
     #[test]
     fn claim_session_rejects_a_fresh_hold() {
-        reset_state();
+        let _lock = reset_state();
         ACTIVE.store(true, Ordering::SeqCst);
         SESSION_STARTED_AT_MS.store(now_ms(), Ordering::SeqCst);
 
         assert!(!claim_session());
         assert!(ACTIVE.load(Ordering::SeqCst));
-        reset_state();
     }
 
     #[test]
