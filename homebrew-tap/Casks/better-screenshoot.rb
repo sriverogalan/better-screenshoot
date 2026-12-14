@@ -1,14 +1,13 @@
 cask "better-screenshoot" do
-  version "0.3.1"
+  version "0.7.0"
 
   on_arm do
-    url "https://github.com/sriverogalan/better-screenshoot/releases/download/v#{version}/Better-Screenshoot_#{version}_aarch64.dmg"
-    sha256 "7cffbbfad2fd7e41327639526fe5d77cc561cc67648fa21b9a2545bcb9aa5570"
+    url "https://github.com/sriverogalan/better-screenshoot/releases/download/v#{version}/Better.Screenshoot_#{version}_aarch64.dmg"
+    sha256 "3cc1f9043dda702d14aa77b00695362ba2e986b55054780e888f0498fe127178"
   end
 
   on_intel do
-    url "https://github.com/sriverogalan/better-screenshoot/releases/download/v#{version}/Better-Screenshoot_#{version}_x64.dmg"
-    sha256 "722105dcbb5578a2f02166906b7842c1673d503586569e655d6512040b835b71"
+    odie "better-screenshoot is currently only available for Apple Silicon (arm64) Macs."
   end
 
   name "Better Screenshoot"

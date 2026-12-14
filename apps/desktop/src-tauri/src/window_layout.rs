@@ -9,6 +9,8 @@ static MAIN_EDITOR_MODE: AtomicBool = AtomicBool::new(false);
 
 const EDITOR_WINDOW_WIDTH: f64 = 900.0;
 const EDITOR_WINDOW_HEIGHT: f64 = 700.0;
+const HUB_WINDOW_WIDTH: f64 = 980.0;
+const HUB_WINDOW_HEIGHT: f64 = 660.0;
 
 pub fn reset_editor_fullscreen_state(window: &WebviewWindow) -> Result<(), String> {
     #[cfg(target_os = "macos")]
@@ -100,6 +102,22 @@ pub fn reset_editor_window_layout(app: AppHandle) -> Result<(), String> {
         .ok_or_else(|| crate::errors::app_error("editorNotFound"))?;
     reset_editor_fullscreen_state(&editor)?;
     restore_windowed_editor(&editor)
+}
+
+/// Puts the main window back to the library size after it was used as the editor.
+pub fn restore_hub_frame(window: &WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let _ = window.set_simple_fullscreen(false);
+    let _ = window.set_fullscreen(false);
+    let _ = window.set_decorations(true);
+    window
+        .set_size(Size::Logical(LogicalSize {
+            width: HUB_WINDOW_WIDTH,
+            height: HUB_WINDOW_HEIGHT,
+        }))
+        .map_err(|e| e.to_string())?;
+    window.center().map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 pub fn prepare_main_hub_window(window: &WebviewWindow) -> Result<(), String> {

@@ -69,7 +69,7 @@ function onBlur() {
     class="inline-flex h-[24px] min-w-[132px] shrink-0 items-center justify-center rounded-[var(--radius-control)] px-3 text-body outline-none transition-[background-color,box-shadow] duration-150 disabled:opacity-50"
     :class="
       recording
-        ? 'bg-accent/15 text-accent shadow-[0_0_0_2px_var(--color-accent)]'
+        ? 'bg-sidebar/15 text-fg shadow-[0_0_0_2px_var(--color-sidebar)]'
         : 'bg-field shadow-control enabled:hover:bg-control-hover'
     "
     :disabled="disabled"
@@ -84,7 +84,7 @@ function onBlur() {
       v-if="recording"
       class="flex items-center gap-1.5 text-subhead font-medium"
     >
-      <span class="size-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
+      <span class="size-1.5 animate-pulse rounded-full bg-sidebar" aria-hidden="true" />
       {{ t("settings.hotkeys.pressKeys") }}
     </span>
     <span

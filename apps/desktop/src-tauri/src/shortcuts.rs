@@ -47,20 +47,42 @@ pub fn handle_hotkey_action(app: &AppHandle, action: &str) {
         "capture-area" => start_area_capture(app),
         "capture-screen" => {
             let app = app.clone();
-            tauri::async_runtime::spawn(async move {
-                let gen = capture_session::begin(&app);
-                if gen == 0 {
-                    crate::app_trace!("capture-screen: captura ya en curso, ignorando");
-                    return;
-                }
-                crate::capture_prep::hide_app_windows_before_capture(&app).await;
-                if let Err(error) =
-                    crate::commands::capture::capture_screen_internal(app.clone(), None).await
-                {
-                    capture_session::end_generation(&app, gen);
-                    let payload = crate::errors::parse_invoke_error(&error);
-                    let _ = app.emit("capture-error", payload.to_emit_value());
-                }
+            let scheduled_claim = capture_session::hub_claim_count();
+            // The single-instance listener blocks a runtime worker on its next
+            // read, so a task spawned from that callback does not start. A
+            // thread can drive the capture without waiting for another URL.
+            std::thread::spawn(move || {
+                tauri::async_runtime::block_on(async move {
+                    if hub_request_won(scheduled_claim) {
+                        return;
+                    }
+                    let gen = capture_session::begin(&app);
+                    if gen == 0 {
+                        crate::app_trace!("capture-screen: captura ya en curso, ignorando");
+                        return;
+                    }
+                    if hub_request_won(scheduled_claim) {
+                        capture_session::end_generation(&app, gen);
+                        capture_session::restore_hub_ownership();
+                        return;
+                    }
+                    if yield_screen_to_hub(&app, gen, false) {
+                        return;
+                    }
+                    crate::capture_prep::hide_app_windows_before_capture(&app).await;
+                    if yield_screen_to_hub(&app, gen, true) {
+                        return;
+                    }
+                    if let Err(error) =
+                        crate::commands::capture::capture_screen_internal(app.clone(), None).await
+                    {
+                        capture_session::end_generation(&app, gen);
+                        if !capture_session::hub_owns_screen() {
+                            let payload = crate::errors::parse_invoke_error(&error);
+                            let _ = app.emit("capture-error", payload.to_emit_value());
+                        }
+                    }
+                });
             });
         }
         "open-history" => show_main_window(app, "/history"),
@@ -88,24 +110,44 @@ pub fn start_area_capture(app: &AppHandle) {
     }
 
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let gen = capture_session::begin(&app);
-        if gen == 0 {
-            crate::app_trace!("start_area_capture: captura ya en curso, ignorando");
-            return;
-        }
-        crate::capture_prep::hide_app_windows_before_capture(&app).await;
-        match crate::commands::capture::capture_area_interactive_internal(app.clone()).await {
-            Ok(_) => {}
-            Err(error) if !error.contains("captureCancelled") => {
-                capture_session::end_generation(&app, gen);
-                let payload = crate::errors::parse_invoke_error(&error);
-                let _ = app.emit("capture-error", payload.to_emit_value());
+    let scheduled_claim = capture_session::hub_claim_count();
+    std::thread::spawn(move || {
+        tauri::async_runtime::block_on(async move {
+            if hub_request_won(scheduled_claim) {
+                return;
             }
-            Err(_) => {
-                capture_session::end_generation(&app, gen);
+            let gen = capture_session::begin(&app);
+            if gen == 0 {
+                crate::app_trace!("start_area_capture: captura ya en curso, ignorando");
+                return;
             }
-        }
+            if hub_request_won(scheduled_claim) {
+                capture_session::end_generation(&app, gen);
+                capture_session::restore_hub_ownership();
+                return;
+            }
+            if yield_screen_to_hub(&app, gen, false) {
+                return;
+            }
+            crate::capture_prep::hide_app_windows_before_capture(&app).await;
+            if yield_screen_to_hub(&app, gen, true) {
+                return;
+            }
+            match crate::commands::capture::capture_area_interactive_internal(app.clone()).await {
+                Ok(_) => {}
+                Err(error)
+                    if !error.contains("captureCancelled")
+                        && !capture_session::hub_owns_screen() =>
+                {
+                    capture_session::end_generation(&app, gen);
+                    let payload = crate::errors::parse_invoke_error(&error);
+                    let _ = app.emit("capture-error", payload.to_emit_value());
+                }
+                Err(_) => {
+                    capture_session::end_generation(&app, gen);
+                }
+            }
+        });
     });
 }
 
@@ -149,45 +191,80 @@ pub fn handle_capture_action(app: AppHandle, action: String) {
     handle_hotkey_action(&app, &action);
 }
 
-pub fn show_main_window(app: &AppHandle, route: &str) {
-    if capture_session::is_active_fresh() || crate::window_layout::is_main_editor_mode() {
-        return;
+#[tauri::command]
+pub fn open_main_route(app: AppHandle, route: String) {
+    let route = if route.starts_with("/settings") {
+        "/settings"
+    } else {
+        "/history"
+    };
+    show_main_window(&app, route);
+}
+
+fn hub_request_won(scheduled_claim: u64) -> bool {
+    capture_session::hub_claim_count() != scheduled_claim
+}
+
+/// A history or settings request arrived while this capture still owned the screen.
+/// When `reshow` is set, the capture had already hidden the window, so bring the hub back.
+fn yield_screen_to_hub(app: &AppHandle, gen: u64, reshow: bool) -> bool {
+    if !capture_session::hub_owns_screen() {
+        return false;
     }
+    capture_session::end_generation(app, gen);
+    if reshow {
+        show_main_window(app, capture_session::explicit_hub_route());
+    }
+    true
+}
+
+pub fn show_main_window(app: &AppHandle, route: &str) {
+    // Opening history or settings is the request. Leave the editor, and stop a
+    // selector that is still on screen so the library is what shows up.
+    let leaving_editor = crate::window_layout::is_main_editor_mode();
+    capture_session::claim_screen_for_hub(app, route);
+    crate::system_capture::cancel_interactive_capture();
+    crate::window_layout::set_main_editor_mode(false);
 
     let Some(main) = app.get_webview_window("main") else {
         return;
     };
 
+    if leaving_editor {
+        let _ = crate::window_layout::restore_hub_frame(&main);
+    }
+
     let hub_epoch = capture_session::current_hub_show_epoch();
     let route = route.to_string();
 
     if let Some(editor) = app.get_webview_window("editor") {
-        if editor.is_visible().unwrap_or(false) {
-            return;
-        }
         let _ = editor.hide();
     }
     if let Some(overlay) = app.get_webview_window("overlay") {
         let _ = overlay.hide();
     }
 
+    if !capture_session::should_show_hub(hub_epoch) {
+        return;
+    }
+
+    // The single-instance listener blocks its runtime thread on the next read,
+    // so a task spawned from that callback can sit queued. Change the route and
+    // show the window here, before yielding.
+    let _ = prepare_main_hub_window(&main);
+    let _ = main.emit("navigate", &route);
+    crate::window_activation::activate_app_for_window(app);
+    let _ = main.unminimize();
+    let _ = main.show();
+    let _ = main.set_focus();
+
     let main_handle = main.clone();
-    tauri::async_runtime::spawn(async move {
-        if !capture_session::should_show_hub(hub_epoch) {
-            return;
-        }
-
-        let _ = prepare_main_hub_window(&main_handle);
-        if !capture_session::should_show_hub(hub_epoch) {
-            return;
-        }
-
-        bring_window_to_front(&main_handle).await;
-
-        if !capture_session::should_show_hub(hub_epoch) {
-            return;
-        }
-
-        let _ = main_handle.emit("navigate", route);
+    std::thread::spawn(move || {
+        tauri::async_runtime::block_on(async move {
+            if !capture_session::should_show_hub(hub_epoch) {
+                return;
+            }
+            bring_window_to_front(&main_handle).await;
+        });
     });
 }
