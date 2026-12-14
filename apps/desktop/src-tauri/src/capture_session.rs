@@ -6,6 +6,13 @@ use tauri::{AppHandle, Emitter};
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 static HUB_SHOW_EPOCH: AtomicU64 = AtomicU64::new(0);
 static SESSION_STARTED_AT_MS: AtomicU64 = AtomicU64::new(0);
+/// The user asked for history or settings, so a capture must not cover that window.
+static HUB_OWNS_SCREEN: AtomicBool = AtomicBool::new(false);
+/// Increments on every explicit history or settings request. A capture reads it
+/// when it is scheduled and bails if the count moves before the shutter starts.
+static HUB_CLAIM: AtomicU64 = AtomicU64::new(0);
+/// `true` when that request was settings; history otherwise.
+static HUB_ROUTE_SETTINGS: AtomicBool = AtomicBool::new(false);
 /// Monotonic counter to assign a unique token to each real session.
 static GEN_COUNTER: AtomicU64 = AtomicU64::new(0);
 /// Active session token (0 = no session).
@@ -66,12 +73,57 @@ pub fn should_show_hub(epoch: u64) -> bool {
     !is_active_fresh() && epoch == current_hub_show_epoch()
 }
 
-/// Starts a session and returns its token. If one is already active, returns `0` (coalesced).
+/// History or settings was requested explicitly. A capture that is still running
+/// loses the screen; `begin` clears this when a newer capture actually starts.
+pub fn hub_claim_count() -> u64 {
+    HUB_CLAIM.load(Ordering::SeqCst)
+}
+
+pub fn claim_screen_for_hub(app: &AppHandle, route: &str) {
+    HUB_CLAIM.fetch_add(1, Ordering::SeqCst);
+    note_explicit_hub(route);
+    let gen = current_generation();
+    if gen != 0 {
+        end_generation(app, gen);
+    }
+}
+
+fn note_explicit_hub(route: &str) {
+    HUB_ROUTE_SETTINGS.store(route.starts_with("/settings"), Ordering::SeqCst);
+    HUB_OWNS_SCREEN.store(true, Ordering::SeqCst);
+}
+
+fn clear_hub_ownership() {
+    HUB_OWNS_SCREEN.store(false, Ordering::SeqCst);
+}
+
+pub fn restore_hub_ownership() {
+    HUB_OWNS_SCREEN.store(true, Ordering::SeqCst);
+}
+
+pub fn hub_owns_screen() -> bool {
+    HUB_OWNS_SCREEN.load(Ordering::SeqCst)
+}
+
+pub fn explicit_hub_route() -> &'static str {
+    if HUB_ROUTE_SETTINGS.load(Ordering::SeqCst) {
+        "/settings"
+    } else {
+        "/history"
+    }
+}
+
+/// Starts a session and returns its token.
+/// A capture that is still running returns `0`. A hold older than the stale
+/// threshold is replaced, so a later action is not swallowed.
 pub fn begin(app: &AppHandle) -> u64 {
-    if ACTIVE.swap(true, Ordering::SeqCst) {
+    if !claim_session() {
         crate::app_trace!("capture_session: begin skipped (already active)");
         return 0;
     }
+
+    // A capture that actually starts is newer than the last "open history" request.
+    clear_hub_ownership();
 
     let gen = GEN_COUNTER.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
     CURRENT_GEN.store(gen, Ordering::SeqCst);
@@ -80,6 +132,15 @@ pub fn begin(app: &AppHandle) -> u64 {
     crate::app_trace!("capture_session: begin (gen={gen})");
     let _ = app.emit("capture-session-active", ());
     gen
+}
+
+/// Claims a free session. A fresh one stays owned by its capture.
+/// A stale hold is cleared first so the next action can start.
+fn claim_session() -> bool {
+    if is_active_fresh() {
+        return false;
+    }
+    !ACTIVE.swap(true, Ordering::SeqCst)
 }
 
 /// `true` if a task with token `gen` can close the current active session.
@@ -156,9 +217,10 @@ impl Drop for CaptureSessionEndGuard {
 #[cfg(test)]
 mod tests {
     use super::{
-        can_end_generation, current_hub_show_epoch, force_clear_session, is_active_fresh, now_ms,
-        should_show_hub, ACTIVE, CURRENT_GEN, HUB_SHOW_EPOCH, SESSION_STARTED_AT_MS,
-        STALE_SESSION_MS,
+        can_end_generation, claim_session, clear_hub_ownership, current_hub_show_epoch,
+        explicit_hub_route, force_clear_session, hub_owns_screen, is_active_fresh, note_explicit_hub,
+        now_ms, should_show_hub, ACTIVE, CURRENT_GEN, HUB_CLAIM, HUB_OWNS_SCREEN, HUB_ROUTE_SETTINGS,
+        HUB_SHOW_EPOCH, SESSION_STARTED_AT_MS, STALE_SESSION_MS,
     };
     use std::sync::atomic::Ordering;
 
@@ -167,6 +229,9 @@ mod tests {
         HUB_SHOW_EPOCH.store(0, Ordering::SeqCst);
         SESSION_STARTED_AT_MS.store(0, Ordering::SeqCst);
         CURRENT_GEN.store(0, Ordering::SeqCst);
+        HUB_OWNS_SCREEN.store(false, Ordering::SeqCst);
+        HUB_ROUTE_SETTINGS.store(false, Ordering::SeqCst);
+        HUB_CLAIM.store(0, Ordering::SeqCst);
     }
 
     #[test]
@@ -219,6 +284,45 @@ mod tests {
         assert!(!ACTIVE.load(Ordering::SeqCst));
         assert_eq!(SESSION_STARTED_AT_MS.load(Ordering::SeqCst), 0);
         assert_eq!(CURRENT_GEN.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn explicit_hub_request_remembers_the_route_until_a_capture_starts() {
+        reset_state();
+        note_explicit_hub("/history");
+        assert!(hub_owns_screen());
+        assert_eq!(explicit_hub_route(), "/history");
+
+        note_explicit_hub("/settings");
+        assert_eq!(explicit_hub_route(), "/settings");
+
+        clear_hub_ownership();
+        assert!(!hub_owns_screen());
+        reset_state();
+    }
+
+    #[test]
+    fn claim_session_replaces_a_stale_hold() {
+        reset_state();
+        ACTIVE.store(true, Ordering::SeqCst);
+        CURRENT_GEN.store(3, Ordering::SeqCst);
+        SESSION_STARTED_AT_MS.store(now_ms().saturating_sub(STALE_SESSION_MS + 5), Ordering::SeqCst);
+
+        assert!(claim_session());
+        assert!(ACTIVE.load(Ordering::SeqCst));
+        assert_eq!(CURRENT_GEN.load(Ordering::SeqCst), 0);
+        reset_state();
+    }
+
+    #[test]
+    fn claim_session_rejects_a_fresh_hold() {
+        reset_state();
+        ACTIVE.store(true, Ordering::SeqCst);
+        SESSION_STARTED_AT_MS.store(now_ms(), Ordering::SeqCst);
+
+        assert!(!claim_session());
+        assert!(ACTIVE.load(Ordering::SeqCst));
+        reset_state();
     }
 
     #[test]

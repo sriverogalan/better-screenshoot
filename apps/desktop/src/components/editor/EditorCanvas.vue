@@ -476,9 +476,9 @@ defineExpose({
         <v-transformer
           ref="transformerRef"
           :config="{
-            borderStroke: '#0A84FF',
+            borderStroke: '#1F4E79',
             borderStrokeWidth: 1.5,
-            anchorStroke: '#0A84FF',
+            anchorStroke: '#1F4E79',
             anchorFill: '#FFFFFF',
             anchorSize: 8,
             anchorCornerRadius: 2,
@@ -518,23 +518,17 @@ defineExpose({
 
 <style scoped>
 .editor-canvas {
-  --editor-frame: rgb(255 255 255 / 0.1);
-  background-color: #161616;
-  background-image: radial-gradient(circle, rgb(255 255 255 / 0.05) 1px, transparent 1px);
-  background-size: 20px 20px;
+  --editor-frame: rgb(20 24 28 / 0.28);
+  background-color: var(--color-content);
 }
 
 :global(html.theme-light) .editor-canvas {
-  --editor-frame: rgb(0 0 0 / 0.12);
-  background-color: #e4e4e6;
-  background-image: radial-gradient(circle, rgb(0 0 0 / 0.07) 1px, transparent 1px);
+  --editor-frame: rgb(20 24 28 / 0.16);
 }
 
 @media (prefers-color-scheme: light) {
   :global(html.theme-auto) .editor-canvas {
-    --editor-frame: rgb(0 0 0 / 0.12);
-    background-color: #e4e4e6;
-    background-image: radial-gradient(circle, rgb(0 0 0 / 0.07) 1px, transparent 1px);
+    --editor-frame: rgb(20 24 28 / 0.16);
   }
 }
 </style>

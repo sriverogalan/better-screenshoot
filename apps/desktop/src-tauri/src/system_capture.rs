@@ -1,7 +1,29 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use tauri::{AppHandle, Manager};
+
+#[cfg(unix)]
+static INTERACTIVE_CAPTURE_PID: AtomicU32 = AtomicU32::new(0);
+
+/// Stops the region selector this app started, so history or settings can take the screen.
+#[cfg(unix)]
+pub fn cancel_interactive_capture() {
+    let pid = INTERACTIVE_CAPTURE_PID.swap(0, Ordering::SeqCst);
+    if pid == 0 {
+        return;
+    }
+    let _ = Command::new("kill")
+        .args(["-TERM", &pid.to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
+#[cfg(not(unix))]
+pub fn cancel_interactive_capture() {}
 
 #[cfg(target_os = "macos")]
 pub async fn capture_interactive_area(app: &AppHandle) -> Result<PathBuf, String> {
@@ -18,13 +40,17 @@ pub async fn capture_interactive_area(app: &AppHandle) -> Result<PathBuf, String
     let capture_path = path.clone();
 
     let status = tauri::async_runtime::spawn_blocking(move || {
-        Command::new("/usr/sbin/screencapture")
+        let mut child = Command::new("/usr/sbin/screencapture")
             .args(["-i", "-x", "-t", "png"])
             .arg(&capture_path)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .status()
+            .spawn()?;
+        INTERACTIVE_CAPTURE_PID.store(child.id(), Ordering::SeqCst);
+        let status = child.wait();
+        INTERACTIVE_CAPTURE_PID.compare_exchange(child.id(), 0, Ordering::SeqCst, Ordering::SeqCst).ok();
+        status
     })
     .await
     .map_err(|e| e.to_string())?

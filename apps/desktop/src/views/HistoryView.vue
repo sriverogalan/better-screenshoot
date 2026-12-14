@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   IconCopy,
@@ -11,7 +11,6 @@ import {
   IconEdit,
   IconFolderOpen,
   IconLoader2,
-  IconPhoto,
   IconTrash,
 } from "@tabler/icons-vue";
 import type { CaptureRecord } from "@better-screenshoot/shared-types";
@@ -72,14 +71,39 @@ const contextMenuItems = computed<ContextMenuItem[]>(() => [
   { id: "delete", label: t("history.deleteCapture"), icon: IconTrash, danger: true, separatorBefore: true },
 ]);
 
-const dateFormatter = computed(
-  () => new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeStyle: "short" }),
+const dayFormatter = computed(
+  () => new Intl.DateTimeFormat(locale.value, { dateStyle: "full" }),
+);
+const timeFormatter = computed(
+  () => new Intl.DateTimeFormat(locale.value, { timeStyle: "short" }),
 );
 
-function formatDate(value: string) {
+function formatDay(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : dateFormatter.value.format(date);
+  return Number.isNaN(date.getTime()) ? "" : dayFormatter.value.format(date);
 }
+
+function formatTime(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : timeFormatter.value.format(date);
+}
+
+const groups = computed(() => {
+  const ordered: Array<{ key: string; label: string; items: CaptureRecord[] }> = [];
+  const index = new Map<string, number>();
+  for (const item of items.value) {
+    const date = new Date(item.created_at);
+    const key = Number.isNaN(date.getTime()) ? "unknown" : date.toDateString();
+    const existing = index.get(key);
+    if (existing === undefined) {
+      index.set(key, ordered.length);
+      ordered.push({ key, label: formatDay(item.created_at), items: [item] });
+    } else {
+      ordered[existing].items.push(item);
+    }
+  }
+  return ordered;
+});
 
 async function load() {
   loading.value = true;
@@ -117,10 +141,6 @@ async function openInEditor(id: string) {
   } finally {
     openingId.value = null;
   }
-}
-
-async function triggerCapture(action: "capture-area" | "capture-screen") {
-  await invoke("handle_capture_action", { action });
 }
 
 function openContextMenu(event: MouseEvent, item: CaptureRecord) {
@@ -168,19 +188,7 @@ onUnmounted(() => {
 
 <template>
   <PageScaffold :title="t('history.title')" :subtitle="subtitle">
-    <template #actions>
-      <AppButton
-        v-for="capture in captureActions"
-        :key="capture.action"
-        :title="`${capture.label} (${capture.hotkey})`"
-        @click="triggerCapture(capture.action)"
-      >
-        <component :is="capture.icon" class="size-4" stroke-width="1.75" />
-        {{ capture.label }}
-      </AppButton>
-    </template>
-
-    <div class="flex min-h-full flex-col px-5 pb-8 pt-1">
+    <div class="flex min-h-full flex-col px-6 pb-10 pt-2">
       <PendingCaptureBanner />
 
       <AlertBanner v-if="permissionMessage" tone="warning" class="mb-4">
@@ -189,7 +197,7 @@ onUnmounted(() => {
           {{ t("history.devBinary", { path: devBinaryPath }) }}
         </p>
         <template #actions>
-          <AppButton size="sm" @click="requestPermission">
+          <AppButton size="sm" variant="primary" @click="requestPermission">
             {{ t("history.openMacosPermissions") }}
           </AppButton>
         </template>
@@ -206,24 +214,17 @@ onUnmounted(() => {
 
       <div
         v-else-if="items.length === 0"
-        class="flex flex-1 flex-col items-center justify-center pb-10 text-center"
+        class="flex flex-1 flex-col items-start justify-center pb-10"
       >
-        <div
-          class="flex size-20 items-center justify-center rounded-[22px] bg-group shadow-[inset_0_0_0_.5px_var(--color-sep)]"
-        >
-          <IconPhoto class="size-10 text-fg-tertiary" stroke-width="1.25" aria-hidden="true" />
-        </div>
-        <h2 class="mt-5 text-title2 font-semibold text-fg">{{ t("history.empty") }}</h2>
-        <p class="mt-1.5 max-w-sm text-body text-fg-muted">{{ t("history.emptyHint") }}</p>
-
+        <h2 class="text-title1 font-semibold text-fg">{{ t("history.empty") }}</h2>
         <ul
-          class="mt-6 w-full max-w-xs overflow-hidden rounded-[var(--radius-group)] bg-group text-left shadow-[inset_0_0_0_.5px_var(--color-sep)]"
+          class="mt-4 flex w-full max-w-sm flex-col gap-2 text-left"
           :aria-label="t('history.captureShortcuts')"
         >
           <li
             v-for="capture in captureActions"
             :key="capture.action"
-            class="relative flex h-10 items-center justify-between gap-4 px-3 before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-sep first:before:hidden"
+            class="flex h-8 items-center justify-between gap-4"
           >
             <span class="flex items-center gap-2 text-fg">
               <component :is="capture.icon" class="size-4 text-fg-muted" stroke-width="1.75" />
@@ -232,66 +233,74 @@ onUnmounted(() => {
             <AppKbd>{{ capture.hotkey }}</AppKbd>
           </li>
         </ul>
+        <p class="mt-3 max-w-sm text-body text-fg-muted">{{ t("history.emptyHint") }}</p>
         <RouterLink
           to="/settings/shortcuts"
-          class="mt-3 text-subhead text-accent hover:underline"
+          class="mt-3 text-subhead text-accent underline decoration-sep underline-offset-4"
         >
           {{ t("history.customizeShortcuts") }}
         </RouterLink>
       </div>
 
-      <ul
-        v-else
-        class="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-5 gap-y-6"
-      >
-        <li v-for="item in items" :key="item.id" class="group min-w-0">
-          <div class="relative">
-            <button
-              type="button"
-              class="relative block aspect-[16/10] w-full overflow-hidden rounded-[10px] bg-group shadow-[0_0_0_.5px_var(--color-sep),0_2px_8px_rgb(0_0_0_/_.12)] transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_0_0_.5px_var(--color-sep),0_8px_24px_rgb(0_0_0_/_.22)] active:scale-[.98] disabled:opacity-60"
-              :class="contextMenu?.item.id === item.id ? 'shadow-[0_0_0_3px_var(--color-accent)]' : undefined"
-              :disabled="openingId === item.id"
-              :aria-label="
-                t('history.openCaptureInEditor', {
-                  width: item.width,
-                  height: item.height,
-                })
-              "
-              @click="openInEditor(item.id)"
-              @contextmenu.prevent="openContextMenu($event, item)"
-            >
-              <img
-                :src="previewSrc(item.file_path)"
-                :alt="t('history.captureAlt', { id: item.id })"
-                class="size-full object-cover"
-                draggable="false"
-                loading="lazy"
-              />
-              <span
-                v-if="openingId === item.id"
-                class="absolute inset-0 flex items-center justify-center bg-black/30"
-              >
-                <IconLoader2 class="size-6 animate-spin text-white" aria-hidden="true" />
-              </span>
-            </button>
-            <button
-              type="button"
-              class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-md transition-opacity duration-150 hover:bg-danger focus-visible:opacity-100 group-hover:opacity-100"
-              :aria-label="t('history.deleteCapture')"
-              :title="t('history.deleteCapture')"
-              @click.stop="remove(item.id)"
-            >
-              <IconTrash class="size-3.5" stroke-width="2" />
-            </button>
-          </div>
-          <div class="mt-2 px-0.5">
-            <p class="truncate text-subhead font-medium tabular-nums text-fg">
-              {{ item.width }} × {{ item.height }}
-            </p>
-            <p class="truncate text-caption text-fg-muted">{{ formatDate(item.created_at) }}</p>
-          </div>
-        </li>
-      </ul>
+      <div v-else class="flex flex-col gap-10">
+        <section v-for="group in groups" :key="group.key">
+          <h2 class="mb-4 text-title1 font-semibold text-balance text-fg">
+            {{ group.label }}
+          </h2>
+          <ul class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-8 gap-y-8">
+            <li v-for="item in group.items" :key="item.id" class="group min-w-0">
+              <div class="carbon-sheet">
+                <span class="carbon-sheet__copy" aria-hidden="true" />
+                <button
+                  type="button"
+                  class="carbon-sheet__top aspect-[16/10] disabled:opacity-60"
+                  :class="
+                    contextMenu?.item.id === item.id
+                      ? 'outline outline-2 outline-offset-2 outline-sidebar'
+                      : undefined
+                  "
+                  :disabled="openingId === item.id"
+                  :aria-label="
+                    t('history.openCaptureInEditor', {
+                      width: item.width,
+                      height: item.height,
+                    })
+                  "
+                  @click="openInEditor(item.id)"
+                  @contextmenu.prevent="openContextMenu($event, item)"
+                >
+                  <img
+                    :src="previewSrc(item.file_path)"
+                    :alt="t('history.captureAlt', { id: item.id })"
+                    class="size-full object-cover"
+                    draggable="false"
+                    loading="lazy"
+                  />
+                  <span
+                    v-if="openingId === item.id"
+                    class="absolute inset-0 flex items-center justify-center bg-ink/45"
+                  >
+                    <IconLoader2 class="size-6 animate-spin text-white" aria-hidden="true" />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="absolute right-2 top-2 z-[2] flex size-7 items-center justify-center rounded-full bg-group text-fg opacity-0 shadow-control hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
+                  :aria-label="t('history.deleteCapture')"
+                  :title="t('history.deleteCapture')"
+                  @click.stop="remove(item.id)"
+                >
+                  <IconTrash class="size-3.5" stroke-width="2" />
+                </button>
+              </div>
+              <p class="mt-3 flex max-w-full items-baseline justify-between gap-3 rounded-md bg-group px-2.5 py-1.5 text-caption tabular-nums text-fg">
+                <span class="truncate">{{ formatTime(item.created_at) }}</span>
+                <span class="shrink-0 text-fg-muted">{{ item.width }} × {{ item.height }}</span>
+              </p>
+            </li>
+          </ul>
+        </section>
+      </div>
     </div>
 
     <AppContextMenu

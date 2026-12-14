@@ -228,25 +228,25 @@ onUnmounted(() => {
 
     <div
       v-if="selection && selection.width > 0 && selection.height > 0"
-      class="pointer-events-none absolute outline outline-1 outline-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]"
+      class="pointer-events-none absolute outline outline-2 outline-[#E8B931]"
       :style="selectionStyle"
     >
       <span
-        class="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-2.5 py-1 text-caption font-medium tabular-nums text-white shadow-[0_0_0_.5px_rgb(255_255_255_/_.15),0_4px_12px_rgb(0_0_0_/_.3)] backdrop-blur-xl"
+        class="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#E8B931] px-2 py-1 text-caption font-semibold tabular-nums text-[#14181C]"
       >
         {{ sizeLabel }}
       </span>
-      <span class="absolute -left-[5px] -top-[5px] size-[9px] rounded-full bg-white shadow-[0_0_0_.5px_rgb(0_0_0_/_.3),0_1px_3px_rgb(0_0_0_/_.4)]" />
-      <span class="absolute -right-[5px] -top-[5px] size-[9px] rounded-full bg-white shadow-[0_0_0_.5px_rgb(0_0_0_/_.3),0_1px_3px_rgb(0_0_0_/_.4)]" />
-      <span class="absolute -bottom-[5px] -left-[5px] size-[9px] rounded-full bg-white shadow-[0_0_0_.5px_rgb(0_0_0_/_.3),0_1px_3px_rgb(0_0_0_/_.4)]" />
-      <span class="absolute -bottom-[5px] -right-[5px] size-[9px] rounded-full bg-white shadow-[0_0_0_.5px_rgb(0_0_0_/_.3),0_1px_3px_rgb(0_0_0_/_.4)]" />
+      <span class="absolute -left-[4px] -top-[4px] size-2 bg-[#E8B931]" />
+      <span class="absolute -right-[4px] -top-[4px] size-2 bg-[#E8B931]" />
+      <span class="absolute -bottom-[4px] -left-[4px] size-2 bg-[#E8B931]" />
+      <span class="absolute -bottom-[4px] -right-[4px] size-2 bg-[#E8B931]" />
     </div>
 
     <div
       v-if="loading"
       class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30"
     >
-      <p class="flex items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-body text-white shadow-[0_0_0_.5px_rgb(255_255_255_/_.15),0_8px_24px_rgb(0_0_0_/_.35)] backdrop-blur-2xl">
+      <p class="flex items-center gap-2 rounded-lg bg-[#1F4E79] px-4 py-2 text-body text-[#F7F6F2]">
         <span class="size-3.5 animate-spin rounded-full border-2 border-white/25 border-t-white" aria-hidden="true" />
         {{ t("overlay.preparing") }}
       </p>
@@ -254,14 +254,14 @@ onUnmounted(() => {
 
     <p
       v-if="error"
-      class="pointer-events-none absolute inset-x-0 top-8 mx-auto max-w-md rounded-xl bg-black/60 px-4 py-3 text-center text-body text-white shadow-[0_0_0_.5px_rgb(255_59_48_/_.6),0_8px_24px_rgb(0_0_0_/_.35)] backdrop-blur-2xl"
+      class="pointer-events-none absolute inset-x-0 top-8 mx-auto max-w-md rounded-xl bg-[#D23B2F] px-4 py-3 text-center text-body text-white"
     >
       {{ error }}
     </p>
 
     <p
       v-if="!loading && preview && !error"
-      class="pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-4 py-2 text-body font-medium text-white/90 shadow-[0_0_0_.5px_rgb(255_255_255_/_.15),0_8px_24px_rgb(0_0_0_/_.35)] backdrop-blur-2xl"
+      class="pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-[#1F4E79] px-4 py-2 text-body font-medium text-[#F7F6F2]"
     >
       {{ t("overlay.hint") }}
     </p>

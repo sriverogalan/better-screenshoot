@@ -77,14 +77,14 @@ onUnmounted(clearTimer);
   <Teleport to="body">
     <div
       v-if="visible"
-      class="app-tooltip pointer-events-none fixed z-[100] max-w-[220px] rounded-[7px] bg-material px-2.5 py-1.5 text-caption text-fg shadow-popover backdrop-blur-2xl backdrop-saturate-150"
+      class="app-tooltip pointer-events-none fixed z-[100] max-w-[220px] rounded-md bg-ink px-2.5 py-1.5 text-caption text-[#F7F6F2] shadow-popover"
       :style="style"
       role="tooltip"
     >
       <span class="font-medium">{{ label }}</span>
       <span
         v-if="shortcut"
-        class="ml-1.5 tabular-nums text-fg-muted"
+        class="ml-1.5 tabular-nums text-[#D5E2EE]"
       >{{ shortcut }}</span>
     </div>
   </Teleport>

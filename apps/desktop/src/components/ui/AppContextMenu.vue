@@ -45,7 +45,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown, true));
 <template>
   <div class="fixed inset-0 z-40" @click="emit('close')" @contextmenu.prevent="emit('close')" />
   <div
-    class="context-menu fixed z-50 w-[200px] rounded-[9px] bg-material p-[5px] text-body shadow-popover backdrop-blur-2xl backdrop-saturate-150"
+    class="context-menu fixed z-50 w-[200px] rounded-xl bg-elev p-[5px] text-body shadow-popover"
     :style="position"
     role="menu"
   >
@@ -54,7 +54,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown, true));
       <button
         type="button"
         role="menuitem"
-        class="group flex h-6 w-full items-center gap-2 rounded-[5px] px-2 text-left outline-none hover:bg-accent hover:text-white focus-visible:bg-accent focus-visible:text-white"
+        class="group flex h-7 w-full items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-sidebar hover:text-rail-fg focus-visible:bg-sidebar focus-visible:text-rail-fg"
         :class="item.danger ? 'text-danger' : 'text-fg'"
         @click="emit('select', item.id)"
       >
