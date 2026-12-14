@@ -13,19 +13,19 @@
 
 ## Workflow
 
-1. Create a branch from up-to-date `main`:
+1. Create a branch from up-to-date `develop` (or `main` for hotfixes):
    ```bash
-   git checkout main
-   git pull origin main
+   git checkout develop
+   git pull origin develop
    git checkout -b feat/my-change
    ```
 2. Small, descriptive commits (Conventional Commits: `feat:`, `fix:`, `chore:`…).
 3. Open a PR to `develop` (or `main` for hotfixes). Title: `[better-screenshoot] Clear description`.
-4. Wait for green CI (`sync-version`, `frontend`, `rust`).
+4. Wait for green CI (`sync-version`, `frontend`, `rust` → `ci-success`).
 5. Merge (squash recommended for a clean history).
-6. Open a PR from `develop` → `main` when ready to release.
+6. Open a PR from `develop` → `main` when ready to ship.
 
-## `main` protection
+## `main` / `develop` protection
 
 Configure these rules in GitHub (Settings → Branches → Add rule):
 
@@ -47,22 +47,40 @@ After `gh auth login`:
 
 - Bump the version in the **root** `package.json` only.
 - On pull requests, CI runs `pnpm sync-version` and commits the matching updates to `Cargo.toml`, `tauri.conf.json`, and workspace `package.json` files.
-- On `main`, CI fails if any of those files drift from the root version.
+- On `main` / `develop` pushes, CI fails if any of those files drift from the root version.
 - Tags follow semver: `v0.2.0`, `v0.2.1`, `v1.0.0`.
-- **Tag only from `main`**, after merging the release PR.
+- **Tag only from `main`**, after merging the release PR. The tag version (without `v`) must match root `package.json`.
+
+### Official path (GitHub Actions)
+
+Pushing a `v*` tag on `main` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
+
+1. Verifies the tag matches `package.json`
+2. Builds and publishes the GitHub Release (DMG + updater artifacts)
+3. Dispatches an update to the live Homebrew tap (`sriverogalan/homebrew-tap`)
+4. Opens a `chore/sync-homebrew-cask-<version>` PR to `develop` so the monorepo cask stays aligned
 
 ```bash
 git checkout main
 git pull origin main
 git tag v0.2.0
 git push origin v0.2.0
+# Watch: gh run watch --workflow=release.yml
+```
+
+### Fallback (local emergency only)
+
+If Actions cannot publish (signing secrets down, runner outage), use the local script. Prefer fixing Actions and re-tagging when possible.
+
+```bash
 pnpm release:mac v0.2.0 --all-arch
 ```
 
-The release script only runs on `main`. It builds and signs on your Mac, then uploads a draft release with `.dmg` installers and updater artifacts. Publish the draft on GitHub when ready.
+`scripts/release-mac.sh` only runs on `main`, builds and signs on your Mac, and uploads a draft release. You still need to publish the draft and update Homebrew afterwards.
 
 ## What not to do
 
-- Don't push directly to `main` (except agreed hotfixes).
+- Don't push directly to `main` or `develop` (except agreed hotfixes).
 - Don't create tags from feature branches.
 - Don't mix version bumps with unrelated feature changes.
+- Don't treat `pnpm release:mac` as the normal release path.

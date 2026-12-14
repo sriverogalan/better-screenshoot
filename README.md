@@ -145,8 +145,10 @@ API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching
 
 1. Bump the root `package.json` version and open a PR to `develop`.
 2. Merge `develop` → `main` (CI must pass).
-3. On `main`, build the DMG: `cd apps/desktop && pnpm tauri build`
-4. Upload to `sriverogalan/better-screenshoot-releases` and update the cask in `sriverogalan/homebrew-tap`.
+3. On `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release, updates `sriverogalan/homebrew-tap`, and opens a chore PR to sync the monorepo cask.
+
+Fallback only if Actions is down: `pnpm release:mac vX.Y.Z --all-arch` (see [docs/branching.md](docs/branching.md)).
 
 ## License
 
