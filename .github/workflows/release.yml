@@ -10,8 +10,11 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
 
@@ -19,6 +22,16 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+
+      - name: Verify tag matches package.json
+        run: |
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "$VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag version ($VERSION) does not match package.json ($PKG_VERSION)"
+            exit 1
+          fi
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -43,18 +56,94 @@ jobs:
           releaseDraft: false
           prerelease: false
 
-      - name: Update Homebrew tap
+      - name: Update Homebrew tap and sync monorepo cask
         env:
-          GH_TOKEN: ${{ secrets.TAP_TOKEN }}
+          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           VERSION="${{ github.ref_name }}"
           VERSION="${VERSION#v}"
+          TAG="${{ github.ref_name }}"
           # Tauri bundles the DMG using the productName with spaces replaced by dots,
           # e.g. "Better Screenshoot" -> Better.Screenshoot_<version>_aarch64.dmg
-          DMG_URL_ARM="https://github.com/sriverogalan/better-screenshoot/releases/download/${{ github.ref_name }}/Better.Screenshoot_${VERSION}_aarch64.dmg"
+          DMG_URL_ARM="https://github.com/sriverogalan/better-screenshoot/releases/download/${TAG}/Better.Screenshoot_${VERSION}_aarch64.dmg"
           curl -fL -o /tmp/release-arm.dmg "$DMG_URL_ARM"
           SHA256_ARM=$(shasum -a 256 /tmp/release-arm.dmg | awk '{print $1}')
-          gh api repos/sriverogalan/homebrew-tap/dispatches \
+
+          GH_TOKEN="$TAP_TOKEN" gh api repos/sriverogalan/homebrew-tap/dispatches \
             -f event_type=update-cask \
             -f "client_payload[version]=${VERSION}" \
             -f "client_payload[sha256_arm]=${SHA256_ARM}"
+
+          BRANCH="chore/sync-homebrew-cask-${VERSION}"
+          git fetch origin develop
+          git checkout -B "$BRANCH" origin/develop
+
+          VERSION="$VERSION" SHA256_ARM="$SHA256_ARM" python3 - <<'EOF'
+          import os
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          sha256_arm = os.environ["SHA256_ARM"]
+          url_arm = f"https://github.com/sriverogalan/better-screenshoot/releases/download/v#{{version}}/Better.Screenshoot_#{{version}}_aarch64.dmg"
+          cask = f"""cask "better-screenshoot" do
+            version "{version}"
+
+            on_arm do
+              url "{url_arm}"
+              sha256 "{sha256_arm}"
+            end
+
+            on_intel do
+              odie "better-screenshoot is currently only available for Apple Silicon (arm64) Macs."
+            end
+
+            name "Better Screenshoot"
+            desc "Screenshot tool with a built-in editor"
+            homepage "https://github.com/sriverogalan/better-screenshoot"
+
+            app "Better Screenshoot.app"
+
+            postflight do
+              system_command "/usr/bin/xattr",
+                             args: ["-cr", "#{{appdir}}/Better Screenshoot.app"]
+            end
+          end
+          """
+          path = Path("homebrew-tap/Casks/better-screenshoot.rb")
+          path.write_text(cask)
+          print(f"Updated monorepo cask to {version} (arm sha256: {sha256_arm})")
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet -- homebrew-tap/Casks/better-screenshoot.rb; then
+            echo "Monorepo cask already matches ${VERSION}"
+            exit 0
+          fi
+
+          git add homebrew-tap/Casks/better-screenshoot.rb
+          git commit -m "chore: sync Homebrew cask to ${VERSION}"
+          git push -u origin "$BRANCH" --force-with-lease
+
+          EXISTING=$(gh pr list --head "$BRANCH" --base develop --json number --jq '.[0].number // empty')
+          if [ -z "$EXISTING" ]; then
+            cat > /tmp/cask-sync-pr-body.md <<EOF
+          ## Summary
+          - Auto-sync \`homebrew-tap/Casks/better-screenshoot.rb\` after release \`${TAG}\`
+          - Matches the live tap version and arm64 sha256
+
+          ## Test plan
+          - [ ] Cask \`version\` is \`${VERSION}\`
+          - [ ] arm64 \`sha256\` matches the published DMG
+          EOF
+            # Strip the workflow indentation from the body file.
+            sed -i '' 's/^          //' /tmp/cask-sync-pr-body.md
+            gh pr create --base develop --head "$BRANCH" \
+              --title "chore: sync Homebrew cask to ${VERSION}" \
+              --body-file /tmp/cask-sync-pr-body.md
+          else
+            echo "PR #${EXISTING} already open for ${BRANCH}"
+          fi
