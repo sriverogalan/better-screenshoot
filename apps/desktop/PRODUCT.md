@@ -63,5 +63,5 @@ Nombre Better Screenshoot. Voz directa, en segunda persona, práctica, sin esló
 - README raíz: instalación con Homebrew, flujo de uso, atajos por defecto (⌘⇧X región, ⌘⇧⌥S pantalla, ⌘⇧H historial), requisitos macOS 12 y permiso de Grabación de pantalla.
 - Textos de producto en `apps/desktop/src/locales/en.json` (y es, fr, de, pt, it).
 - Definición de planes en esos mismos textos y en `@better-screenshoot/licensing`.
-- Capturas y demo del aspecto anterior en `docs/assets/` (`hero.png`, `demo.gif`, `screenshot-menubar.png`, `screenshot-history.png`, `screenshot-editor.png`, `screenshot-settings.png`). Sirven como evidencia del producto, no como dirección visual.
+- Capturas y demo actuales (Talonario carbon, 0.8.x) en `docs/assets/` (`hero.png`, `demo.gif`, `demo.mp4`, `screenshot-menubar.png`, `screenshot-history.png`, `screenshot-editor.png`, `screenshot-settings.png`).
 - No hay testimonios, precios publicados, casos ni métricas que se puedan citar.
