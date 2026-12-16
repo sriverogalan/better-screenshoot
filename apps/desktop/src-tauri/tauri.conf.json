@@ -46,14 +46,17 @@
         "label": "editor",
         "title": "Editor",
         "url": "/editor",
-        "width": 900,
-        "height": 700,
+        "width": 1080,
+        "height": 720,
+        "minWidth": 860,
+        "minHeight": 520,
         "visible": false,
-        "decorations": false,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 16, "y": 26 },
         "center": true,
-        "resizable": true,
-        "preventOverflow": true,
-        "backgroundColor": "#1E1E20"
+        "resizable": true
       },
       {
         "label": "menubar",

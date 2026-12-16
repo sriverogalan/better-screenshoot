@@ -1,0 +1,136 @@
+//! Small AppKit helpers for what Tauri does not expose: overlay window levels, the
+//! pasteboard, handing focus back to the previous app, and the current mouse pointer.
+
+#[cfg(target_os = "macos")]
+pub use macos::*;
+
+#[cfg(target_os = "macos")]
+mod macos {
+    use image::RgbaImage;
+    use objc2::rc::Retained;
+    use objc2::runtime::ProtocolObject;
+    use objc2::{AnyThread, MainThreadMarker};
+    use objc2_app_kit::{
+        NSApplicationActivationOptions, NSBitmapImageFileType, NSBitmapImageRep, NSCursor,
+        NSEvent, NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication,
+        NSWindow, NSWindowCollectionBehavior,
+    };
+    use objc2_foundation::{NSArray, NSData, NSDictionary, NSString, NSURL};
+    use tauri::{AppHandle, WebviewWindow};
+
+    /// Above the menu bar, the Dock and full-screen apps, like the system's own selector.
+    const OVERLAY_LEVEL: isize = 1_000;
+
+    /// Puts a window above everything, on whichever Space the user is looking at.
+    pub fn raise_above_everything(window: &WebviewWindow) {
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let Ok(pointer) = target.ns_window() else {
+                return;
+            };
+            // SAFETY: Tauri hands out its own live NSWindow, and this runs on the main thread.
+            let ns_window = unsafe { &*(pointer as *const NSWindow) };
+            ns_window.setLevel(OVERLAY_LEVEL);
+            ns_window.setCollectionBehavior(
+                NSWindowCollectionBehavior::CanJoinAllSpaces
+                    | NSWindowCollectionBehavior::Stationary
+                    | NSWindowCollectionBehavior::FullScreenAuxiliary
+                    | NSWindowCollectionBehavior::IgnoresCycle,
+            );
+        });
+    }
+
+    /// Gives the keyboard back to the app the user was in before ours took it.
+    pub fn activate_previous_app(app: &AppHandle) {
+        let Some(pid) = capture_core::frontmost_app_pid() else {
+            return;
+        };
+        let _ = app.run_on_main_thread(move || {
+            if let Some(previous) =
+                NSRunningApplication::runningApplicationWithProcessIdentifier(pid as i32)
+            {
+                previous.activateWithOptions(NSApplicationActivationOptions::empty());
+            }
+        });
+    }
+
+    pub fn mouse_button_is_down() -> bool {
+        NSEvent::pressedMouseButtons() != 0
+    }
+
+    /// Copies PNG bytes as they are, which is also what the system's screenshots put there.
+    pub fn copy_png(bytes: &[u8]) -> bool {
+        let pasteboard = NSPasteboard::generalPasteboard();
+        pasteboard.clearContents();
+        let data = NSData::with_bytes(bytes);
+        pasteboard.setData_forType(Some(&data), unsafe { NSPasteboardTypePNG })
+    }
+
+    /// Copies the file itself, so a GIF pastes into Finder, Slack or Mail still animated.
+    pub fn copy_file(path: &str) -> bool {
+        let pasteboard = NSPasteboard::generalPasteboard();
+        pasteboard.clearContents();
+        let url = NSURL::fileURLWithPath(&NSString::from_str(path));
+        let writable: Retained<ProtocolObject<dyn NSPasteboardWriting>> =
+            ProtocolObject::from_retained(url);
+        pasteboard.writeObjects(&NSArray::from_retained_slice(&[writable]))
+    }
+
+    /// The mouse pointer as drawn on screen, with its hot spot in points.
+    pub struct PointerSprite {
+        pub image: RgbaImage,
+        /// Size in points. `image` may have more pixels than this.
+        pub width: f64,
+        pub hot_x: f64,
+        pub hot_y: f64,
+    }
+
+    /// Must run on the main thread.
+    pub fn pointer_sprite() -> Option<PointerSprite> {
+        MainThreadMarker::new()?;
+        #[allow(deprecated)]
+        let cursor = NSCursor::currentSystemCursor().unwrap_or_else(NSCursor::arrowCursor);
+        let picture = cursor.image();
+        let hot_spot = cursor.hotSpot();
+        let size = picture.size();
+        let tiff = picture.TIFFRepresentation()?;
+        // The TIFF holds one picture per scale; the last is the most detailed.
+        let reps = NSBitmapImageRep::imageRepsWithData(&tiff);
+        let best = reps
+            .iter()
+            .filter_map(|rep| rep.downcast::<NSBitmapImageRep>().ok())
+            .max_by_key(|rep| rep.pixelsWide())
+            .or_else(|| NSBitmapImageRep::initWithData(NSBitmapImageRep::alloc(), &tiff))?;
+        let png = unsafe {
+            best.representationUsingType_properties(
+                NSBitmapImageFileType::PNG,
+                &NSDictionary::new(),
+            )
+        }?;
+        let image = image::load_from_memory(&png.to_vec()).ok()?.to_rgba8();
+        Some(PointerSprite {
+            image,
+            width: size.width,
+            hot_x: hot_spot.x,
+            hot_y: hot_spot.y,
+        })
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+mod other {
+    use tauri::{AppHandle, WebviewWindow};
+
+    pub fn raise_above_everything(window: &WebviewWindow) {
+        let _ = window.set_always_on_top(true);
+    }
+
+    pub fn activate_previous_app(_app: &AppHandle) {}
+
+    pub fn mouse_button_is_down() -> bool {
+        false
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub use other::*;

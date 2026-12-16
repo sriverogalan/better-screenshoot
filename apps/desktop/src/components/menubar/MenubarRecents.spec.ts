@@ -7,13 +7,10 @@ import MenubarRecents from "./MenubarRecents.vue"
 vi.mock("../../lib/tauri", () => ({
   getHistory: vi.fn(),
   openCaptureInEditor: vi.fn(),
-  readCaptureDataUrl: vi.fn(async () => "data:image/png;base64,abc"),
-  copyImageToClipboard: vi.fn(),
+  captureFileSrc: (path: string) => `asset://${path}`,
+  isGifPath: (path: string) => path.endsWith(".gif"),
+  copyCaptureFile: vi.fn(),
   deleteHistoryItem: vi.fn(),
-}))
-
-vi.mock("@tauri-apps/api/core", () => ({
-  convertFileSrc: vi.fn((path: string) => `asset://${path}`),
 }))
 
 const hideMock = vi.fn()
@@ -37,11 +34,16 @@ vi.mock("@crabnebula/tauri-plugin-drag", () => ({
   startDrag: vi.fn(),
 }))
 
-import { getHistory, openCaptureInEditor, copyImageToClipboard, deleteHistoryItem } from "../../lib/tauri"
+import {
+  copyCaptureFile,
+  deleteHistoryItem,
+  getHistory,
+  openCaptureInEditor,
+  type HistoryItem,
+} from "../../lib/tauri"
 import { revealItemInDir } from "@tauri-apps/plugin-opener"
-import type { CaptureRecord } from "@better-screenshoot/shared-types"
 
-const makeRecord = (id: string): CaptureRecord => ({
+const makeRecord = (id: string): HistoryItem => ({
   id,
   file_path: `/tmp/${id}.png`,
   width: 1920,
@@ -49,6 +51,7 @@ const makeRecord = (id: string): CaptureRecord => ({
   created_at: "2026-01-01T00:00:00Z",
   tags: [],
   favorite: false,
+  version: 1,
 })
 
 describe("MenubarRecents", () => {
@@ -167,7 +170,7 @@ describe("MenubarRecents", () => {
     await wrapper.findAll("button").at(1)?.trigger("click")
     await vi.runAllTimersAsync()
 
-    expect(copyImageToClipboard).toHaveBeenCalledWith("abc")
+    expect(copyCaptureFile).toHaveBeenCalledWith("/tmp/a.png")
   })
 
   it("reveals the capture in Finder from the context menu", async () => {

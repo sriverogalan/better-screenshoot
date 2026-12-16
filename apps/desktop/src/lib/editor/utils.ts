@@ -4,7 +4,14 @@ import type {
   DraftAnnotation,
   EditorStyle,
 } from "./types";
-import { HIGHLIGHT_OPACITY, MIN_CROP_SIZE, MIN_DRAW_SIZE } from "./types";
+import {
+  HIGHLIGHT_OPACITY,
+  MIN_CROP_SIZE,
+  MIN_DRAW_SIZE,
+  TEXT_FONT_FAMILY,
+  TEXT_FONT_WEIGHT,
+  TEXT_LINE_HEIGHT,
+} from "./types";
 
 export interface PointerPosition {
   x: number;
@@ -18,33 +25,73 @@ export interface NormalizedRect {
   height: number;
 }
 
-export function computeDisplayLayout(
-  imageWidth: number,
-  imageHeight: number,
-  hostWidth: number,
-  hostHeight: number,
-  sourceX = 0,
-  sourceY = 0,
-): DisplayLayout {
-  const availW = Math.max(hostWidth, 1);
-  const availH = Math.max(hostHeight, 1);
-  const scale = Math.min(availW / imageWidth, availH / imageHeight);
-  const displayW = imageWidth * scale;
-  const displayH = imageHeight * scale;
+/** Space kept around the image. */
+export const CANVAS_PADDING = 28;
+/** From this height-to-width ratio on, fitting the whole image makes it unreadable. */
+const TALL_RATIO = 2.5;
+export const MAX_ZOOM = 8;
+
+export interface DisplayLayoutInput {
+  /** Visible area of the capture, in image pixels. */
+  source: NormalizedRect;
+  host: { width: number; height: number };
+  pixelRatio?: number;
+  /** Screen points per image pixel chosen by the user; `null` fits the image. */
+  zoom?: number | null;
+  /** Where the user moved the image to; `null` centres it. */
+  pan?: PointerPosition | null;
+}
+
+/**
+ * Scale that shows a capture completely, never larger than it was on screen. A long page
+ * fits its width instead and is scrolled.
+ */
+export function fitScale(
+  source: { width: number; height: number },
+  host: { width: number; height: number },
+  pixelRatio = 1,
+): number {
+  const availW = Math.max(host.width - CANVAS_PADDING * 2, 1);
+  const availH = Math.max(host.height - CANVAS_PADDING * 2, 1);
+  const byWidth = availW / source.width;
+  const byHeight = availH / source.height;
+  const tall = source.height / source.width > TALL_RATIO;
+  return Math.min(tall ? byWidth : Math.min(byWidth, byHeight), 1 / pixelRatio);
+}
+
+/** Centres an image that fits, and keeps one that does not from leaving the view. */
+function placeAxis(display: number, host: number, wanted: number | undefined): number {
+  if (display + CANVAS_PADDING * 2 <= host) return (host - display) / 2;
+  const start = CANVAS_PADDING;
+  return Math.min(Math.max(wanted ?? start, host - CANVAS_PADDING - display), start);
+}
+
+export function computeDisplayLayout({
+  source,
+  host,
+  pixelRatio = 1,
+  zoom = null,
+  pan = null,
+}: DisplayLayoutInput): DisplayLayout {
+  const hostW = Math.max(host.width, 1);
+  const hostH = Math.max(host.height, 1);
+  const scale = zoom ?? fitScale(source, { width: hostW, height: hostH }, pixelRatio);
+  const displayW = source.width * scale;
+  const displayH = source.height * scale;
 
   return {
-    stageWidth: Math.round(availW),
-    stageHeight: Math.round(availH),
+    stageWidth: Math.round(hostW),
+    stageHeight: Math.round(hostH),
     scale,
-    offsetX: (availW - displayW) / 2,
-    offsetY: (availH - displayH) / 2,
-    displayW: Math.round(displayW),
-    displayH: Math.round(displayH),
-    zoomPercent: Math.round(scale * 100),
-    imageWidth,
-    imageHeight,
-    sourceX,
-    sourceY,
+    offsetX: placeAxis(displayW, hostW, pan?.x),
+    offsetY: placeAxis(displayH, hostH, pan?.y),
+    displayW,
+    displayH,
+    zoomPercent: Math.round(scale * pixelRatio * 100),
+    imageWidth: source.width,
+    imageHeight: source.height,
+    sourceX: source.x,
+    sourceY: source.y,
   };
 }
 
@@ -76,6 +123,23 @@ export function getSourcePointer(
 ): PointerPosition | null {
   const local = getImagePointer(stageX, stageY, layout);
   if (!local) return null;
+  return { x: local.x + layout.sourceX, y: local.y + layout.sourceY };
+}
+
+/** Like `getSourcePointer`, but a point outside the image lands on its edge. */
+export function getClampedSourcePointer(
+  stageX: number,
+  stageY: number,
+  layout: DisplayLayout,
+): PointerPosition {
+  const local = clampPointToImage(
+    {
+      x: (stageX - layout.offsetX) / layout.scale,
+      y: (stageY - layout.offsetY) / layout.scale,
+    },
+    layout.imageWidth,
+    layout.imageHeight,
+  );
   return { x: local.x + layout.sourceX, y: local.y + layout.sourceY };
 }
 
@@ -155,8 +219,8 @@ export function createAnnotation(
     strokeWidth: partial.strokeWidth ?? style.strokeWidth,
     fontSize: partial.fontSize ?? style.fontSize,
     fill,
-    blurImageDataUrl: partial.blurImageDataUrl,
     blurMode: partial.blurMode,
+    blurCell: partial.blurCell,
     step: partial.step,
   };
 }
@@ -165,33 +229,31 @@ export function cloneAnnotations(annotations: Annotation[]): Annotation[] {
   return JSON.parse(JSON.stringify(annotations)) as Annotation[];
 }
 
+/** Size a text takes on the canvas, in the same units as `fontSize`. */
 export function measureTextBlock(
   text: string,
   fontSize: number,
-  fontFamily = "system-ui, sans-serif",
 ): { width: number; height: number } {
   const lines = text.split("\n");
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    return { width: 120, height: fontSize * 1.25 };
-  }
+  const height = lines.length * fontSize * TEXT_LINE_HEIGHT;
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return { width: fontSize, height };
 
-  ctx.font = `${fontSize}px ${fontFamily}`;
-  let maxWidth = 0;
-  for (const line of lines) {
-    maxWidth = Math.max(maxWidth, ctx.measureText(line || " ").width);
-  }
-
-  const lineHeight = fontSize * 1.25;
-  return {
-    width: Math.max(120, maxWidth + 16),
-    height: Math.max(lineHeight, lines.length * lineHeight),
-  };
+  ctx.font = `${TEXT_FONT_WEIGHT} ${fontSize}px ${TEXT_FONT_FAMILY}`;
+  const width = Math.max(...lines.map((line) => ctx.measureText(line).width));
+  return { width, height };
 }
 
-export function getHighlightFill(color: string): string {
-  return color;
+export function isLightColor(hex: string): boolean {
+  const value = hex.replace("#", "");
+  if (value.length !== 6) return false;
+  const [r, g, b] = [0, 2, 4].map((at) => Number.parseInt(value.slice(at, at + 2), 16));
+  return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+}
+
+/** Outline colour that keeps text of `color` readable on any background. */
+export function textHaloColor(color: string): string {
+  return isLightColor(color) ? "#14181C" : "#FFFFFF";
 }
 
 export function getHighlightOpacity(): number {
@@ -206,22 +268,6 @@ export function offsetPoints(
   return points.map((value, index) =>
     index % 2 === 0 ? value + dx : value + dy,
   );
-}
-
-export function scaleArrowPoints(
-  points: number[],
-  scaleX: number,
-  scaleY: number,
-): number[] {
-  const cx = (points[0] + points[2]) / 2;
-  const cy = (points[1] + points[3]) / 2;
-
-  return [
-    cx + (points[0] - cx) * scaleX,
-    cy + (points[1] - cy) * scaleY,
-    cx + (points[2] - cx) * scaleX,
-    cy + (points[3] - cy) * scaleY,
-  ];
 }
 
 export function applyAnnotationDragEnd(
@@ -296,38 +342,6 @@ export function renumberSteps(annotations: Annotation[]): Annotation[] {
     // Reuse the same array when nothing moves, so history snapshots stay stable.
     return item.step === step ? item : { ...item, step };
   });
-}
-
-/**
- * Whether the pointer sits inside the currently cropped image area. Drawing outside it
- * would create annotations that the crop then discards.
- */
-export function isInsideImage(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): boolean {
-  return x >= 0 && y >= 0 && x <= width && y <= height;
-}
-
-/**
- * Clamps a rectangle to the image bounds, so an annotation started inside the image and
- * dragged past its edge still ends up entirely inside.
- */
-export function clampRectToImage(
-  rect: NormalizedRect,
-  imageWidth: number,
-  imageHeight: number,
-): NormalizedRect {
-  const x = Math.min(Math.max(rect.x, 0), Math.max(imageWidth - 1, 0));
-  const y = Math.min(Math.max(rect.y, 0), Math.max(imageHeight - 1, 0));
-  return {
-    x,
-    y,
-    width: Math.min(Math.max(rect.width, 0), imageWidth - x),
-    height: Math.min(Math.max(rect.height, 0), imageHeight - y),
-  };
 }
 
 /** Clamps a point to the image bounds. */

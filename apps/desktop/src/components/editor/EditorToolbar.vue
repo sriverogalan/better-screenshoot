@@ -2,166 +2,193 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
+  IconCheck,
   IconCopy,
   IconCrop,
-  IconFileZip,
+  IconDeviceFloppy,
+  IconFolderOpen,
   IconPin,
   IconTextRecognition,
+  IconTrash,
+  IconZoomIn,
+  IconZoomOut,
 } from "@tabler/icons-vue";
-import { formatBytes } from "../../lib/format-bytes";
 import AppButton from "../ui/AppButton.vue";
 import AppTooltip from "../ui/AppTooltip.vue";
 import AlertBanner from "../ui/AlertBanner.vue";
 
 const props = defineProps<{
-  actionBusy: boolean;
-  actionError: string | null;
-  canExport: boolean;
-  imageWidth: number;
-  imageHeight: number;
+  /** A recording can be copied or deleted, but not edited. */
+  isGif: boolean;
+  busy: boolean;
+  ready: boolean;
+  width: number;
+  height: number;
   zoomPercent: number;
-  hasCapture: boolean;
-  compress: boolean;
-  pngBytes: number | null;
-  jpegBytes: number | null;
-  sizesBusy: boolean;
-  textBusy: boolean;
-  ocrSupported: boolean;
-  notice: string | null;
   isCropped: boolean;
+  ocrSupported: boolean;
+  copied: boolean;
+  error: string | null;
+  notice: string | null;
+  /** Space for the window buttons when nothing else is on their left. */
+  insetWindowButtons: boolean;
 }>();
 
 const emit = defineEmits<{
-  "update:compress": [value: boolean];
-  copyAndDiscard: [];
-  copyAndSave: [];
+  copy: [];
+  save: [];
+  saveAs: [];
   copyText: [];
   pin: [];
+  remove: [];
+  reveal: [];
+  close: [];
   resetCrop: [];
+  zoomIn: [];
+  zoomOut: [];
+  zoomReset: [];
 }>();
 
 const { t } = useI18n();
 
-const sizeLabel = computed(() => {
-  if (props.pngBytes == null || props.jpegBytes == null) {
-    return props.sizesBusy ? t("editor.compress.estimating") : null;
-  }
-  return t("editor.compress.sizes", {
-    png: formatBytes(props.pngBytes),
-    jpeg: formatBytes(props.jpegBytes),
-  });
-});
+const disabled = computed(() => props.busy || !props.ready);
 
-const toolButtonClass =
-  "inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-caption text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-30";
+const iconButton =
+  "inline-flex size-7 items-center justify-center rounded-lg text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-30";
 </script>
 
 <template>
   <header data-tauri-drag-region class="relative z-10 shrink-0 border-b border-sep bg-content">
-    <div data-tauri-drag-region class="flex h-[52px] items-center gap-3 px-4">
-    <div data-tauri-drag-region class="min-w-0">
-      <h1 data-tauri-drag-region class="truncate text-caption font-semibold text-fg-muted">
-        {{ t("editor.title") }}
-      </h1>
+    <div
+      data-tauri-drag-region
+      class="flex h-[52px] items-center gap-2 px-4"
+      :class="insetWindowButtons ? 'pl-[92px]' : undefined"
+    >
       <p
-        v-if="hasCapture"
         data-tauri-drag-region
-        class="truncate text-body font-semibold tabular-nums text-fg"
+        class="shrink-0 whitespace-nowrap text-subhead tabular-nums text-fg-muted"
       >
-        {{
-          t("editor.dimensions", {
-            width: imageWidth,
-            height: imageHeight,
-            zoom: zoomPercent,
-          })
-        }}
+        <template v-if="ready">{{ width }} × {{ height }}</template>
       </p>
-    </div>
 
-    <div class="ml-auto flex shrink-0 items-center gap-2">
-        <AppTooltip :label="t('editor.resetCrop')" :disabled="!isCropped">
+      <div v-if="!isGif" class="flex items-center">
+        <AppTooltip :label="`${t('editor.zoomOut')} (⌘−)`">
           <button
             type="button"
-            :class="toolButtonClass"
-            :disabled="actionBusy || !isCropped"
-            :aria-label="t('editor.resetCrop')"
-            @click="emit('resetCrop')"
+            :class="iconButton"
+            :disabled="!ready"
+            :aria-label="t('editor.zoomOut')"
+            @click="emit('zoomOut')"
           >
-            <IconCrop class="size-[15px]" stroke-width="1.75" />
-            <span class="hidden whitespace-nowrap xl:inline">{{ t("editor.resetCrop") }}</span>
+            <IconZoomOut class="size-4" stroke-width="1.75" />
           </button>
         </AppTooltip>
-        <AppTooltip :label="t('editor.copyText')" :disabled="!canExport || !ocrSupported">
+        <AppTooltip :label="`${t('editor.zoomFit')} (⌘0)`">
           <button
             type="button"
-            :class="toolButtonClass"
-            :disabled="actionBusy || textBusy || !canExport || !ocrSupported"
+            class="h-7 min-w-[46px] rounded-lg text-subhead tabular-nums text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-30"
+            :disabled="!ready"
+            :aria-label="t('editor.zoomFit')"
+            @click="emit('zoomReset')"
+          >
+            {{ zoomPercent }}%
+          </button>
+        </AppTooltip>
+        <AppTooltip :label="`${t('editor.zoomIn')} (⌘+)`">
+          <button
+            type="button"
+            :class="iconButton"
+            :disabled="!ready"
+            :aria-label="t('editor.zoomIn')"
+            @click="emit('zoomIn')"
+          >
+            <IconZoomIn class="size-4" stroke-width="1.75" />
+          </button>
+        </AppTooltip>
+      </div>
+
+      <div class="ml-auto flex shrink-0 items-center gap-1">
+        <AppButton v-if="isCropped" size="sm" class="mr-1" :disabled="busy" @click="emit('resetCrop')">
+          <IconCrop class="size-3.5" stroke-width="2" />
+          {{ t("editor.resetCrop") }}
+        </AppButton>
+        <AppTooltip v-if="!isGif && ocrSupported" :label="t('editor.copyText')">
+          <button
+            type="button"
+            :class="iconButton"
+            :disabled="disabled"
             :aria-label="t('editor.copyText')"
             @click="emit('copyText')"
           >
-            <IconTextRecognition class="size-[15px]" stroke-width="1.75" />
-            <span class="hidden whitespace-nowrap xl:inline">{{ t("editor.copyText") }}</span>
+            <IconTextRecognition class="size-4" stroke-width="1.75" />
           </button>
         </AppTooltip>
-        <AppTooltip :label="t('editor.pin')" :disabled="!canExport">
+        <AppTooltip v-if="!isGif" :label="t('editor.pin')">
           <button
             type="button"
-            :class="toolButtonClass"
-            :disabled="actionBusy || !canExport"
+            :class="iconButton"
+            :disabled="disabled"
             :aria-label="t('editor.pin')"
             @click="emit('pin')"
           >
-            <IconPin class="size-[15px]" stroke-width="1.75" />
+            <IconPin class="size-4" stroke-width="1.75" />
           </button>
         </AppTooltip>
-        <AppTooltip
-          :label="compress ? t('editor.compress.on') : t('editor.compress.off')"
-          :disabled="!canExport"
-        >
+        <AppTooltip :label="t('editor.delete')">
           <button
             type="button"
-            class="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-caption disabled:opacity-30"
-            :class="
-              compress
-                ? 'bg-sidebar font-semibold text-rail-fg'
-                : 'text-fg-muted hover:bg-hover hover:text-fg'
-            "
-            :disabled="actionBusy || !canExport"
-            :aria-pressed="compress"
-            :aria-label="t('editor.compress.label')"
-            @click="emit('update:compress', !compress)"
+            :class="iconButton"
+            class="enabled:hover:!text-danger"
+            :disabled="busy"
+            :aria-label="t('editor.delete')"
+            @click="emit('remove')"
           >
-            <IconFileZip class="size-[15px]" stroke-width="1.75" />
-            <span class="hidden whitespace-nowrap sm:inline">{{ t("editor.compress.label") }}</span>
+            <IconTrash class="size-4" stroke-width="1.75" />
           </button>
         </AppTooltip>
-        <span
-          v-if="sizeLabel && canExport"
-          class="hidden max-w-[160px] truncate text-caption tabular-nums text-fg-muted lg:inline"
-          :title="sizeLabel"
-        >
-          {{ sizeLabel }}
-        </span>
-        <AppButton
-          :disabled="actionBusy || !canExport"
-          @click="emit('copyAndDiscard')"
-        >
-          {{ t("editor.copyAndDiscard") }}
-        </AppButton>
-        <AppButton
-          variant="primary"
-          class="!bg-canary !text-ink enabled:hover:!brightness-95"
-          :disabled="actionBusy || !canExport"
-          @click="emit('copyAndSave')"
-        >
-          <IconCopy class="size-3.5" stroke-width="2" />
-          {{ t("editor.copyAndSave") }}
-        </AppButton>
-    </div>
+
+        <div class="mx-1.5 h-5 w-px bg-sep" aria-hidden="true" />
+
+        <div class="flex items-center gap-2">
+          <AppButton v-if="isGif" :disabled="busy" @click="emit('reveal')">
+            <IconFolderOpen class="size-3.5" stroke-width="2" />
+            {{ t("menubar.revealInFinder") }}
+          </AppButton>
+          <AppTooltip v-else :label="`${t('editor.saveAs')} (⇧⌘S)`">
+            <AppButton :disabled="disabled" @click="emit('saveAs')">
+              {{ t("editor.saveAs") }}
+            </AppButton>
+          </AppTooltip>
+          <AppTooltip :label="`${t('editor.copyHint')} (⌘C)`">
+            <AppButton class="min-w-[92px]" :disabled="disabled" @click="emit('copy')">
+              <IconCheck v-if="copied" class="size-3.5 text-success" stroke-width="2.5" />
+              <IconCopy v-else class="size-3.5" stroke-width="2" />
+              {{ copied ? t("editor.copied") : t("editor.copy") }}
+            </AppButton>
+          </AppTooltip>
+          <AppButton
+            v-if="isGif"
+            class="!bg-canary !text-ink enabled:hover:!brightness-95"
+            @click="emit('close')"
+          >
+            {{ t("editor.done") }}
+          </AppButton>
+          <AppTooltip v-else :label="`${t('editor.saveHint')} (⌘S)`">
+            <AppButton
+              class="!bg-canary !text-ink enabled:hover:!brightness-95"
+              :disabled="disabled"
+              @click="emit('save')"
+            >
+              <IconDeviceFloppy class="size-3.5" stroke-width="2" />
+              {{ t("editor.save") }}
+            </AppButton>
+          </AppTooltip>
+        </div>
+      </div>
     </div>
 
-    <AlertBanner v-if="actionError" tone="danger" class="mx-4 mb-3">
-      {{ actionError }}
+    <AlertBanner v-if="error" tone="danger" class="mx-4 mb-3">
+      {{ error }}
     </AlertBanner>
     <AlertBanner v-else-if="notice" tone="info" class="mx-4 mb-3">
       {{ notice }}

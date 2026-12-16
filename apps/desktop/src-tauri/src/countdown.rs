@@ -57,9 +57,17 @@ pub async fn run_countdown(app: &AppHandle, secs: u32) {
         let _ = crate::display_geometry::set_window_origin(&window, x, y);
     }
 
+    crate::native::raise_above_everything(&window);
     let _ = window.show();
 
-    tokio::time::sleep(Duration::from_millis(u64::from(secs) * 1000)).await;
+    for _ in 0..secs {
+        crate::capture_session::keep_alive();
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        // Closed because the user asked for something else.
+        if app.get_webview_window(COUNTDOWN_LABEL).is_none() {
+            return;
+        }
+    }
 
     let _ = close_countdown(app);
     // Give the compositor a moment to remove it before the caller captures.

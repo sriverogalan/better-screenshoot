@@ -1,50 +1,14 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+//! Where the library and the editor windows appear, and how big they are.
 
-use tauri::{AppHandle, LogicalSize, Manager, Monitor, Size, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
-use crate::display_geometry;
+use crate::display_geometry::{self, DesktopRect};
 
-static MAIN_RESTORING: AtomicBool = AtomicBool::new(false);
-static MAIN_EDITOR_MODE: AtomicBool = AtomicBool::new(false);
-
-const EDITOR_WINDOW_WIDTH: f64 = 900.0;
-const EDITOR_WINDOW_HEIGHT: f64 = 700.0;
-const HUB_WINDOW_WIDTH: f64 = 980.0;
-const HUB_WINDOW_HEIGHT: f64 = 660.0;
-
-pub fn reset_editor_fullscreen_state(window: &WebviewWindow) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    let _ = window.set_simple_fullscreen(false);
-    let _ = window.set_fullscreen(false);
-    Ok(())
-}
-
-/// Leaves the editor in a neutral state before presenting: no overlay, no always-on-top,
-/// and out of any previous fullscreen mode.
-pub fn reset_editor_presentation_state(window: &WebviewWindow) {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = window.set_visible_on_all_workspaces(false);
-        let _ = window.set_always_on_top(false);
-        let _ = window.set_simple_fullscreen(false);
-    }
-    let _ = window.set_fullscreen(false);
-}
-
-fn resolve_monitor(window: &WebviewWindow) -> Result<Monitor, String> {
-    if let Some(monitor) = display_geometry::monitor_under_cursor(window.app_handle()) {
-        return Ok(monitor);
-    }
-
-    if let Ok(Some(monitor)) = window.current_monitor() {
-        return Ok(monitor);
-    }
-
-    window
-        .primary_monitor()
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| crate::errors::app_error("noMonitorFound"))
-}
+/// Space the editor needs around the image: tool rail, toolbar and breathing room.
+const EDITOR_CHROME: (f64, f64) = (188.0 + 64.0, 52.0 + 64.0);
+const EDITOR_MIN: (f64, f64) = (960.0, 640.0);
+/// Share of the screen the editor may take. It stays a window, not a takeover.
+const EDITOR_MAX_SHARE: f64 = 0.92;
 
 /// Centers the window on the monitor under the cursor unless it is already there, so it
 /// appears on the screen the user is working on.
@@ -55,119 +19,94 @@ pub fn move_to_active_monitor(window: &WebviewWindow) -> Result<(), String> {
     if display_geometry::window_is_on_monitor(window, &monitor) {
         return Ok(());
     }
-
     let Some(bounds) = display_geometry::window_bounds(window) else {
         return Ok(());
     };
     let area = display_geometry::monitor_work_area(&monitor);
     let (x, y) = display_geometry::centered_origin((bounds.width, bounds.height), area);
-    crate::app_trace!("move_to_active_monitor: {} -> ({x}, {y})", window.label());
     display_geometry::set_window_origin(window, x, y).map_err(|e| e.to_string())
 }
 
-/// Capture editor “fullscreen”: fill the monitor work area (below the menu bar / notch,
-/// above the Dock) so chrome stays visible on every display.
-pub fn enter_editor_capture_fullscreen(window: &WebviewWindow) -> Result<(), String> {
-    fill_work_area(window)
+/// Sizes the editor to the image and centers it on the screen in use.
+pub fn fit_editor_window(window: &WebviewWindow, image_width: u32, image_height: u32) {
+    let app = window.app_handle();
+    let Some(monitor) = display_geometry::monitor_under_cursor(app)
+        .or_else(|| window.primary_monitor().ok().flatten())
+    else {
+        return;
+    };
+    let area = display_geometry::monitor_work_area(&monitor);
+    let scale = if cfg!(target_os = "macos") {
+        monitor.scale_factor().max(1.0)
+    } else {
+        1.0
+    };
+    let (width, height) = editor_size(
+        (image_width as f64 / scale, image_height as f64 / scale),
+        area,
+    );
+    let (x, y) = display_geometry::centered_origin((width, height), area);
+    let _ = display_geometry::set_window_origin(window, x, y);
+    let _ = display_geometry::set_window_size(window, width, height);
 }
 
-pub fn fill_work_area(window: &WebviewWindow) -> Result<(), String> {
-    let monitor = resolve_monitor(window)?;
-    let work = display_geometry::monitor_work_area(&monitor);
-    display_geometry::set_window_origin(window, work.x, work.y).map_err(|e| e.to_string())?;
-    display_geometry::set_window_size(window, work.width, work.height).map_err(|e| e.to_string())
+fn editor_size(image: (f64, f64), area: DesktopRect) -> (f64, f64) {
+    let fit = |image: f64, chrome: f64, min: f64, available: f64| {
+        let max = (available * EDITOR_MAX_SHARE).round();
+        (image + chrome).clamp(min.min(max), max).round()
+    };
+    (
+        fit(image.0, EDITOR_CHROME.0, EDITOR_MIN.0, area.width),
+        fit(image.1, EDITOR_CHROME.1, EDITOR_MIN.1, area.height),
+    )
 }
 
-pub fn restore_windowed_editor(window: &WebviewWindow) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = window.set_visible_on_all_workspaces(false);
-        let _ = window.set_always_on_top(false);
-        let _ = window.set_decorations(false);
+/// Shows the library. A window the user can already see stays where they put it; a hidden
+/// one reappears on the screen they are working on.
+pub fn present_hub(app: &AppHandle) {
+    let Some(main) = app.get_webview_window("main") else {
+        return;
+    };
+    if !main.is_visible().unwrap_or(false) {
+        let _ = move_to_active_monitor(&main);
     }
-    window
-        .set_size(Size::Logical(LogicalSize {
-            width: EDITOR_WINDOW_WIDTH,
-            height: EDITOR_WINDOW_HEIGHT,
-        }))
-        .map_err(|e| e.to_string())?;
-    window.center().map_err(|e| e.to_string())?;
-    Ok(())
+    crate::window_activation::activate_app_for_window(app);
+    let _ = main.unminimize();
+    let _ = main.show();
+    let _ = main.set_focus();
 }
 
-#[tauri::command]
-pub fn reset_editor_window_layout(app: AppHandle) -> Result<(), String> {
-    let editor = app
-        .get_webview_window("editor")
-        .ok_or_else(|| crate::errors::app_error("editorNotFound"))?;
-    reset_editor_fullscreen_state(&editor)?;
-    restore_windowed_editor(&editor)
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-/// Puts the main window back to the library size after it was used as the editor.
-pub fn restore_hub_frame(window: &WebviewWindow) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    let _ = window.set_simple_fullscreen(false);
-    let _ = window.set_fullscreen(false);
-    let _ = window.set_decorations(true);
-    window
-        .set_size(Size::Logical(LogicalSize {
-            width: HUB_WINDOW_WIDTH,
-            height: HUB_WINDOW_HEIGHT,
-        }))
-        .map_err(|e| e.to_string())?;
-    window.center().map_err(|e| e.to_string())?;
-    Ok(())
-}
+    const AREA: DesktopRect = DesktopRect {
+        x: 0.0,
+        y: 33.0,
+        width: 1728.0,
+        height: 1084.0,
+    };
 
-pub fn prepare_main_hub_window(window: &WebviewWindow) -> Result<(), String> {
-    if MAIN_RESTORING.swap(true, Ordering::SeqCst) {
-        return Ok(());
+    #[test]
+    fn a_small_capture_gets_a_comfortable_window() {
+        assert_eq!(editor_size((120.0, 60.0), AREA), EDITOR_MIN);
     }
 
-    let result = prepare_main_hub_window_inner(window);
-    MAIN_RESTORING.store(false, Ordering::SeqCst);
-    result
-}
-
-fn prepare_main_hub_window_inner(window: &WebviewWindow) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    let _ = window.set_simple_fullscreen(false);
-    let _ = window.set_fullscreen(false);
-    // The main window is reused as the editor surface, which turns decorations off
-    // (see present_editor_window). Restore them whenever the hub is shown again,
-    // otherwise the native traffic-light buttons stay missing for the rest of the session.
-    let _ = window.set_decorations(true);
-    // A window the user can already see stays where they put it; a hidden one reappears
-    // on the screen they are working on.
-    if !window.is_visible().unwrap_or(false) {
-        move_to_active_monitor(window)?;
+    #[test]
+    fn a_medium_capture_is_shown_at_its_real_size() {
+        assert_eq!(editor_size((1000.0, 700.0), AREA), (1252.0, 816.0));
     }
-    Ok(())
-}
 
-#[tauri::command]
-pub fn reset_main_window_layout(app: AppHandle) -> Result<(), String> {
-    let main = app
-        .get_webview_window("main")
-        .ok_or_else(|| crate::errors::app_error("mainWindowNotFound"))?;
-    prepare_main_hub_window(&main)
-}
+    #[test]
+    fn a_huge_capture_stays_inside_the_screen() {
+        let (width, height) = editor_size((1728.0, 9000.0), AREA);
+        assert!(width <= AREA.width && height <= AREA.height);
+    }
 
-pub fn set_main_editor_mode(active: bool) {
-    MAIN_EDITOR_MODE.store(active, Ordering::SeqCst);
-}
-
-pub fn is_main_editor_mode() -> bool {
-    MAIN_EDITOR_MODE.load(Ordering::SeqCst)
-}
-
-#[tauri::command]
-pub fn exit_main_editor_mode(app: AppHandle) -> Result<(), String> {
-    set_main_editor_mode(false);
-    let main = app
-        .get_webview_window("main")
-        .ok_or_else(|| crate::errors::app_error("mainWindowNotFound"))?;
-    reset_editor_fullscreen_state(&main)?;
-    prepare_main_hub_window(&main)
+    #[test]
+    fn a_tiny_screen_never_panics() {
+        let area = DesktopRect { width: 640.0, height: 480.0, ..AREA };
+        let (width, height) = editor_size((3000.0, 3000.0), area);
+        assert!(width <= 640.0 && height <= 480.0);
+    }
 }

@@ -1,31 +1,32 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import type { CaptureRecord } from "@better-screenshoot/shared-types";
 import { IconPhotoOff, IconCopy, IconFolderOpen, IconTrash } from "@tabler/icons-vue";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import {
-  getHistory,
-  openCaptureInEditor,
-  readCaptureDataUrl,
-  copyImageToClipboard,
+  captureFileSrc,
+  copyCaptureFile,
   deleteHistoryItem,
+  getHistory,
+  isGifPath,
+  openCaptureInEditor,
+  type HistoryItem,
 } from "../../lib/tauri";
 
 const { t } = useI18n();
-const recents = ref<CaptureRecord[]>([]);
-const contextMenu = ref<{ x: number; y: number; item: CaptureRecord } | null>(null);
+const recents = ref<HistoryItem[]>([]);
+const contextMenu = ref<{ x: number; y: number; item: HistoryItem } | null>(null);
 const unlisteners: UnlistenFn[] = [];
 
 async function loadRecents() {
   try {
-    const all = await getHistory(6);
-    recents.value = all.slice(0, 6);
+    // Those whose file is gone would be blank tiles.
+    const all = await getHistory(18);
+    recents.value = all.filter((item) => item.version > 0).slice(0, 6);
   } catch {
     recents.value = [];
   }
@@ -56,16 +57,12 @@ onUnmounted(() => {
   window.removeEventListener("keydown", onGlobalKeydown, true);
 });
 
-function previewSrc(path: string): string {
-  return convertFileSrc(path);
-}
-
-async function openInEditor(item: CaptureRecord) {
+async function openInEditor(item: HistoryItem) {
   await getCurrentWindow().hide();
   await openCaptureInEditor(item.id);
 }
 
-function openContextMenu(event: MouseEvent, item: CaptureRecord) {
+function openContextMenu(event: MouseEvent, item: HistoryItem) {
   const menuWidth = 200;
   const menuHeight = 96;
   contextMenu.value = {
@@ -79,24 +76,23 @@ function closeContextMenu() {
   contextMenu.value = null;
 }
 
-async function copyToClipboard(item: CaptureRecord) {
+async function copyToClipboard(item: HistoryItem) {
   closeContextMenu();
-  const dataUrl = await readCaptureDataUrl(item.file_path);
-  await copyImageToClipboard(dataUrl.replace(/^data:image\/png;base64,/, ""));
+  await copyCaptureFile(item.file_path);
 }
 
-async function revealInFinder(item: CaptureRecord) {
+async function revealInFinder(item: HistoryItem) {
   closeContextMenu();
   await revealItemInDir(item.file_path);
 }
 
-async function deleteCapture(item: CaptureRecord) {
+async function deleteCapture(item: HistoryItem) {
   closeContextMenu();
   await deleteHistoryItem(item.id);
   await loadRecents();
 }
 
-function onThumbnailDragStart(item: CaptureRecord) {
+function onThumbnailDragStart(item: HistoryItem) {
   void startDrag({ item: [item.file_path], icon: item.file_path });
 }
 </script>
@@ -128,11 +124,17 @@ function onThumbnailDragStart(item: CaptureRecord) {
           @dragstart.prevent="onThumbnailDragStart(item)"
         >
           <img
-            :src="previewSrc(item.file_path)"
+            :src="captureFileSrc(item.file_path, item.version)"
             :alt="t('history.captureAlt', { id: item.id })"
             draggable="false"
             class="h-full w-full object-cover"
           />
+          <span
+            v-if="isGifPath(item.file_path)"
+            class="absolute bottom-1 left-1 rounded bg-ink/80 px-1 text-caption font-semibold text-white"
+          >
+            GIF
+          </span>
         </button>
       </div>
     </div>

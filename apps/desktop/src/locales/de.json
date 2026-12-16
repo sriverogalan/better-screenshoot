@@ -28,7 +28,7 @@
     "customizeShortcuts": "Tastenkürzel in Einstellungen anpassen",
     "loadingCaptures": "Aufnahmen werden geladen…",
     "empty": "Noch keine Aufnahmen.",
-    "emptyHint": "Drücken Sie eines der Tastenkürzel oben, um aufzunehmen. Nur im Editor gespeicherte Aufnahmen erscheinen hier.",
+    "emptyHint": "Drücke eines der Kürzel oben für deine erste Aufnahme.",
     "openCaptureInEditor": "Aufnahme {width} × {height} im Editor öffnen",
     "captureAlt": "Aufnahme {id}",
     "deleteCapture": "Aufnahme löschen",
@@ -53,7 +53,9 @@
     "saveTags": "Tags speichern",
     "filterByTag": "Nach {tag} filtern",
     "noMatches": "Keine Aufnahme passt",
-    "noMatchesHint": "Versuche ein anderes Wort oder leere die Suche."
+    "noMatchesHint": "Versuche ein anderes Wort oder leere die Suche.",
+    "open": "Öffnen",
+    "missingFile": "Die Datei ist weg"
   },
   "settings": {
     "title": "Einstellungen",
@@ -176,29 +178,24 @@
       "title": "Aufnahmeverzögerung",
       "label": "Vor der Aufnahme warten",
       "off": "Aus",
-      "footer": "Der Zähler verschwindet kurz vor der Aufnahme und ist deshalb nie auf dem Bild zu sehen."
+      "footer": "Für Bildschirm- und Fensteraufnahmen. So bleibt Zeit, ein Menü zu öffnen; der Countdown ist nie im Bild."
     },
     "hideDesktop": {
       "title": "Schreibtisch",
       "label": "Schreibtischsymbole beim Aufnehmen ausblenden",
-      "footer": "So landen keine Symbole auf Vollbildaufnahmen. Nur macOS: Jede Aufnahme startet den Finder neu, wodurch offene Finder-Fenster geschlossen werden; die Symbole erscheinen gleich danach wieder."
+      "footer": "Lässt die Symbole in Vollbildaufnahmen weg. Dein Schreibtisch bleibt unverändert."
     }
   },
   "overlay": {
     "regionSelector": "Bereichsauswahl für Aufnahme",
-    "preparing": "Aufnahme wird vorbereitet…",
     "hint": "Ziehen zum Auswählen · Esc zum Abbrechen",
-    "hintScroll": "Bereich wählen · während der Aufnahme scrollen · Esc bricht ab",
-    "hintGif": "Bereich wählen, der als GIF aufgenommen wird"
+    "hintScroll": "Ziehe über den Teil der Seite, der scrollt · Esc zum Abbrechen",
+    "hintGif": "Ziehe über den Bereich für die Aufnahme · Esc zum Abbrechen"
   },
   "editor": {
     "title": "Editor",
-    "dimensions": "{width} × {height} px · {zoom} %",
-    "copyAndDiscard": "Kopieren und verwerfen",
-    "copyAndSave": "Kopieren und speichern",
     "undo": "Rückgängig",
     "redo": "Wiederholen",
-    "shortcutHint": "V Auswahl · A Pfeil · R Rechteck · N Schritt · T Text · H Markieren · P Stift · B Verbergen · C Zuschneiden",
     "tools": {
       "select": "Auswahl",
       "arrow": "Pfeil",
@@ -220,27 +217,36 @@
       "blur": "Weichzeichnen"
     },
     "loadingImage": "Bild wird geladen…",
-    "empty": "Nehmen Sie eine Aufnahme auf, um mit der Bearbeitung zu beginnen.",
     "textPlaceholder": "Hier eingeben…",
     "editAnnotationText": "Anmerkungstext bearbeiten",
-    "compress": {
-      "label": "Komprimieren",
-      "on": "Kompression an — als JPEG exportieren",
-      "off": "Kompression aus — als PNG exportieren",
-      "sizes": "PNG {png} · JPEG {jpeg}",
-      "estimating": "Größen werden berechnet…"
-    },
     "copyText": "Text kopieren",
     "pin": "Auf dem Bildschirm anheften",
-    "ocrUnsupported": "Texterkennung ist nur unter macOS verfügbar",
     "ocrEmpty": "In dieser Aufnahme wurde kein Text gefunden",
     "ocrCopied": "Text in die Zwischenablage kopiert",
-    "resetCrop": "Zuschnitt zurücksetzen"
-  },
-  "pendingCapture": {
-    "title": "Aufnahme bereit, aber Editor hat sich nicht geöffnet",
-    "description": "{width}×{height} — vorübergehend gespeichert, bis Sie sie bearbeiten oder verwerfen.",
-    "openInEditor": "Im Editor öffnen"
+    "resetCrop": "Zuschnitt zurücksetzen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyHint": "Bild mit Anmerkungen kopieren",
+    "save": "Sichern",
+    "saveHint": "Im Verlauf sichern und schließen",
+    "saveAs": "Sichern unter…",
+    "exported": "Bild gesichert",
+    "delete": "Löschen",
+    "done": "Fertig",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "zoomFit": "An Fenster anpassen",
+    "gifAlt": "Aufgenommenes GIF",
+    "gifSaved": "In deinem Verlauf gesichert",
+    "closeDialog": {
+      "title": "Änderungen sichern?",
+      "description": "Sonst geht verloren, was du auf dieser Aufnahme gezeichnet hast.",
+      "discard": "Nicht sichern"
+    },
+    "deleteDialog": {
+      "title": "Diese Aufnahme löschen?",
+      "description": "Sie verschwindet aus dem Verlauf und die Datei kommt in den Papierkorb."
+    }
   },
   "systemScreenshotDialog": {
     "title": "Systemaufnahmen ersetzen?",
@@ -311,27 +317,15 @@
     "checkPermissionsFailed": "Berechtigungen konnten nicht geprüft werden",
     "checkCaptureModeFailed": "Aufnahmemodus konnte nicht geprüft werden",
     "changeCaptureModeFailed": "Aufnahmemodus konnte nicht geändert werden",
-    "loadPreviewFailed": "Vorschau konnte nicht geladen werden",
-    "completeCaptureFailed": "Aufnahme konnte nicht abgeschlossen werden",
     "completeActionFailed": "Aktion konnte nicht abgeschlossen werden",
     "imageLoadFailed": "Fehler beim Laden des Bildes",
     "imageDisplayFailed": "Bild konnte nicht angezeigt werden. Prüfen Sie die Bildschirmaufnahme-Berechtigungen.",
     "imageNotReady": "Bild ist noch nicht zum Export bereit",
     "captureFailed": "Aufnahme fehlgeschlagen",
-    "captureCancelled": "Aufnahme abgebrochen",
     "editorNotFound": "Editor-Fenster nicht gefunden",
-    "mainWindowNotFound": "Hauptfenster nicht gefunden",
-    "noMonitorFound": "Kein Monitor gefunden",
-    "displayNotFound": "Bildschirm {id} nicht gefunden",
-    "windowActivationFailed": "Konnte nicht rechtzeitig zum Schreibtisch dieses Fensters wechseln. Wechsle manuell dorthin und versuche es erneut.",
     "noDisplaysFound": "Keine Bildschirme gefunden",
-    "invalidPortalPath": "Ungültiger Portal-Screenshot-Pfad",
-    "noPendingCapture": "Keine ausstehende Aufnahme",
     "readImageFailed": "Bild konnte nicht gelesen werden",
-    "openEditorHint": "Editor konnte nicht geöffnet werden. Klicken Sie in der Leiste auf «Im Editor öffnen» oder nutzen Sie das Menüleistensymbol.",
-    "openEditorPermission": "Editor konnte nicht geöffnet werden. Prüfen Sie, ob Better Screenshoot die Bildschirmaufnahme-Berechtigung hat.",
     "clipboardCopyFailed": "Bild konnte nicht in die Zwischenablage kopiert werden",
-    "storageFailed": "Speichervorgang fehlgeschlagen",
     "homeDirectoryNotFound": "Home-Verzeichnis konnte nicht ermittelt werden",
     "plistBuddyFailed": "PlistBuddy konnte nicht ausgeführt werden",
     "systemShortcutsWriteFailed": "System-Tastenkürzel konnten nicht geschrieben werden",
@@ -361,9 +355,9 @@
     "pinFailed": "Das Bild konnte nicht angeheftet werden",
     "captureAlreadyRunning": "Es läuft bereits eine Aufnahme",
     "invalidRegion": "Dieser Bereich ist ungültig",
-    "scrollNothingCaptured": "Kein Scrollen, also gab es nichts zusammenzufügen",
     "gifNothingRecorded": "Die Aufnahme hat keine Einzelbilder erzeugt",
-    "overlayNotFound": "Die Bereichsauswahl ist nicht verfügbar"
+    "captureFileMissing": "Die Datei dieser Aufnahme existiert nicht mehr",
+    "autoSaveFailed": "Die Aufnahme konnte nicht in deinem Ordner gesichert werden. Nutze Sichern unter…, um sie zu behalten."
   },
   "onboarding": {
     "stepWelcome": {
@@ -426,5 +420,15 @@
   },
   "countdown": {
     "waiting": "Aufnahme in {seconds}"
+  },
+  "recorder": {
+    "gifReady": "Bereit zur Aufnahme",
+    "start": "Aufnehmen",
+    "stop": "Stoppen",
+    "done": "Fertig",
+    "finishing": "Wird gesichert…",
+    "scrollHint": "Scrolle im Rahmen langsam nach unten",
+    "scrollProgress": "{height} px erfasst · weiterscrollen",
+    "scrollLost": "Zu schnell. Scrolle etwas zurück"
   }
 }
