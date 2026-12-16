@@ -151,7 +151,10 @@ export async function captureViaPortal(): Promise<SavedCapture> {
   return invoke("capture_via_portal");
 }
 
-export async function getHistory(limit = 100): Promise<CaptureRecord[]> {
+export async function getHistory(
+  limit = 500,
+  options: { query?: string; favoritesOnly?: boolean } = {},
+): Promise<CaptureRecord[]> {
   const rows = await invoke<
     Array<{
       id: string;
@@ -160,8 +163,13 @@ export async function getHistory(limit = 100): Promise<CaptureRecord[]> {
       height: number;
       created_at: string;
       tags: string;
+      favorite: boolean;
     }>
-  >("get_history", { limit });
+  >("get_history", {
+    limit,
+    query: options.query?.trim() || null,
+    favoritesOnly: options.favoritesOnly ?? false,
+  });
 
   return rows.map((row) => ({
     id: row.id,
@@ -170,7 +178,20 @@ export async function getHistory(limit = 100): Promise<CaptureRecord[]> {
     height: row.height,
     created_at: row.created_at,
     tags: JSON.parse(row.tags || "[]") as string[],
+    favorite: row.favorite,
   }));
+}
+
+export async function setCaptureFavorite(id: string, favorite: boolean): Promise<void> {
+  return invoke("set_capture_favorite", { id, favorite });
+}
+
+export async function setCaptureTags(id: string, tags: string[]): Promise<void> {
+  return invoke("set_capture_tags", { id, tags });
+}
+
+export async function listTags(): Promise<string[]> {
+  return invoke("list_tags");
 }
 
 export async function deleteHistoryItem(id: string): Promise<void> {
