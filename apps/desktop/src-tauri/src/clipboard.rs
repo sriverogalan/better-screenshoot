@@ -21,7 +21,8 @@ pub fn copy_image(app: &AppHandle, bytes: &[u8]) -> Result<(), String> {
         let png = if is_png {
             bytes
         } else {
-            let decoded = image::load_from_memory(bytes).map_err(|_| app_error("readImageFailed"))?;
+            let decoded =
+                image::load_from_memory(bytes).map_err(|_| app_error("readImageFailed"))?;
             converted = capture_core::encode::encode_png(decoded.to_rgba8())
                 .map_err(|error| error.to_string())?
                 .png_bytes;
@@ -37,8 +38,7 @@ pub fn copy_image(app: &AppHandle, bytes: &[u8]) -> Result<(), String> {
         let decoded = image::load_from_memory(bytes)
             .map_err(|_| app_error("readImageFailed"))?
             .to_rgba8();
-        let picture =
-            tauri::image::Image::new(decoded.as_raw(), decoded.width(), decoded.height());
+        let picture = tauri::image::Image::new(decoded.as_raw(), decoded.width(), decoded.height());
         app.clipboard()
             .write_image(&picture)
             .map_err(|_| app_error("clipboardCopyFailed"))

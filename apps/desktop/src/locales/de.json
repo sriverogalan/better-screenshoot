@@ -221,6 +221,7 @@
     "editAnnotationText": "Anmerkungstext bearbeiten",
     "copyText": "Text kopieren",
     "pin": "Auf dem Bildschirm anheften",
+    "ocrReading": "Text wird gelesen…",
     "ocrEmpty": "In dieser Aufnahme wurde kein Text gefunden",
     "ocrCopied": "Text in die Zwischenablage kopiert",
     "resetCrop": "Zuschnitt zurücksetzen",

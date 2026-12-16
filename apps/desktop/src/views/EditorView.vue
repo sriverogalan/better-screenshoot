@@ -118,8 +118,14 @@ async function close() {
   await lifecycle.loadCapture(null);
 }
 
+/** A close asked for in the middle of an action, honoured once it ends. */
+let closeWhenIdle = false;
+
 function requestClose() {
-  if (busy.value) return;
+  if (busy.value) {
+    closeWhenIdle = true;
+    return;
+  }
   if (isDirty.value) {
     editing.commitTextEdit();
     dialog.value = "close";
@@ -138,9 +144,13 @@ async function run(action: () => Promise<void>, fallbackKey = "errors.completeAc
   try {
     await action();
   } catch (err) {
+    notice.value = null;
     error.value = describeError(t, err, fallbackKey);
   } finally {
     busy.value = false;
+    const shouldClose = closeWhenIdle && !error.value && capture.value !== null;
+    closeWhenIdle = false;
+    if (shouldClose) requestClose();
   }
 }
 
@@ -161,6 +171,18 @@ function flashCopied() {
   window.setTimeout(() => (copied.value = false), 1800);
 }
 
+/**
+ * A capture just taken is kept as it was copied or pinned. One from the library only
+ * changes when the user says so.
+ */
+async function keepEdits(png: Uint8Array) {
+  const current = capture.value!;
+  if (current.fresh && current.in_library && history.hasUnsavedEdits.value) {
+    await saveEditedImage(current.id, png);
+    history.markClean();
+  }
+}
+
 function copy() {
   return run(async () => {
     const current = capture.value!;
@@ -170,11 +192,7 @@ function copy() {
     } else {
       const png = await renderPng();
       await copyEditedImage(png);
-      // A capture just taken is kept as it was copied. One from the library only changes
-      // when the user says so.
-      if (current.fresh && current.in_library && history.hasUnsavedEdits.value) {
-        await saveEditedImage(current.id, png);
-      }
+      await keepEdits(png);
       history.markClean();
     }
     flashCopied();
@@ -229,6 +247,8 @@ async function discard() {
 
 function copyText() {
   return run(async () => {
+    // A long scrolling capture takes a few seconds.
+    notify(t("editor.ocrReading"), null);
     const result = await extractText(await renderPng());
     if (!result.text.trim()) {
       notify(t("editor.ocrEmpty"));
@@ -243,10 +263,14 @@ function pin() {
   return run(async () => {
     editing.commitTextEdit();
     if (isEdited.value) {
-      await pinCaptureData(await renderPng());
+      const png = await renderPng();
+      await pinCaptureData(png);
+      await keepEdits(png);
     } else {
       await pinCapture(capture.value!.file_path);
     }
+    // The pinned image is what the user wants to see now.
+    if (!isDirty.value) await close();
   }, "errors.pinFailed");
 }
 
@@ -255,10 +279,12 @@ function reveal() {
 }
 
 let noticeTimer: number | undefined;
-function notify(message: string) {
+function notify(message: string, duration: number | null = 4000) {
   window.clearTimeout(noticeTimer);
   notice.value = message;
-  noticeTimer = window.setTimeout(() => (notice.value = null), 4000);
+  if (duration !== null) {
+    noticeTimer = window.setTimeout(() => (notice.value = null), duration);
+  }
 }
 
 function undo() {

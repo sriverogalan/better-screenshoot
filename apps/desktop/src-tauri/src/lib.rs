@@ -35,9 +35,9 @@ use state::{load_settings, save_settings, AppState};
 fn wake_instance_listener() {
     std::thread::spawn(|| {
         use std::io::Write;
-        let Ok(mut stream) = std::os::unix::net::UnixStream::connect(
-            "/tmp/com_betterscreenshoot_app_si.sock",
-        ) else {
+        let Ok(mut stream) =
+            std::os::unix::net::UnixStream::connect("/tmp/com_betterscreenshoot_app_si.sock")
+        else {
             return;
         };
         let _ = stream.write_all(b"/\0\0better-screenshoot\0betterscreenshoot://noop");
@@ -52,7 +52,10 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(app_state)
-        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
@@ -117,6 +120,10 @@ pub fn run() {
                 let _ = app.deep_link().register("betterscreenshoot");
             }
 
+            for window in app.webview_windows().values() {
+                native::disable_window_animation(window);
+            }
+            region_selector::prepare(&handle);
             window_layout::present_hub(&handle);
             commands::capture::clean_work_dirs(&handle);
 

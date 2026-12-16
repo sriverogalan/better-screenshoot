@@ -153,8 +153,7 @@ pub(crate) async fn finalize_capture(
     app: &AppHandle,
     image: CaptureImage,
 ) -> Result<SavedCapture, String> {
-    let (auto_copy, auto_save) =
-        setting(app, |settings| (settings.auto_copy, settings.auto_save));
+    let (auto_copy, auto_save) = setting(app, |settings| (settings.auto_copy, settings.auto_save));
 
     let mut saved = None;
     if auto_save {
@@ -185,7 +184,10 @@ pub(crate) async fn finalize_capture(
     };
 
     if auto_copy && clipboard::copy_image(app, &image.png_bytes).is_err() {
-        let _ = app.emit("capture-warning", AppErrorPayload::new("clipboardCopyFailed"));
+        let _ = app.emit(
+            "capture-warning",
+            AppErrorPayload::new("clipboardCopyFailed"),
+        );
     }
 
     editor::present(app, &record)?;

@@ -50,8 +50,10 @@ export function createObscuredRegion(
   const ctx = canvas.getContext("2d");
   if (!smallCtx || !ctx) return null;
 
+  // Each reduced pixel is the average of what it covers, not a sample of it.
   const soft = mode === "blur";
-  smallCtx.imageSmoothingEnabled = soft;
+  smallCtx.imageSmoothingEnabled = true;
+  smallCtx.imageSmoothingQuality = "high";
   smallCtx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, smallW, smallH);
   if (soft) {
     // Computed on pixel data rather than with `ctx.filter`: the macOS webview ignores

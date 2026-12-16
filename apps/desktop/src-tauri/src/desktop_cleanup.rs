@@ -112,7 +112,10 @@ fn restart_finder() -> Result<(), String> {
 }
 
 /// Puts the user's desktop back exactly as it was.
-pub fn restore_desktop_icons(app: &AppHandle, previous: PreviousDesktopState) -> Result<(), String> {
+pub fn restore_desktop_icons(
+    app: &AppHandle,
+    previous: PreviousDesktopState,
+) -> Result<(), String> {
     let result = match previous {
         PreviousDesktopState::Unset => delete_create_desktop(),
         PreviousDesktopState::Shown => write_create_desktop(true),
@@ -169,8 +172,7 @@ mod tests {
     #[test]
     fn an_unknown_marker_value_is_treated_as_unset() {
         // A future version writing something new must not leave icons hidden.
-        let decoded: MarkerFile =
-            serde_json::from_str(r#"{"previous":"something-new"}"#).unwrap();
+        let decoded: MarkerFile = serde_json::from_str(r#"{"previous":"something-new"}"#).unwrap();
         assert_eq!(decoded.previous, PreviousDesktopState::Unset);
     }
 }

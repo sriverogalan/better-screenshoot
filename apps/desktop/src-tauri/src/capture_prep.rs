@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 
-/// The window server needs a couple of frames to stop drawing a window that was hidden.
-const SETTLE: Duration = Duration::from_millis(90);
+/// Time for the screen to be drawn again without the windows that were hidden.
+const SETTLE: Duration = Duration::from_millis(160);
 const HIDE_TIMEOUT: Duration = Duration::from_millis(700);
 const POLL: Duration = Duration::from_millis(15);
 
@@ -14,7 +14,9 @@ const POLL: Duration = Duration::from_millis(15);
 static HIDDEN: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 
 fn hidden() -> std::sync::MutexGuard<'static, Vec<&'static str>> {
-    HIDDEN.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    HIDDEN
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn is_visible(app: &AppHandle, label: &str) -> bool {
@@ -50,6 +52,8 @@ pub async fn hide_app_windows_before_capture(app: &AppHandle) {
     {
         tokio::time::sleep(POLL).await;
     }
+    // The menu bar and the other windows look as they did before the app was opened.
+    crate::native::activate_previous_app(app);
     tokio::time::sleep(SETTLE).await;
 }
 

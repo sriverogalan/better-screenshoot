@@ -125,6 +125,7 @@ function onThumbnailDragStart(item: HistoryItem) {
         >
           <img
             :src="captureFileSrc(item.file_path, item.version)"
+            decoding="async"
             :alt="t('history.captureAlt', { id: item.id })"
             draggable="false"
             class="h-full w-full object-cover"
