@@ -11,3 +11,8 @@ pub async fn set_launch_at_login(app: AppHandle, enabled: bool) -> Result<(), St
     }
     .map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub async fn launches_at_login(app: AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}

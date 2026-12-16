@@ -272,6 +272,10 @@ export async function setLaunchAtLogin(enabled: boolean): Promise<void> {
   return invoke("set_launch_at_login", { enabled });
 }
 
+export async function launchesAtLogin(): Promise<boolean> {
+  return invoke("launches_at_login");
+}
+
 export interface ExtractedText {
   text: string;
   blocks: number;

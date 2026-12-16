@@ -40,6 +40,8 @@ pub async fn run_countdown(app: &AppHandle, secs: u32) {
         .resizable(false)
         .focused(false)
         .shadow(false)
+        .content_protected(true)
+        .visible(false)
         .build()
     {
         Ok(window) => window,
@@ -56,6 +58,8 @@ pub async fn run_countdown(app: &AppHandle, secs: u32) {
         let (x, y) = crate::display_geometry::centered_origin((132.0, 132.0), area);
         let _ = crate::display_geometry::set_window_origin(&window, x, y);
     }
+    // A window that fades out was still faintly visible in the picture.
+    crate::native::disable_window_animation(&window);
 
     crate::native::raise_above_everything(&window);
     let _ = window.show();

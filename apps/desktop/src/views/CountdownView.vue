@@ -82,7 +82,7 @@ onUnmounted(() => {
   background: rgba(20, 24, 28, 0.82);
   backdrop-filter: blur(14px);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.38),
+    0 2px 8px rgba(0, 0, 0, 0.3),
     0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 </style>
