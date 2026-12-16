@@ -35,7 +35,11 @@
     "openMacosPermissions": "Abrir permissões do macOS",
     "devBinary": "Binário de desenvolvimento: {path}",
     "count": "Nenhuma captura | 1 captura | {count} capturas",
-    "openInEditor": "Abrir no editor"
+    "openInEditor": "Abrir no editor",
+    "captureWindow": "Capturar janela",
+    "captureScroll": "Captura com scroll",
+    "captureGif": "Gravar GIF",
+    "pin": "Fixar no ecrã"
   },
   "settings": {
     "title": "Configurações",
@@ -101,7 +105,10 @@
       "recording": "A gravar…",
       "pressKeys": "Prima as teclas",
       "clickToRecord": "Clique para gravar",
-      "footer": "Clique num atalho e pressione a nova combinação de teclas. Pressione Esc para cancelar."
+      "footer": "Clique num atalho e pressione a nova combinação de teclas. Pressione Esc para cancelar.",
+      "captureWindow": "Capturar janela",
+      "captureScroll": "Captura com scroll",
+      "captureGif": "Gravar GIF"
     },
     "license": {
       "currentPlan": "Plano atual:",
@@ -155,7 +162,9 @@
   "overlay": {
     "regionSelector": "Seletor de região de captura",
     "preparing": "Preparando captura…",
-    "hint": "Arraste para selecionar · Esc para cancelar"
+    "hint": "Arraste para selecionar · Esc para cancelar",
+    "hintScroll": "Escolhe uma região · desliza-a durante a captura · Esc cancela",
+    "hintGif": "Escolhe a região a gravar como GIF"
   },
   "editor": {
     "title": "Editor",
@@ -190,7 +199,12 @@
       "off": "Compressão desativada — exportar como PNG",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "A calcular tamanhos…"
-    }
+    },
+    "copyText": "Copiar texto",
+    "pin": "Fixar no ecrã",
+    "ocrUnsupported": "O reconhecimento de texto só está disponível no macOS",
+    "ocrEmpty": "Nenhum texto encontrado nesta captura",
+    "ocrCopied": "Texto copiado para a área de transferência"
   },
   "pendingCapture": {
     "title": "Captura pronta, mas o editor não abriu",
@@ -208,21 +222,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Captura de tela e região",
-          "Anotação básica",
+          "Captura de ecrã, janela e região",
+          "Captura com scroll",
+          "Gravação de GIF",
+          "Copiar texto (OCR)",
+          "Fixar no ecrã",
           "Histórico local",
-          "CLI e esquema de URL",
-          "Atalhos globais"
+          "CLI, esquema de URL e atalhos globais"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Tudo do Community",
-          "OCR local",
-          "Captura com rolagem",
-          "Gravação em GIF",
-          "Fixar na tela",
           "Temas personalizados"
         ]
       },
@@ -313,7 +325,14 @@
     "driftNoBackup": "O macOS desativou as capturas do sistema sem backup. Repare o estado para reativá-las.",
     "driftGeneric": "O estado de captura do sistema não corresponde às configurações.",
     "macosPermissionGrantedNoDisplays": "A Gravação de Tela está permitida, mas nenhuma tela foi detectada. Isso pode ocorrer em máquinas virtuais ou ambientes CI.",
-    "generic": "Algo deu errado"
+    "generic": "Algo deu errado",
+    "textRecognitionFailed": "Não foi possível ler o texto desta captura",
+    "pinFailed": "Não foi possível fixar a imagem",
+    "captureAlreadyRunning": "Já existe uma captura em curso",
+    "invalidRegion": "Essa região não é válida",
+    "scrollNothingCaptured": "Não houve deslocamento, por isso não havia nada para unir",
+    "gifNothingRecorded": "A gravação não produziu fotogramas",
+    "overlayNotFound": "O seletor de região não está disponível"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +379,18 @@
     "quit": "Sair",
     "copy": "Copiar",
     "revealInFinder": "Mostrar no Finder"
+  },
+  "pin": {
+    "close": "Fechar imagem fixada"
+  },
+  "windowPicker": {
+    "title": "Capturar janela",
+    "subtitle": "Escolhe a janela que queres",
+    "back": "Voltar",
+    "refresh": "Atualizar",
+    "search": "Filtrar por app ou título",
+    "loading": "A procurar janelas…",
+    "empty": "Não há janelas para capturar",
+    "otherSpace": "outro ambiente de trabalho"
   }
 }

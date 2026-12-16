@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { IconCopy, IconFileZip } from "@tabler/icons-vue";
+import {
+  IconCopy,
+  IconFileZip,
+  IconPin,
+  IconTextRecognition,
+} from "@tabler/icons-vue";
 import { formatBytes } from "../../lib/format-bytes";
 import AppButton from "../ui/AppButton.vue";
 import AppTooltip from "../ui/AppTooltip.vue";
@@ -19,12 +24,17 @@ const props = defineProps<{
   pngBytes: number | null;
   jpegBytes: number | null;
   sizesBusy: boolean;
+  textBusy: boolean;
+  ocrSupported: boolean;
+  notice: string | null;
 }>();
 
 const emit = defineEmits<{
   "update:compress": [value: boolean];
   copyAndDiscard: [];
   copyAndSave: [];
+  copyText: [];
+  pin: [];
 }>();
 
 const { t } = useI18n();
@@ -38,6 +48,9 @@ const sizeLabel = computed(() => {
     jpeg: formatBytes(props.jpegBytes),
   });
 });
+
+const toolButtonClass =
+  "inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-caption text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-30";
 </script>
 
 <template>
@@ -63,6 +76,29 @@ const sizeLabel = computed(() => {
     </div>
 
     <div class="ml-auto flex shrink-0 items-center gap-2">
+        <AppTooltip :label="t('editor.copyText')" :disabled="!canExport || !ocrSupported">
+          <button
+            type="button"
+            :class="toolButtonClass"
+            :disabled="actionBusy || textBusy || !canExport || !ocrSupported"
+            :aria-label="t('editor.copyText')"
+            @click="emit('copyText')"
+          >
+            <IconTextRecognition class="size-[15px]" stroke-width="1.75" />
+            <span class="hidden whitespace-nowrap xl:inline">{{ t("editor.copyText") }}</span>
+          </button>
+        </AppTooltip>
+        <AppTooltip :label="t('editor.pin')" :disabled="!canExport">
+          <button
+            type="button"
+            :class="toolButtonClass"
+            :disabled="actionBusy || !canExport"
+            :aria-label="t('editor.pin')"
+            @click="emit('pin')"
+          >
+            <IconPin class="size-[15px]" stroke-width="1.75" />
+          </button>
+        </AppTooltip>
         <AppTooltip
           :label="compress ? t('editor.compress.on') : t('editor.compress.off')"
           :disabled="!canExport"
@@ -111,6 +147,9 @@ const sizeLabel = computed(() => {
 
     <AlertBanner v-if="actionError" tone="danger" class="mx-4 mb-3">
       {{ actionError }}
+    </AlertBanner>
+    <AlertBanner v-else-if="notice" tone="info" class="mx-4 mb-3">
+      {{ notice }}
     </AlertBanner>
   </header>
 </template>

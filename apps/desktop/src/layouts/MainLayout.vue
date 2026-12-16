@@ -3,7 +3,13 @@ import { computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { invoke } from "@tauri-apps/api/core";
-import { IconCrop, IconDeviceDesktop } from "@tabler/icons-vue";
+import {
+  IconAppWindow,
+  IconCrop,
+  IconDeviceDesktop,
+  IconLayoutBottombar,
+  IconVideo,
+} from "@tabler/icons-vue";
 import appIcon from "../assets/app-icon.png";
 import { LIBRARY_NAV, SETTINGS_NAV, type NavItem } from "../lib/navigation";
 import { useAppUpdater } from "../composables/useAppUpdater";
@@ -35,13 +41,41 @@ const captureActions = computed(() => [
     icon: IconDeviceDesktop,
     primary: false,
   },
+  {
+    action: "capture-window" as const,
+    label: t("history.captureWindow"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_window),
+    icon: IconAppWindow,
+    primary: false,
+  },
+  {
+    action: "capture-scroll" as const,
+    label: t("history.captureScroll"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_scroll),
+    icon: IconLayoutBottombar,
+    primary: false,
+  },
+  {
+    action: "capture-gif" as const,
+    label: t("history.captureGif"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_gif),
+    icon: IconVideo,
+    primary: false,
+  },
 ]);
 
 function isActive(item: NavItem) {
   return route.path === item.path;
 }
 
-async function triggerCapture(action: "capture-area" | "capture-screen") {
+async function triggerCapture(
+  action:
+    | "capture-area"
+    | "capture-screen"
+    | "capture-window"
+    | "capture-scroll"
+    | "capture-gif",
+) {
   await invoke("handle_capture_action", { action });
 }
 
@@ -79,7 +113,7 @@ onMounted(() => {
         >
           <component :is="capture.icon" class="size-4 shrink-0" stroke-width="1.75" />
           <span class="min-w-0 flex-1 truncate text-body font-semibold">{{ capture.label }}</span>
-          <kbd class="shrink-0 text-caption tabular-nums tracking-wide opacity-80">{{ capture.hotkey }}</kbd>
+          <kbd v-if="capture.hotkey" class="shrink-0 text-caption tabular-nums tracking-wide opacity-80">{{ capture.hotkey }}</kbd>
         </button>
       </div>
 
