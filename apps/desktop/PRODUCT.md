@@ -40,7 +40,7 @@ Construido y en uso:
 
 - Captura de región (en macOS, el selector nativo del sistema para capturas puntuales; selector propio cuando hace falta la región para scroll o GIF) y de pantalla completa.
 - Captura de ventana: selector con las ventanas abiertas, ordenadas por app; trae al frente la ventana si vive en otro escritorio.
-- Editor: seleccionar, flecha, rectángulo, texto, resaltado, lápiz y pixelado. Deshacer, rehacer, comprimir a JPEG o exportar PNG. Acciones: copiar y descartar, copiar y guardar, copiar el texto (OCR) y fijar en pantalla.
+- Editor: seleccionar, flecha, rectángulo, texto, resaltado, lápiz, pixelado o desenfoque, y pasos numerados. Recorte preciso con deshacer. Deshacer, rehacer, comprimir a JPEG o exportar PNG. Acciones: copiar y descartar, copiar y guardar, copiar el texto (OCR) y fijar en pantalla.
 - OCR local con Vision de macOS: extrae el texto del compositado final y lo copia al portapapeles en orden de lectura.
 - Captura con scroll: el usuario desplaza la página mientras la app une los fotogramas hasta que deja de haber contenido nuevo.
 - Grabación de GIF: región corta, 10 fps, bucle infinito, guardada junto al resto de capturas.

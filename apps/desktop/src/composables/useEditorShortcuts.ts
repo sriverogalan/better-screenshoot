@@ -10,6 +10,18 @@ interface EditorShortcutHandlers {
   isTextEditing: () => boolean;
 }
 
+const TOOL_KEYS: Record<string, Tool> = {
+  v: "select",
+  a: "arrow",
+  r: "rect",
+  n: "step",
+  t: "text",
+  h: "highlight",
+  p: "pen",
+  b: "blur",
+  c: "crop",
+};
+
 export function useEditorShortcuts(handlers: EditorShortcutHandlers) {
   function onKeydown(event: KeyboardEvent) {
     const target = event.target;
@@ -51,17 +63,7 @@ export function useEditorShortcuts(handlers: EditorShortcutHandlers) {
 
     if (mod || event.altKey) return;
 
-    const toolKeys: Record<string, Tool> = {
-      v: "select",
-      a: "arrow",
-      r: "rect",
-      t: "text",
-      h: "highlight",
-      p: "pen",
-      b: "blur",
-    };
-
-    const tool = toolKeys[event.key.toLowerCase()];
+    const tool = TOOL_KEYS[event.key.toLowerCase()];
     if (tool) {
       event.preventDefault();
       handlers.setTool(tool);
