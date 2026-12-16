@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import MenubarActions from "../components/menubar/MenubarActions.vue";
 import MenubarRecents from "../components/menubar/MenubarRecents.vue";
 import MenubarFooter from "../components/menubar/MenubarFooter.vue";
+import { dismissMenubarPanel } from "../lib/tauri";
 import { useSettingsStore } from "../stores/settings";
 
 const settingsStore = useSettingsStore();
@@ -39,7 +40,7 @@ function navigateItems(key: string) {
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === "Escape") {
-    void hideWindow();
+    void dismissMenubarPanel();
     return;
   }
 

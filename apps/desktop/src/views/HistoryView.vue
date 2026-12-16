@@ -268,6 +268,8 @@ function removeDraftTag(tag: string) {
 }
 
 async function saveTags() {
+  // A tag typed without pressing Enter counts too.
+  addTagFromInput();
   const editor = tagEditor.value;
   if (!editor) return;
   await setCaptureTags(editor.item.id, editor.draft);

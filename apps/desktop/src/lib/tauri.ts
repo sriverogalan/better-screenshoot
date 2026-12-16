@@ -282,6 +282,11 @@ export async function extractText(png: Uint8Array): Promise<ExtractedText> {
   return invoke("extract_text", png);
 }
 
+/** Closes the menu bar panel and returns to the app the user was in. */
+export async function dismissMenubarPanel(): Promise<void> {
+  await invoke("dismiss_menubar_panel");
+}
+
 export async function ocrSupported(): Promise<boolean> {
   return invoke("ocr_supported");
 }
