@@ -221,6 +221,7 @@
     "editAnnotationText": "Edit annotation text",
     "copyText": "Copy text",
     "pin": "Pin on screen",
+    "ocrReading": "Reading the text…",
     "ocrEmpty": "No text found in this capture",
     "ocrCopied": "Text copied to the clipboard",
     "resetCrop": "Reset crop",

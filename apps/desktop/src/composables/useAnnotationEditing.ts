@@ -201,10 +201,9 @@ export function useAnnotationEditing({
     if (activeTool.value === "text") return;
 
     const point = stagePoint(evt);
-    const at = getSourcePointer(point.x, point.y, layout.value);
-    if (!at) return;
-
     if (activeTool.value === "step") {
+      const at = getSourcePointer(point.x, point.y, layout.value);
+      if (!at) return;
       const style = imageStyle();
       const size = STEP_BADGE_SIZE * unit;
       annotations.value.push(
@@ -225,6 +224,8 @@ export function useAnnotationEditing({
       return;
     }
 
+    // Reaching a corner often means starting a little outside of it.
+    const at = getClampedSourcePointer(point.x, point.y, layout.value);
     const style = imageStyle();
     draft.value = {
       tool: activeTool.value,

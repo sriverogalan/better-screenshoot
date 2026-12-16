@@ -130,6 +130,13 @@ describe("useAnnotationEditing", () => {
     expect(editing.draft.value).toBeNull();
   });
 
+  it("starts at the edge when the press is just outside the image", () => {
+    editing.setTool("crop");
+    drag([-15, -10], [100, 100]);
+
+    expect(history.crop.value).toEqual({ x: 0, y: 0, width: 200, height: 200 });
+  });
+
   it("crops in both directions and goes back to selecting", () => {
     editing.setTool("crop");
     drag([200, 150], [100, 50]);

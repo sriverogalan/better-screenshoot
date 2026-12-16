@@ -453,6 +453,7 @@ onUnmounted(() => {
                   <img
                     v-else
                     :src="captureFileSrc(item.file_path, item.version)"
+            decoding="async"
                     :alt="t('history.captureAlt', { id: item.id })"
                     class="size-full object-cover"
                     draggable="false"

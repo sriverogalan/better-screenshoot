@@ -9,12 +9,15 @@ use std::time::Duration;
 
 use capture_core::types::DisplayInfo;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::state::AppState;
 use crate::{capture_prep, display_geometry, native};
 
 const OVERLAY_LABEL: &str = "overlay";
+/// macOS gives a press on the topmost row of the screen to nobody, so the overlay starts
+/// a little above it. The view takes these rows into account.
+const ROWS_ABOVE_SCREEN: f64 = if cfg!(target_os = "macos") { 2.0 } else { 0.0 };
 const FOLLOW_INTERVAL: Duration = Duration::from_millis(90);
 
 #[derive(Debug, Clone, Serialize)]
@@ -28,7 +31,9 @@ pub struct SelectorState {
 static CURRENT: Mutex<Option<SelectorState>> = Mutex::new(None);
 
 fn current() -> std::sync::MutexGuard<'static, Option<SelectorState>> {
-    CURRENT.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    CURRENT
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// The display under the mouse, or the main one.
@@ -70,17 +75,35 @@ pub fn open(app: &AppHandle, tool: &str) {
     });
 }
 
+fn cover(overlay: &WebviewWindow, display: &DisplayInfo) {
+    let _ = display_geometry::set_window_origin(
+        overlay,
+        display.x as f64,
+        display.y as f64 - ROWS_ABOVE_SCREEN,
+    );
+    let _ = display_geometry::set_window_size(
+        overlay,
+        display.width as f64,
+        display.height as f64 + ROWS_ABOVE_SCREEN,
+    );
+}
+
+/// Gives the hidden overlay its size when the app starts. Resized only when first shown,
+/// its page could still have the old height when the user pressed the mouse.
+pub fn prepare(app: &AppHandle) {
+    if let (Some(overlay), Some(display)) = (
+        app.get_webview_window(OVERLAY_LABEL),
+        active_display(app),
+    ) {
+        cover(&overlay, &display);
+    }
+}
+
 fn show_on(app: &AppHandle, state: SelectorState) {
     let Some(overlay) = app.get_webview_window(OVERLAY_LABEL) else {
         return;
     };
-    let display = &state.display;
-    let _ = display_geometry::set_window_origin(&overlay, display.x as f64, display.y as f64);
-    let _ = display_geometry::set_window_size(
-        &overlay,
-        display.width as f64,
-        display.height as f64,
-    );
+    cover(&overlay, &state.display);
     native::raise_above_everything(&overlay);
     *current() = Some(state.clone());
     let _ = app.emit_to(OVERLAY_LABEL, "overlay-show", &state);

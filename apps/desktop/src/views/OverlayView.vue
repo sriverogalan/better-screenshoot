@@ -29,6 +29,12 @@ function unitsPerPixel(): number {
   return state.value ? state.value.display.width / window.innerWidth : 1;
 }
 
+/** Rows of the window above the top of the screen, there to catch a press on its very edge. */
+function rowsAboveScreen(): number {
+  if (!state.value) return 0;
+  return Math.max(0, window.innerHeight - state.value.display.height / unitsPerPixel());
+}
+
 const sizeLabel = computed(() => {
   if (!selection.value || !state.value) return "";
   const ratio = window.devicePixelRatio || 1;
@@ -49,9 +55,10 @@ function reset(next: RegionSelectorState | null) {
 }
 
 function at(event: PointerEvent): PointerPosition {
+  const above = rowsAboveScreen();
   return {
     x: Math.min(Math.max(event.clientX, 0), window.innerWidth),
-    y: Math.min(Math.max(event.clientY, 0), window.innerHeight),
+    y: Math.min(Math.max(event.clientY - above, 0), window.innerHeight - above),
   };
 }
 
@@ -134,7 +141,7 @@ onUnmounted(() => {
       class="pointer-events-none absolute outline outline-2 outline-[#E8B931]"
       :style="{
         left: `${selection.x}px`,
-        top: `${selection.y}px`,
+        top: `${selection.y + rowsAboveScreen()}px`,
         width: `${selection.width}px`,
         height: `${selection.height}px`,
         boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.45)',

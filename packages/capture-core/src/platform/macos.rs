@@ -87,7 +87,11 @@ fn cf_dict_value(dict: &CFDictionary, key: &str) -> Option<*const c_void> {
         let cf_key = CFString::from_str(key);
         let key_ref = cf_key.as_ref() as *const CFString;
         let value = dict.value(key_ref.cast());
-        if value.is_null() { None } else { Some(value) }
+        if value.is_null() {
+            None
+        } else {
+            Some(value)
+        }
     }
 }
 
@@ -379,24 +383,28 @@ impl CaptureProvider for MacOSProvider {
     }
 
     /// Composes the display from every window on it except the ones that hold the desktop
-    /// icons. Nothing on the user's desktop is touched.
+    /// icons and the mouse pointer, which the window server lists as one more. Nothing on the user's desktop is touched.
     fn capture_display_without_icons(&self, display_id: u32) -> CaptureResult<CaptureImage> {
         let windows = CGWindowListCreate(CGWindowListOption::OptionOnScreenOnly, 0)
             .ok_or_else(|| CaptureError::CaptureFailed("no window list".into()))?;
-        let icon_windows: Vec<u32> = list_windows_with(CGWindowListOption::OptionOnScreenOnly)
+        let left_out = [
+            CGWindowLevelKey::DesktopIconWindowLevelKey,
+            CGWindowLevelKey::CursorWindowLevelKey,
+        ]
+        .map(|key| CGWindowLevelForKey(key));
+        let left_out: Vec<u32> = list_windows_with(CGWindowListOption::OptionOnScreenOnly)
             .into_iter()
-            .filter(|window| window.layer == CGWindowLevelForKey(CGWindowLevelKey::DesktopIconWindowLevelKey))
+            .filter(|window| left_out.contains(&window.layer))
             .map(|window| window.id)
             .collect();
 
         let mut ids: Vec<*const c_void> = (0..windows.count())
             .map(|index| unsafe { windows.value_at_index(index) })
-            .filter(|id| !icon_windows.contains(&(*id as usize as u32)))
+            .filter(|id| !left_out.contains(&(*id as usize as u32)))
             .collect();
-        let kept = unsafe {
-            CFArray::new(None, ids.as_mut_ptr(), ids.len() as isize, std::ptr::null())
-        }
-        .ok_or_else(|| CaptureError::CaptureFailed("no window list".into()))?;
+        let kept =
+            unsafe { CFArray::new(None, ids.as_mut_ptr(), ids.len() as isize, std::ptr::null()) }
+                .ok_or_else(|| CaptureError::CaptureFailed("no window list".into()))?;
 
         #[allow(deprecated)]
         let image = unsafe {
@@ -469,17 +477,16 @@ mod tests {
             let same = part
                 .enumerate_pixels()
                 .filter(|(x, y, pixel)| {
-                    let other = full.get_pixel(
-                        x + region.x as u32 * scale,
-                        y + region.y as u32 * scale,
-                    );
+                    let other =
+                        full.get_pixel(x + region.x as u32 * scale, y + region.y as u32 * scale);
                     (0..3).all(|c| other[c].abs_diff(pixel[c]) < 8)
                 })
                 .count();
             let share = same as f64 / (part.width() * part.height()) as f64;
             assert!(share > 0.95, "display {}: {share}", display.id);
             if let Ok(dir) = std::env::var("BS_PROBE_DIR") {
-                part.save(format!("{dir}/region-{}.png", display.id)).unwrap();
+                part.save(format!("{dir}/region-{}.png", display.id))
+                    .unwrap();
                 let clean = provider.capture_display_without_icons(display.id).unwrap();
                 std::fs::write(format!("{dir}/clean-{}.png", display.id), clean.png_bytes).unwrap();
             }

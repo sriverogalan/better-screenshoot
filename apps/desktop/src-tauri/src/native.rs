@@ -11,9 +11,9 @@ mod macos {
     use objc2::runtime::ProtocolObject;
     use objc2::{AnyThread, MainThreadMarker};
     use objc2_app_kit::{
-        NSApplicationActivationOptions, NSBitmapImageFileType, NSBitmapImageRep, NSCursor,
-        NSEvent, NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication,
-        NSWindow, NSWindowCollectionBehavior,
+        NSApplicationActivationOptions, NSBitmapImageFileType, NSBitmapImageRep, NSCursor, NSEvent,
+        NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication, NSWindow,
+        NSWindowAnimationBehavior, NSWindowCollectionBehavior,
     };
     use objc2_foundation::{NSArray, NSData, NSDictionary, NSString, NSURL};
     use tauri::{AppHandle, WebviewWindow};
@@ -37,6 +37,19 @@ mod macos {
                     | NSWindowCollectionBehavior::FullScreenAuxiliary
                     | NSWindowCollectionBehavior::IgnoresCycle,
             );
+        });
+    }
+
+    /// Makes a window appear and leave at once. Windows fade out when hidden, and the
+    /// fading window ended up in the capture.
+    pub fn disable_window_animation(window: &WebviewWindow) {
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(pointer) = target.ns_window() {
+                // SAFETY: as above.
+                let ns_window = unsafe { &*(pointer as *const NSWindow) };
+                ns_window.setAnimationBehavior(NSWindowAnimationBehavior::None);
+            }
         });
     }
 
@@ -124,6 +137,8 @@ mod other {
     pub fn raise_above_everything(window: &WebviewWindow) {
         let _ = window.set_always_on_top(true);
     }
+
+    pub fn disable_window_animation(_window: &WebviewWindow) {}
 
     pub fn activate_previous_app(_app: &AppHandle) {}
 

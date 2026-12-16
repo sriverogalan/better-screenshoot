@@ -54,7 +54,8 @@ describe("createObscuredRegion", () => {
     expect([small.width, small.height]).toEqual([10, 5]);
     expect([full.width, full.height]).toEqual([100, 50]);
     expect(small.drawn).toEqual([20, 10, 100, 50, 0, 0, 10, 5]);
-    expect(small.smoothing || full.smoothing).toBe(false);
+    expect(small.smoothing).toBe(true);
+    expect(full.smoothing).toBe(false);
     expect(putImageData).not.toHaveBeenCalled();
   });
 

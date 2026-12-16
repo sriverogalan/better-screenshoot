@@ -11,7 +11,7 @@ use crate::commands::capture::{capture_from_png_bytes, display_under_cursor, fin
 use crate::errors::{parse_invoke_error, AppErrorPayload};
 use crate::state::{AppSettings, AppState};
 use crate::system_capture::Selection;
-use crate::{capture_prep, native, recorder, region_selector, window_layout};
+use crate::{capture_prep, recorder, region_selector, window_layout};
 
 pub fn register_hotkeys(app: &AppHandle) -> Result<(), String> {
     let hotkeys = setting(app, |settings| settings.hotkeys.clone());
@@ -140,7 +140,9 @@ fn start_screen_capture(app: &AppHandle) {
         tauri::async_runtime::spawn_blocking(move || {
             let provider = &app.state::<AppState>().provider;
             match display_under_cursor(&app) {
-                Some(display) if without_icons => provider.capture_display_without_icons(display.id),
+                Some(display) if without_icons => {
+                    provider.capture_display_without_icons(display.id)
+                }
                 Some(display) => provider.capture_display(display.id),
                 None => provider.capture_primary_display(),
             }
@@ -166,8 +168,6 @@ fn start_area_capture(app: &AppHandle) {
 fn start_window_capture(app: &AppHandle) {
     run_capture(app, |app| async move {
         wait_for_delay(&app).await;
-        // Picking another app's window needs that app, not ours, to be in front.
-        native::activate_previous_app(&app);
         crate::system_capture::capture_interactive(&app, Selection::Window)
             .await?
             .map(capture_from_png_bytes)

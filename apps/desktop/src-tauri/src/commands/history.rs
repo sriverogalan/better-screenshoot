@@ -163,7 +163,11 @@ pub(crate) fn get_history_with_conn(
         .query_map(
             params![
                 pattern,
-                if filter == HistoryFilter::Favorites { 1 } else { 0 },
+                if filter == HistoryFilter::Favorites {
+                    1
+                } else {
+                    0
+                },
                 limit as i64
             ],
             row_to_record,
@@ -212,9 +216,23 @@ pub async fn get_history(
     } else {
         HistoryFilter::All
     };
-    with_connection(&app, |conn| {
+    let records = with_connection(&app, |conn| {
         get_history_with_conn(conn, limit, query.as_deref(), filter)
-    })
+    })?;
+    allow_previews(&app, &records);
+    Ok(records)
+}
+
+/// The webview may only read images under the home folder. Captures can be anywhere: the
+/// save folder is the user's choice, and it may be on another disk.
+fn allow_previews(app: &AppHandle, records: &[HistoryRecord]) {
+    let scope = app.asset_protocol_scope();
+    for record in records {
+        let path = std::path::Path::new(&record.file_path);
+        if let Some(folder) = path.parent().filter(|_| !scope.is_allowed(path)) {
+            let _ = scope.allow_directory(folder, false);
+        }
+    }
 }
 
 pub fn get_record_by_id(app: &AppHandle, id: &str) -> Result<HistoryRecord, String> {
@@ -230,7 +248,11 @@ pub fn get_record_by_id(app: &AppHandle, id: &str) -> Result<HistoryRecord, Stri
 
 /// Marks or unmarks a capture as a favourite.
 #[tauri::command]
-pub async fn set_capture_favorite(app: AppHandle, id: String, favorite: bool) -> Result<(), String> {
+pub async fn set_capture_favorite(
+    app: AppHandle,
+    id: String,
+    favorite: bool,
+) -> Result<(), String> {
     with_connection(&app, |conn| {
         conn.execute(
             "UPDATE captures SET favorite = ?1 WHERE id = ?2",
@@ -406,7 +428,12 @@ mod tests {
     #[test]
     fn search_matches_the_file_name() {
         let conn = setup_in_memory();
-        seed(&conn, "id1", "/shoots/factura-enero.png", "2026-01-01T00:00:00Z");
+        seed(
+            &conn,
+            "id1",
+            "/shoots/factura-enero.png",
+            "2026-01-01T00:00:00Z",
+        );
         seed(&conn, "id2", "/shoots/otra.png", "2026-01-02T00:00:00Z");
 
         let rows = get_history_with_conn(&conn, 10, Some("factura"), HistoryFilter::All).unwrap();
@@ -466,8 +493,7 @@ mod tests {
         conn.execute("UPDATE captures SET favorite = 1 WHERE id = 'id1'", [])
             .unwrap();
 
-        let favourites =
-            get_history_with_conn(&conn, 10, None, HistoryFilter::Favorites).unwrap();
+        let favourites = get_history_with_conn(&conn, 10, None, HistoryFilter::Favorites).unwrap();
         assert_eq!(favourites.len(), 1);
         assert_eq!(favourites[0].id, "id1");
         assert!(favourites[0].favorite);

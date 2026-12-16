@@ -76,6 +76,14 @@ const groupConfig = computed(() => ({
   scaleY: props.layout.scale,
 }));
 
+/** What falls outside a crop is not part of the image any more. */
+const clipConfig = computed(() => ({
+  clipX: props.layout.sourceX,
+  clipY: props.layout.sourceY,
+  clipWidth: props.layout.imageWidth,
+  clipHeight: props.layout.imageHeight,
+}));
+
 /** The whole capture, shifted inside the frame so only the cropped area shows. */
 const imageStyle = computed(() => {
   const { scale, sourceX, sourceY } = props.layout;
@@ -289,7 +297,7 @@ defineExpose({
       @click="emit('click', $event)"
     >
       <v-layer ref="layerRef">
-        <v-group :config="groupConfig">
+        <v-group :config="{ ...groupConfig, ...clipConfig }">
           <template v-for="item in ordered" :key="item.id">
             <v-image
               v-if="item.tool === 'blur'"

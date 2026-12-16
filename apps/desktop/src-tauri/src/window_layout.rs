@@ -105,7 +105,11 @@ mod tests {
 
     #[test]
     fn a_tiny_screen_never_panics() {
-        let area = DesktopRect { width: 640.0, height: 480.0, ..AREA };
+        let area = DesktopRect {
+            width: 640.0,
+            height: 480.0,
+            ..AREA
+        };
         let (width, height) = editor_size((3000.0, 3000.0), area);
         assert!(width <= 640.0 && height <= 480.0);
     }

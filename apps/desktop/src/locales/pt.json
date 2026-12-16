@@ -221,6 +221,7 @@
     "editAnnotationText": "Editar texto da anotação",
     "copyText": "Copiar texto",
     "pin": "Fixar no ecrã",
+    "ocrReading": "Lendo o texto…",
     "ocrEmpty": "Nenhum texto encontrado nesta captura",
     "ocrCopied": "Texto copiado para a área de transferência",
     "resetCrop": "Remover recorte",

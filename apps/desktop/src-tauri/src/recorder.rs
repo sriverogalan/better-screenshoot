@@ -79,7 +79,9 @@ struct Active {
 static ACTIVE: Mutex<Option<Active>> = Mutex::new(None);
 
 fn active() -> std::sync::MutexGuard<'static, Option<Active>> {
-    ACTIVE.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    ACTIVE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 pub fn is_running() -> bool {
@@ -276,8 +278,7 @@ fn record_scroll(
             return Ok(None);
         }
         // One more frame after "Done" picks up the last stretch of a fast scroll.
-        let last = control.finish.load(Ordering::SeqCst)
-            || started.elapsed() > SCROLL_MAX_DURATION;
+        let last = control.finish.load(Ordering::SeqCst) || started.elapsed() > SCROLL_MAX_DURATION;
 
         let outcome = stitcher.push(&grab(app, display_id, region)?);
         misses = if outcome == PushOutcome::NoOverlap {
@@ -315,8 +316,7 @@ fn record_gif(
     }
 
     let (width, height) = gif_dimensions(region.width, region.height);
-    let save_directory =
-        crate::shortcuts::setting(app, |settings| settings.save_directory.clone());
+    let save_directory = crate::shortcuts::setting(app, |settings| settings.save_directory.clone());
     let (path, created_at) = library_file_path(&save_directory, "gif")?;
     // A half-written file must never look like a finished recording.
     let partial = path.with_extension("gif.part");
@@ -428,8 +428,7 @@ fn draw_pointer(app: &AppHandle, frame: &mut RgbaImage, display: &DisplayInfo, r
 
     let pixels_per_point = frame.width() as f64 / region.width.max(1) as f64;
     let width = (sprite.width * pixels_per_point).round().max(1.0) as u32;
-    let height = (width as f64 * sprite.image.height() as f64
-        / sprite.image.width().max(1) as f64)
+    let height = (width as f64 * sprite.image.height() as f64 / sprite.image.width().max(1) as f64)
         .round()
         .max(1.0) as u32;
     let pointer = image::imageops::resize(
@@ -475,6 +474,8 @@ fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Resul
             .resizable(false)
             .focused(false)
             .accept_first_mouse(true)
+            // A region as large as the screen leaves the bar inside it.
+            .content_protected(true)
             .shadow(false)
             .visible(false)
             .build()
@@ -516,7 +517,8 @@ fn bar_origin(region: DesktopRect, screen: DesktopRect) -> (f64, f64) {
     const GAP: f64 = 12.0;
     const MENU_BAR: f64 = 38.0;
     let right = (screen.x + screen.width - BAR_SIZE.0 - GAP).max(screen.x);
-    let x = (region.x + (region.width - BAR_SIZE.0) / 2.0).clamp(screen.x + GAP.min(right - screen.x), right);
+    let x = (region.x + (region.width - BAR_SIZE.0) / 2.0)
+        .clamp(screen.x + GAP.min(right - screen.x), right);
 
     let bottom = screen.y + screen.height;
     let below = region.y + region.height + GAP;
@@ -551,7 +553,12 @@ mod tests {
     };
 
     fn region(x: f64, y: f64, width: f64, height: f64) -> DesktopRect {
-        DesktopRect { x, y, width, height }
+        DesktopRect {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     fn overlaps(origin: (f64, f64), region: DesktopRect) -> bool {
