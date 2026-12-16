@@ -7,7 +7,7 @@ const HIDE_TIMEOUT_MS: u64 = 400;
 const HIDE_TIMEOUT_HUB_VISIBLE_MS: u64 = 700;
 
 pub async fn hide_app_windows_before_capture(app: &AppHandle) {
-    hide_windows(app, &["main", "editor", "overlay"]).await;
+    hide_windows(app, &["main", "editor", "overlay", "countdown"]).await;
 }
 
 async fn hide_windows(app: &AppHandle, labels: &[&str]) {
