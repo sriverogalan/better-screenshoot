@@ -288,6 +288,10 @@ export async function ocrSupported(): Promise<boolean> {
   return invoke("ocr_supported");
 }
 
+export async function desktopCleanupSupported(): Promise<boolean> {
+  return invoke("desktop_cleanup_supported");
+}
+
 export async function copyTextToClipboard(text: string): Promise<void> {
   return invoke("copy_text_to_clipboard", { text });
 }

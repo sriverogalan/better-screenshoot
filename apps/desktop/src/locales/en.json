@@ -177,6 +177,11 @@
       "label": "Wait before capturing",
       "off": "Off",
       "footer": "The counter disappears just before the frame is taken, so it never appears in the capture."
+    },
+    "hideDesktop": {
+      "title": "Desktop",
+      "label": "Hide desktop icons while capturing",
+      "footer": "Keeps icons out of full-screen shots. macOS only: each capture restarts Finder, which closes any Finder window you have open, and your icons come back right after."
     }
   },
   "overlay": {
