@@ -39,7 +39,21 @@
     "captureWindow": "Fenster aufnehmen",
     "captureScroll": "Scroll-Aufnahme",
     "captureGif": "GIF aufnehmen",
-    "pin": "Auf dem Bildschirm anheften"
+    "pin": "Auf dem Bildschirm anheften",
+    "searchPlaceholder": "Nach Name, Datum oder Tag suchen",
+    "favorites": "Favoriten",
+    "onlyFavorites": "Nur Favoriten anzeigen",
+    "favorite": "Zu Favoriten hinzufügen",
+    "unfavorite": "Aus Favoriten entfernen",
+    "editTags": "Tags",
+    "editTagsHint": "Tags helfen dir, eine Aufnahme später wiederzufinden. Die Suche findet sie auch.",
+    "addTag": "Tag eingeben und Enter drücken",
+    "removeTag": "Tag {tag} entfernen",
+    "noTagsYet": "Noch keine Tags",
+    "saveTags": "Tags speichern",
+    "filterByTag": "Nach {tag} filtern",
+    "noMatches": "Keine Aufnahme passt",
+    "noMatchesHint": "Versuche ein anderes Wort oder leere die Suche."
   },
   "settings": {
     "title": "Einstellungen",
