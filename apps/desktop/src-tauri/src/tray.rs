@@ -76,9 +76,19 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// Closes the panel without having chosen anything.
+#[tauri::command]
+pub fn dismiss_menubar_panel(app: tauri::AppHandle) {
+    if let Some(menubar) = app.get_webview_window("menubar") {
+        let _ = menubar.hide();
+    }
+    crate::hand_focus_back(&app);
+}
+
 fn toggle_menubar_panel(menubar: &WebviewWindow, icon_rect: Rect) {
     if menubar.is_visible().unwrap_or(false) {
         let _ = menubar.hide();
+        crate::hand_focus_back(menubar.app_handle());
         return;
     }
 

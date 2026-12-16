@@ -45,7 +45,8 @@ watch(
     }
     document.addEventListener("keydown", onKeydown);
     await nextTick();
-    panelRef.value?.focus();
+    const field = panelRef.value?.querySelector<HTMLElement>("input:not([disabled])");
+    (field ?? panelRef.value)?.focus();
   },
 );
 

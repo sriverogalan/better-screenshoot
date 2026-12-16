@@ -44,6 +44,17 @@ fn wake_instance_listener() {
     });
 }
 
+/// Returns the user to the app they came from, unless one of our windows is still open.
+pub(crate) fn hand_focus_back(app: &tauri::AppHandle) {
+    let in_use = ["main", editor::EDITOR_LABEL].iter().any(|label| {
+        app.get_webview_window(label)
+            .is_some_and(|window| window.is_visible().unwrap_or(false))
+    });
+    if !in_use {
+        native::activate_previous_app(app);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     instance_forward::forward_to_primary_instance();
@@ -150,6 +161,7 @@ pub fn run() {
                 "main" => {
                     api.prevent_close();
                     let _ = window.hide();
+                    hand_focus_back(window.app_handle());
                 }
                 // The editor decides: it may have unsaved changes to ask about.
                 editor::EDITOR_LABEL => {
@@ -178,6 +190,7 @@ pub fn run() {
             commands::copy_text_to_clipboard,
             editor::take_pending_capture,
             editor::close_editor,
+            tray::dismiss_menubar_panel,
             recorder::recorder_state,
             recorder::recorder_advance,
             recorder::recorder_cancel,
