@@ -46,7 +46,7 @@ Construido y en uso:
 - Captura con scroll: el usuario desplaza la página mientras la app une los fotogramas hasta que deja de haber contenido nuevo.
 - Grabación de GIF: región corta, 10 fps, bucle infinito, guardada junto al resto de capturas.
 - Fijar en pantalla: la imagen sale en una ventana flotante siempre encima, arrastrable, que se cierra con Esc.
-- Historial de capturas guardadas, reabrir en el editor, borrar, copiar, fijar, mostrar en el Finder.
+- Historial de capturas guardadas, reabrir en el editor, borrar, copiar, fijar, mostrar en el Finder. Búsqueda por nombre, fecha o etiqueta, filtro de favoritos y etiquetas editables por captura.
 - Panel de la barra de menú: capturar región, pantalla, ventana, scroll y GIF, recientes, historial, ajustes, salir.
 - Ajustes: idioma, apariencia, carpeta de guardado, copiar al portapapeles, guardar en disco, atajos (región, pantalla, ventana, scroll, GIF, historial), modo de captura del sistema (propio o sustituir los de macOS), control externo, licencia, actualizaciones, repetir el asistente.
 - Onboarding: idioma, permiso de grabación, arranque al iniciar sesión, copia y guardado automáticos.

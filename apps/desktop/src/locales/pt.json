@@ -39,7 +39,21 @@
     "captureWindow": "Capturar janela",
     "captureScroll": "Captura com scroll",
     "captureGif": "Gravar GIF",
-    "pin": "Fixar no ecrã"
+    "pin": "Fixar no ecrã",
+    "searchPlaceholder": "Procurar por nome, data ou etiqueta",
+    "favorites": "Favoritos",
+    "onlyFavorites": "Mostrar apenas favoritos",
+    "favorite": "Adicionar aos favoritos",
+    "unfavorite": "Remover dos favoritos",
+    "editTags": "Etiquetas",
+    "editTagsHint": "As etiquetas ajudam-te a encontrar uma captura mais tarde. A pesquisa também as procura.",
+    "addTag": "Escreve uma etiqueta e prime Enter",
+    "removeTag": "Remover etiqueta {tag}",
+    "noTagsYet": "Sem etiquetas",
+    "saveTags": "Guardar etiquetas",
+    "filterByTag": "Filtrar por {tag}",
+    "noMatches": "Nenhuma captura corresponde",
+    "noMatchesHint": "Tenta outra palavra ou limpa a pesquisa."
   },
   "settings": {
     "title": "Configurações",

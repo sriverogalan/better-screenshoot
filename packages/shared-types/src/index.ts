@@ -29,6 +29,7 @@ export interface CaptureRecord {
   height: number;
   created_at: string;
   tags: string[];
+  favorite: boolean;
 }
 
 export type CaptureMode = "screen" | "area";

@@ -39,7 +39,21 @@
     "captureWindow": "Capture window",
     "captureScroll": "Scrolling capture",
     "captureGif": "Record GIF",
-    "pin": "Pin on screen"
+    "pin": "Pin on screen",
+    "searchPlaceholder": "Search by name, date or tag",
+    "favorites": "Favorites",
+    "onlyFavorites": "Show favorites only",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "editTags": "Tags",
+    "editTagsHint": "Tags help you find a capture later. Search matches them too.",
+    "addTag": "Add a tag and press Enter",
+    "removeTag": "Remove tag {tag}",
+    "noTagsYet": "No tags yet",
+    "saveTags": "Save tags",
+    "filterByTag": "Filter by {tag}",
+    "noMatches": "No captures match",
+    "noMatchesHint": "Try another word, or clear the search."
   },
   "settings": {
     "title": "Settings",

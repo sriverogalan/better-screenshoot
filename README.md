@@ -68,7 +68,7 @@ brew uninstall --cask better-screenshoot
 | **Pin on screen** | Float a capture above every window as a reference while you work. |
 | **Instant editor** | Arrows, rectangles, numbered steps, text, highlight, freehand, pixelate or blur, and precise crop. |
 | **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |
-| **History** | Reopen past captures anytime. |
+| **History** | Reopen past captures anytime. Search by name, date or tag, keep favourites, and tag what matters. |
 | **Your shortcuts** | Remap hotkeys — optionally replace macOS system captures. |
 
 ## Screenshots
