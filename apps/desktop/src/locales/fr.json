@@ -177,6 +177,11 @@
       "label": "Attendre avant de capturer",
       "off": "Non",
       "footer": "Le compteur disparaît juste avant la prise de vue, il n'apparaît donc jamais dans la capture."
+    },
+    "hideDesktop": {
+      "title": "Bureau",
+      "label": "Masquer les icônes du bureau pendant la capture",
+      "footer": "Les icônes n'apparaissent pas sur les captures plein écran. macOS uniquement : chaque capture redémarre le Finder, ce qui ferme les fenêtres du Finder ouvertes ; les icônes reviennent juste après."
     }
   },
   "overlay": {

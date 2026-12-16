@@ -177,6 +177,11 @@
       "label": "Vor der Aufnahme warten",
       "off": "Aus",
       "footer": "Der Zähler verschwindet kurz vor der Aufnahme und ist deshalb nie auf dem Bild zu sehen."
+    },
+    "hideDesktop": {
+      "title": "Schreibtisch",
+      "label": "Schreibtischsymbole beim Aufnehmen ausblenden",
+      "footer": "So landen keine Symbole auf Vollbildaufnahmen. Nur macOS: Jede Aufnahme startet den Finder neu, wodurch offene Finder-Fenster geschlossen werden; die Symbole erscheinen gleich danach wieder."
     }
   },
   "overlay": {

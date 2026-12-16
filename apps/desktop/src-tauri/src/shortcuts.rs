@@ -99,6 +99,12 @@ pub fn handle_hotkey_action(app: &AppHandle, action: &str) {
                             return;
                         }
                     }
+                    // Holds for the whole capture and restores the desktop on drop.
+                    let _desktop = crate::desktop_cleanup::DesktopIconsGuard::start(
+                        &app,
+                        should_hide_desktop_icons(&app),
+                    )
+                    .await;
                     if let Err(error) =
                         crate::commands::capture::capture_screen_internal(app.clone(), None).await
                     {
@@ -123,6 +129,15 @@ pub fn capture_delay_secs(app: &AppHandle) -> u32 {
         .lock()
         .map(|settings| crate::countdown::clamp_delay(settings.capture_delay_secs))
         .unwrap_or(0)
+}
+
+/// Whether the user asked for desktop icons to be hidden while capturing.
+pub fn should_hide_desktop_icons(app: &AppHandle) -> bool {
+    app.state::<AppState>()
+        .settings
+        .lock()
+        .map(|settings| settings.hide_desktop_icons)
+        .unwrap_or(false)
 }
 
 /// The window picker needs the frontmost app to stay visible, so it only takes the

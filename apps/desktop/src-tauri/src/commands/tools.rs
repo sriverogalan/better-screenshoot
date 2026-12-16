@@ -105,6 +105,12 @@ pub fn ocr_supported() -> bool {
     capture_core::is_ocr_supported()
 }
 
+/// `true` when this platform can hide desktop icons while capturing.
+#[tauri::command]
+pub fn desktop_cleanup_supported() -> bool {
+    crate::desktop_cleanup::is_supported()
+}
+
 /// Copies plain text to the system clipboard.
 #[tauri::command]
 pub fn copy_text_to_clipboard(app: AppHandle, text: String) -> Result<(), String> {
@@ -178,6 +184,13 @@ pub async fn capture_window(app: AppHandle, window_id: u64) -> Result<SavedCaptu
     if delay > 0 {
         crate::countdown::run_countdown(&app, delay).await;
     }
+
+    // Holds for the whole capture and restores the desktop on drop.
+    let _desktop = crate::desktop_cleanup::DesktopIconsGuard::start(
+        &app,
+        crate::shortcuts::should_hide_desktop_icons(&app),
+    )
+    .await;
 
     let app_capture = app.clone();
     let image = tauri::async_runtime::spawn_blocking(move || {

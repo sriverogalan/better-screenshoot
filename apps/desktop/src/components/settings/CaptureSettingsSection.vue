@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { IconFolderFilled } from "@tabler/icons-vue";
 import { useSettingsStore } from "../../stores/settings";
-import { pickDirectory } from "../../lib/tauri";
+import { desktopCleanupSupported, pickDirectory } from "../../lib/tauri";
 import SettingsGroup from "../ui/SettingsGroup.vue";
 import SettingsRow from "../ui/SettingsRow.vue";
 import AppToggle from "../ui/AppToggle.vue";
@@ -15,6 +15,20 @@ const settingsStore = useSettingsStore();
 const picking = ref(false);
 
 const settings = computed(() => settingsStore.settings);
+
+/**
+ * Hiding desktop icons means restarting Finder, which only macOS supports. The row is
+ * hidden entirely on other platforms instead of offered and failing.
+ */
+const desktopCleanupAvailable = ref(false);
+
+onMounted(async () => {
+  try {
+    desktopCleanupAvailable.value = await desktopCleanupSupported();
+  } catch {
+    desktopCleanupAvailable.value = false;
+  }
+});
 
 /** Offered delays, in seconds. Zero is "no delay". */
 const delayOptions = computed(() =>
@@ -80,6 +94,20 @@ async function browseFolder() {
         :model-value="String(settings.capture_delay_secs)"
         :options="delayOptions"
         @update:model-value="updateField('capture_delay_secs', Number($event))"
+      />
+    </SettingsRow>
+  </SettingsGroup>
+
+  <SettingsGroup
+    v-if="desktopCleanupAvailable"
+    :label="t('settings.hideDesktop.title')"
+    :footer="t('settings.hideDesktop.footer')"
+  >
+    <SettingsRow :label="t('settings.hideDesktop.label')">
+      <AppToggle
+        :model-value="settings.hide_desktop_icons"
+        :label="t('settings.hideDesktop.label')"
+        @update:model-value="updateField('hide_desktop_icons', $event)"
       />
     </SettingsRow>
   </SettingsGroup>
