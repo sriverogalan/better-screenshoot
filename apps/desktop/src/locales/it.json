@@ -173,7 +173,7 @@
     "copyAndSave": "Copia e salva",
     "undo": "Annulla",
     "redo": "Ripeti",
-    "shortcutHint": "V seleziona · A freccia · R rettangolo · T testo · H evidenzia · P penna · B pixelizza",
+    "shortcutHint": "V seleziona · A freccia · R rettangolo · N passo · T testo · H evidenzia · P matita · B nascondi · C ritaglia",
     "tools": {
       "select": "Seleziona",
       "arrow": "Freccia",
@@ -181,13 +181,18 @@
       "text": "Testo",
       "highlight": "Evidenzia",
       "pen": "Penna",
-      "blur": "Pixelizza"
+      "blur": "Pixelizza",
+      "step": "Passo numerato",
+      "crop": "Ritaglia"
     },
     "style": {
       "color": "Colore",
       "colorAria": "Colore {color}",
       "thickness": "Spessore",
-      "font": "Carattere"
+      "font": "Carattere",
+      "obscure": "Nascondi",
+      "pixelate": "Pixella",
+      "blur": "Sfoca"
     },
     "loadingImage": "Caricamento immagine…",
     "empty": "Fai una cattura per iniziare a modificare.",
@@ -204,7 +209,8 @@
     "pin": "Fissa sullo schermo",
     "ocrUnsupported": "Il riconoscimento del testo è disponibile solo su macOS",
     "ocrEmpty": "Nessun testo trovato in questa cattura",
-    "ocrCopied": "Testo copiato negli appunti"
+    "ocrCopied": "Testo copiato negli appunti",
+    "resetCrop": "Annulla ritaglio"
   },
   "pendingCapture": {
     "title": "Cattura pronta ma l'editor non si è aperto",

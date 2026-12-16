@@ -173,7 +173,7 @@
     "copyAndSave": "Copy and save",
     "undo": "Undo",
     "redo": "Redo",
-    "shortcutHint": "V select · A arrow · R rect · T text · H highlight · P pen · B pixelate",
+    "shortcutHint": "V select · A arrow · R rect · N step · T text · H highlight · P pen · B hide · C crop",
     "tools": {
       "select": "Select",
       "arrow": "Arrow",
@@ -181,13 +181,18 @@
       "text": "Text",
       "highlight": "Highlight",
       "pen": "Pen",
-      "blur": "Pixelate"
+      "blur": "Pixelate",
+      "step": "Numbered step",
+      "crop": "Crop"
     },
     "style": {
       "color": "Color",
       "colorAria": "Color {color}",
       "thickness": "Thickness",
-      "font": "Font"
+      "font": "Font",
+      "obscure": "Hide",
+      "pixelate": "Pixelate",
+      "blur": "Blur"
     },
     "loadingImage": "Loading image…",
     "empty": "Take a capture to start editing.",
@@ -204,7 +209,8 @@
     "pin": "Pin on screen",
     "ocrUnsupported": "Text recognition is only available on macOS",
     "ocrEmpty": "No text found in this capture",
-    "ocrCopied": "Text copied to the clipboard"
+    "ocrCopied": "Text copied to the clipboard",
+    "resetCrop": "Reset crop"
   },
   "pendingCapture": {
     "title": "Capture ready but editor did not open",

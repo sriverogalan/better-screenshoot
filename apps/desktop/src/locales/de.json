@@ -173,7 +173,7 @@
     "copyAndSave": "Kopieren und speichern",
     "undo": "Rückgängig",
     "redo": "Wiederholen",
-    "shortcutHint": "V Auswahl · A Pfeil · R Rechteck · T Text · H Markierung · P Stift · B Pixeln",
+    "shortcutHint": "V Auswahl · A Pfeil · R Rechteck · N Schritt · T Text · H Markieren · P Stift · B Verbergen · C Zuschneiden",
     "tools": {
       "select": "Auswahl",
       "arrow": "Pfeil",
@@ -181,13 +181,18 @@
       "text": "Text",
       "highlight": "Markierung",
       "pen": "Stift",
-      "blur": "Verpixeln"
+      "blur": "Verpixeln",
+      "step": "Nummerierter Schritt",
+      "crop": "Zuschneiden"
     },
     "style": {
       "color": "Farbe",
       "colorAria": "Farbe {color}",
       "thickness": "Stärke",
-      "font": "Schrift"
+      "font": "Schrift",
+      "obscure": "Verbergen",
+      "pixelate": "Verpixeln",
+      "blur": "Weichzeichnen"
     },
     "loadingImage": "Bild wird geladen…",
     "empty": "Nehmen Sie eine Aufnahme auf, um mit der Bearbeitung zu beginnen.",
@@ -204,7 +209,8 @@
     "pin": "Auf dem Bildschirm anheften",
     "ocrUnsupported": "Texterkennung ist nur unter macOS verfügbar",
     "ocrEmpty": "In dieser Aufnahme wurde kein Text gefunden",
-    "ocrCopied": "Text in die Zwischenablage kopiert"
+    "ocrCopied": "Text in die Zwischenablage kopiert",
+    "resetCrop": "Zuschnitt zurücksetzen"
   },
   "pendingCapture": {
     "title": "Aufnahme bereit, aber Editor hat sich nicht geöffnet",

@@ -65,7 +65,7 @@ brew uninstall --cask better-screenshoot
 | **Scrolling capture** | Scroll the page while it captures, and get one tall image. |
 | **GIF recording** | Record a short region as a looping GIF for demos and bug reports. |
 | **Pin on screen** | Float a capture above every window as a reference while you work. |
-| **Instant editor** | Arrows, rectangles, text, highlight, freehand, and blur. |
+| **Instant editor** | Arrows, rectangles, numbered steps, text, highlight, freehand, pixelate or blur, and precise crop. |
 | **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |
 | **History** | Reopen past captures anytime. |
 | **Your shortcuts** | Remap hotkeys — optionally replace macOS system captures. |

@@ -4,7 +4,7 @@ import type {
   DraftAnnotation,
   EditorStyle,
 } from "./types";
-import { HIGHLIGHT_OPACITY, MIN_DRAW_SIZE } from "./types";
+import { HIGHLIGHT_OPACITY, MIN_CROP_SIZE, MIN_DRAW_SIZE } from "./types";
 
 export interface PointerPosition {
   x: number;
@@ -23,6 +23,8 @@ export function computeDisplayLayout(
   imageHeight: number,
   hostWidth: number,
   hostHeight: number,
+  sourceX = 0,
+  sourceY = 0,
 ): DisplayLayout {
   const availW = Math.max(hostWidth, 1);
   const availH = Math.max(hostHeight, 1);
@@ -41,6 +43,8 @@ export function computeDisplayLayout(
     zoomPercent: Math.round(scale * 100),
     imageWidth,
     imageHeight,
+    sourceX,
+    sourceY,
   };
 }
 
@@ -59,6 +63,20 @@ export function getImagePointer(
   }
 
   return { x, y };
+}
+
+/**
+ * Pointer in full-image coordinates, adding back the cropped origin. Annotations live in
+ * full-image space so a later crop or re-crop never shifts what was already drawn.
+ */
+export function getSourcePointer(
+  stageX: number,
+  stageY: number,
+  layout: DisplayLayout,
+): PointerPosition | null {
+  const local = getImagePointer(stageX, stageY, layout);
+  if (!local) return null;
+  return { x: local.x + layout.sourceX, y: local.y + layout.sourceY };
 }
 
 export function normalizeRect(
@@ -86,7 +104,8 @@ export function isAnnotationTooSmall(annotation: DraftAnnotation): boolean {
   if (
     annotation.tool === "rect" ||
     annotation.tool === "highlight" ||
-    annotation.tool === "blur"
+    annotation.tool === "blur" ||
+    annotation.tool === "crop"
   ) {
     return (
       Math.abs(annotation.width) < MIN_DRAW_SIZE &&
@@ -137,6 +156,8 @@ export function createAnnotation(
     fontSize: partial.fontSize ?? style.fontSize,
     fill,
     blurImageDataUrl: partial.blurImageDataUrl,
+    blurMode: partial.blurMode,
+    step: partial.step,
   };
 }
 
@@ -216,7 +237,7 @@ export function applyAnnotationDragEnd(
     return { changed: true };
   }
 
-  if (annotation.tool === "text") {
+  if (annotation.tool === "text" || annotation.tool === "step") {
     if (nodeX === annotation.x && nodeY === annotation.y) {
       return { changed: false };
     }
@@ -252,4 +273,76 @@ export function applyAnnotationDragEnd(
   }
 
   return { changed: false };
+}
+
+/** Next badge number for a new step marker: one past the highest in use. */
+export function nextStepNumber(annotations: Annotation[]): number {
+  const highest = annotations
+    .filter((item) => item.tool === "step")
+    .reduce((max, item) => Math.max(max, item.step ?? 0), 0);
+  return highest + 1;
+}
+
+/**
+ * Renumbers step badges after a deletion, so a sequence never shows a gap
+ * (1, 3, 4 becomes 1, 2, 3).
+ */
+export function renumberSteps(annotations: Annotation[]): Annotation[] {
+  let next = 1;
+  return annotations.map((item) => {
+    if (item.tool !== "step") return item;
+    const step = next;
+    next += 1;
+    // Reuse the same array when nothing moves, so history snapshots stay stable.
+    return item.step === step ? item : { ...item, step };
+  });
+}
+
+/**
+ * Whether the pointer sits inside the currently cropped image area. Drawing outside it
+ * would create annotations that the crop then discards.
+ */
+export function isInsideImage(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): boolean {
+  return x >= 0 && y >= 0 && x <= width && y <= height;
+}
+
+/**
+ * Clamps a rectangle to the image bounds, so an annotation started inside the image and
+ * dragged past its edge still ends up entirely inside.
+ */
+export function clampRectToImage(
+  rect: NormalizedRect,
+  imageWidth: number,
+  imageHeight: number,
+): NormalizedRect {
+  const x = Math.min(Math.max(rect.x, 0), Math.max(imageWidth - 1, 0));
+  const y = Math.min(Math.max(rect.y, 0), Math.max(imageHeight - 1, 0));
+  return {
+    x,
+    y,
+    width: Math.min(Math.max(rect.width, 0), imageWidth - x),
+    height: Math.min(Math.max(rect.height, 0), imageHeight - y),
+  };
+}
+
+/** Clamps a point to the image bounds. */
+export function clampPointToImage(
+  point: PointerPosition,
+  imageWidth: number,
+  imageHeight: number,
+): PointerPosition {
+  return {
+    x: Math.min(Math.max(point.x, 0), imageWidth),
+    y: Math.min(Math.max(point.y, 0), imageHeight),
+  };
+}
+
+/** A crop is only applied when both sides are large enough to be deliberate. */
+export function isCropLargeEnough(rect: NormalizedRect): boolean {
+  return rect.width >= MIN_CROP_SIZE && rect.height >= MIN_CROP_SIZE;
 }
