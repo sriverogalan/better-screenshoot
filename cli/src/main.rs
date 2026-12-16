@@ -4,7 +4,6 @@ use std::path::PathBuf;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use clap::{Parser, Subcommand};
 use capture_core::{create_provider, Region};
-use capture_core::CaptureProvider;
 
 #[derive(Parser)]
 #[command(name = "better-screenshoot")]
