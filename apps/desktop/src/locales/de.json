@@ -35,7 +35,11 @@
     "openMacosPermissions": "macOS-Berechtigungen öffnen",
     "devBinary": "Entwickler-Binary: {path}",
     "count": "Keine Aufnahmen | 1 Aufnahme | {count} Aufnahmen",
-    "openInEditor": "Im Editor öffnen"
+    "openInEditor": "Im Editor öffnen",
+    "captureWindow": "Fenster aufnehmen",
+    "captureScroll": "Scroll-Aufnahme",
+    "captureGif": "GIF aufnehmen",
+    "pin": "Auf dem Bildschirm anheften"
   },
   "settings": {
     "title": "Einstellungen",
@@ -101,7 +105,10 @@
       "recording": "Aufnahme…",
       "pressKeys": "Tasten drücken",
       "clickToRecord": "Klicken zum Aufnehmen",
-      "footer": "Klicke auf einen Kurzbefehl und drücke die neue Tastenkombination. Mit Esc abbrechen."
+      "footer": "Klicke auf einen Kurzbefehl und drücke die neue Tastenkombination. Mit Esc abbrechen.",
+      "captureWindow": "Fenster aufnehmen",
+      "captureScroll": "Scroll-Aufnahme",
+      "captureGif": "GIF aufnehmen"
     },
     "license": {
       "currentPlan": "Aktueller Plan:",
@@ -155,7 +162,9 @@
   "overlay": {
     "regionSelector": "Bereichsauswahl für Aufnahme",
     "preparing": "Aufnahme wird vorbereitet…",
-    "hint": "Ziehen zum Auswählen · Esc zum Abbrechen"
+    "hint": "Ziehen zum Auswählen · Esc zum Abbrechen",
+    "hintScroll": "Bereich wählen · während der Aufnahme scrollen · Esc bricht ab",
+    "hintGif": "Bereich wählen, der als GIF aufgenommen wird"
   },
   "editor": {
     "title": "Editor",
@@ -190,7 +199,12 @@
       "off": "Kompression aus — als PNG exportieren",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "Größen werden berechnet…"
-    }
+    },
+    "copyText": "Text kopieren",
+    "pin": "Auf dem Bildschirm anheften",
+    "ocrUnsupported": "Texterkennung ist nur unter macOS verfügbar",
+    "ocrEmpty": "In dieser Aufnahme wurde kein Text gefunden",
+    "ocrCopied": "Text in die Zwischenablage kopiert"
   },
   "pendingCapture": {
     "title": "Aufnahme bereit, aber Editor hat sich nicht geöffnet",
@@ -208,21 +222,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Bildschirm- und Bereichsaufnahme",
-          "Einfache Anmerkungen",
+          "Bildschirm-, Fenster- und Bereichsaufnahme",
+          "Scrollende Aufnahme",
+          "GIF-Aufnahme",
+          "Text kopieren (OCR)",
+          "Auf dem Bildschirm anheften",
           "Lokaler Verlauf",
-          "CLI und URL-Schema",
-          "Globale Tastenkürzel"
+          "CLI, URL-Schema und globale Tastenkürzel"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Alles aus Community",
-          "Lokale OCR",
-          "Scroll-Aufnahme",
-          "GIF-Aufzeichnung",
-          "Auf Bildschirm anheften",
           "Eigene Designs"
         ]
       },
@@ -313,7 +325,14 @@
     "driftNoBackup": "macOS hat Systemaufnahmen ohne Backup deaktiviert. Reparieren Sie den Zustand, um sie wieder zu aktivieren.",
     "driftGeneric": "Der Systemaufnahme-Zustand stimmt nicht mit den Einstellungen überein.",
     "macosPermissionGrantedNoDisplays": "Bildschirmaufnahme ist erlaubt, aber es wurden keine Bildschirme erkannt. Dies kann in VMs oder CI-Umgebungen auftreten.",
-    "generic": "Etwas ist schiefgelaufen"
+    "generic": "Etwas ist schiefgelaufen",
+    "textRecognitionFailed": "Der Text dieser Aufnahme konnte nicht gelesen werden",
+    "pinFailed": "Das Bild konnte nicht angeheftet werden",
+    "captureAlreadyRunning": "Es läuft bereits eine Aufnahme",
+    "invalidRegion": "Dieser Bereich ist ungültig",
+    "scrollNothingCaptured": "Kein Scrollen, also gab es nichts zusammenzufügen",
+    "gifNothingRecorded": "Die Aufnahme hat keine Einzelbilder erzeugt",
+    "overlayNotFound": "Die Bereichsauswahl ist nicht verfügbar"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +379,18 @@
     "quit": "Beenden",
     "copy": "Kopieren",
     "revealInFinder": "Im Finder anzeigen"
+  },
+  "pin": {
+    "close": "Angeheftetes Bild schließen"
+  },
+  "windowPicker": {
+    "title": "Fenster aufnehmen",
+    "subtitle": "Wähle das gewünschte Fenster",
+    "back": "Zurück",
+    "refresh": "Aktualisieren",
+    "search": "Nach App oder Titel filtern",
+    "loading": "Fenster werden gesucht…",
+    "empty": "Keine Fenster zum Aufnehmen",
+    "otherSpace": "anderer Schreibtisch"
   }
 }

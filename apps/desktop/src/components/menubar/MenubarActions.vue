@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { IconCrop, IconDeviceDesktop } from "@tabler/icons-vue";
+import {
+  IconAppWindow,
+  IconCrop,
+  IconDeviceDesktop,
+  IconLayoutBottombar,
+  IconVideo,
+} from "@tabler/icons-vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { useSettingsStore } from "../../stores/settings";
@@ -9,6 +15,13 @@ import { formatHotkey } from "../../lib/format-hotkey";
 
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
+
+type CaptureAction =
+  | "capture-area"
+  | "capture-screen"
+  | "capture-window"
+  | "capture-scroll"
+  | "capture-gif";
 
 const actions = computed(() => [
   {
@@ -23,9 +36,27 @@ const actions = computed(() => [
     hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_screen),
     icon: IconDeviceDesktop,
   },
+  {
+    action: "capture-window" as const,
+    label: t("history.captureWindow"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_window),
+    icon: IconAppWindow,
+  },
+  {
+    action: "capture-scroll" as const,
+    label: t("history.captureScroll"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_scroll),
+    icon: IconLayoutBottombar,
+  },
+  {
+    action: "capture-gif" as const,
+    label: t("history.captureGif"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_gif),
+    icon: IconVideo,
+  },
 ]);
 
-async function triggerCapture(action: "capture-area" | "capture-screen") {
+async function triggerCapture(action: CaptureAction) {
   await getCurrentWindow().hide();
   await invoke("handle_capture_action", { action });
 }
@@ -43,7 +74,10 @@ async function triggerCapture(action: "capture-area" | "capture-screen") {
     >
       <component :is="item.icon" class="size-4 shrink-0" stroke-width="1.75" />
       <span class="min-w-0 flex-1 truncate text-body font-semibold">{{ item.label }}</span>
-      <kbd class="shrink-0 text-caption tabular-nums tracking-wide opacity-80">{{ item.hotkey }}</kbd>
+      <kbd
+        v-if="item.hotkey"
+        class="shrink-0 text-caption tabular-nums tracking-wide opacity-80"
+      >{{ item.hotkey }}</kbd>
     </button>
   </div>
 </template>
