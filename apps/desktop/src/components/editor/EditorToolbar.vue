@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   IconCopy,
+  IconCrop,
   IconFileZip,
   IconPin,
   IconTextRecognition,
@@ -27,6 +28,7 @@ const props = defineProps<{
   textBusy: boolean;
   ocrSupported: boolean;
   notice: string | null;
+  isCropped: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -35,6 +37,7 @@ const emit = defineEmits<{
   copyAndSave: [];
   copyText: [];
   pin: [];
+  resetCrop: [];
 }>();
 
 const { t } = useI18n();
@@ -76,6 +79,18 @@ const toolButtonClass =
     </div>
 
     <div class="ml-auto flex shrink-0 items-center gap-2">
+        <AppTooltip :label="t('editor.resetCrop')" :disabled="!isCropped">
+          <button
+            type="button"
+            :class="toolButtonClass"
+            :disabled="actionBusy || !isCropped"
+            :aria-label="t('editor.resetCrop')"
+            @click="emit('resetCrop')"
+          >
+            <IconCrop class="size-[15px]" stroke-width="1.75" />
+            <span class="hidden whitespace-nowrap xl:inline">{{ t("editor.resetCrop") }}</span>
+          </button>
+        </AppTooltip>
         <AppTooltip :label="t('editor.copyText')" :disabled="!canExport || !ocrSupported">
           <button
             type="button"
