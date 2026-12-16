@@ -1,144 +1,288 @@
-//! Encodes a sequence of frames as an animated GIF.
+//! Encodes a recording as an animated GIF, one frame at a time.
 //!
-//! GIF is 8-bit and size-limited (65535 px per side), so frames are scaled down to a
-//! sensible sharing size and encoded with a fixed, uniform frame delay. The result is
-//! meant for quick demos and bug reports, not for high-fidelity recording.
+//! Frames are written as they arrive, so a long recording never sits in memory. Each
+//! frame stores only the rectangle that changed, with unchanged pixels left transparent:
+//! screen recordings are mostly still, and this keeps them small enough to share.
 
-use std::io::Cursor;
+use std::borrow::Cow;
+use std::io::Write;
+use std::time::Duration;
 
-use image::codecs::gif::{GifEncoder, Repeat};
-use image::imageops::FilterType;
-use image::{Delay, Frame, RgbaImage};
+use gif::{DisposalMethod, Encoder, Frame, Repeat};
+use image::RgbaImage;
 
 use crate::error::{CaptureError, CaptureResult};
 
-/// Longest side used for the exported GIF. Keeps files small and inside the format limit.
-pub const GIF_MAX_SIDE: u32 = 1000;
-/// Frames per second stored in the file.
-pub const GIF_FPS: u32 = 10;
+/// Longest side of an exported GIF. Keeps files small and text still readable.
+pub const GIF_MAX_SIDE: u32 = 1280;
+/// Colour quantiser speed (1 best .. 30 fastest).
+const QUANTIZER_SPEED: i32 = 10;
+/// Channel difference treated as noise, not as a change.
+const NOISE: u8 = 3;
+/// How long the last frame stays before the loop starts over.
+const LAST_FRAME_HOLD: Duration = Duration::from_millis(700);
 
-/// Encodes `frames` as a looping GIF.
-///
-/// Every frame is resized to the same size before encoding, so a capture that changed
-/// size mid-recording still produces a valid file.
-pub fn encode_gif(frames: &[RgbaImage]) -> CaptureResult<Vec<u8>> {
-    let frames: Vec<&RgbaImage> = frames.iter().filter(|frame| frame.width() > 0).collect();
-    if frames.is_empty() {
-        return Err(CaptureError::CaptureFailed("no frames to encode".into()));
+fn failed(error: impl ToString) -> CaptureError {
+    CaptureError::CaptureFailed(error.to_string())
+}
+
+pub struct GifRecorder<W: Write> {
+    encoder: Encoder<W>,
+    width: u32,
+    height: u32,
+    /// What a viewer shows after the frames written so far.
+    shown: Option<RgbaImage>,
+    /// A frame is only written once we know how long it lasted.
+    pending: Option<(Frame<'static>, Duration)>,
+    /// Centiseconds already written, to keep rounding from drifting.
+    written_cs: u64,
+    frames: usize,
+}
+
+impl<W: Write> GifRecorder<W> {
+    pub fn new(writer: W, width: u32, height: u32) -> CaptureResult<Self> {
+        if width == 0 || height == 0 || width > GIF_MAX_SIDE || height > GIF_MAX_SIDE {
+            return Err(failed("unsupported GIF size"));
+        }
+        let mut encoder =
+            Encoder::new(writer, width as u16, height as u16, &[]).map_err(failed)?;
+        encoder.set_repeat(Repeat::Infinite).map_err(failed)?;
+        Ok(Self {
+            encoder,
+            width,
+            height,
+            shown: None,
+            pending: None,
+            written_cs: 0,
+            frames: 0,
+        })
     }
 
-    let (width, height) = gif_dimensions(frames[0].width(), frames[0].height());
-    let delay = Delay::from_saturating_duration(std::time::Duration::from_millis(
-        1000 / u64::from(GIF_FPS.max(1)),
-    ));
+    pub fn frames(&self) -> usize {
+        self.frames + usize::from(self.pending.is_some())
+    }
 
-    let mut buffer = Vec::new();
+    /// Adds the picture that was on screen at `at`, measured from the start.
+    pub fn push(&mut self, picture: RgbaImage, at: Duration) -> CaptureResult<()> {
+        if picture.dimensions() != (self.width, self.height) {
+            return Err(failed("frame size changed"));
+        }
+
+        let Some(shown) = self.shown.as_mut() else {
+            let mut raw = picture.as_raw().clone();
+            opaque(&mut raw);
+            let frame = Frame::from_rgba_speed(
+                self.width as u16,
+                self.height as u16,
+                &mut raw,
+                QUANTIZER_SPEED,
+            );
+            self.shown = Some(picture);
+            self.pending = Some((keep(frame), Duration::ZERO));
+            return Ok(());
+        };
+
+        let Some((left, top, width, height)) = changed_area(shown, &picture) else {
+            // Nothing moved: the frame on screen simply lasts longer.
+            return Ok(());
+        };
+
+        let mut raw = Vec::with_capacity((width * height * 4) as usize);
+        for y in top..top + height {
+            for x in left..left + width {
+                let next = *picture.get_pixel(x, y);
+                if differs(shown.get_pixel(x, y).0, next.0) {
+                    raw.extend_from_slice(&[next[0], next[1], next[2], 255]);
+                    shown.put_pixel(x, y, next);
+                } else {
+                    raw.extend_from_slice(&[0, 0, 0, 0]);
+                }
+            }
+        }
+        let mut frame =
+            Frame::from_rgba_speed(width as u16, height as u16, &mut raw, QUANTIZER_SPEED);
+        frame.left = left as u16;
+        frame.top = top as u16;
+
+        self.flush(at)?;
+        self.pending = Some((keep(frame), at));
+        Ok(())
+    }
+
+    /// Writes the last frame and the trailer. Returns the number of frames.
+    pub fn finish(mut self, at: Duration) -> CaptureResult<usize> {
+        if self.pending.is_none() {
+            return Err(failed("no frames to encode"));
+        }
+        self.flush(at + LAST_FRAME_HOLD)?;
+        self.encoder.into_inner().map_err(failed)?;
+        Ok(self.frames)
+    }
+
+    fn flush(&mut self, until: Duration) -> CaptureResult<()> {
+        let Some((mut frame, _since)) = self.pending.take() else {
+            return Ok(());
+        };
+        let target = until.as_millis() as u64 / 10;
+        // Viewers replace delays under 2 cs with a slow default.
+        let delay = target.saturating_sub(self.written_cs).clamp(2, 6_000);
+        self.written_cs += delay;
+        frame.delay = delay as u16;
+        self.encoder.write_frame(&frame).map_err(failed)?;
+        self.frames += 1;
+        Ok(())
+    }
+}
+
+fn keep(mut frame: Frame<'_>) -> Frame<'static> {
+    frame.dispose = DisposalMethod::Keep;
+    Frame {
+        buffer: Cow::Owned(frame.buffer.into_owned()),
+        palette: frame.palette,
+        delay: frame.delay,
+        dispose: frame.dispose,
+        transparent: frame.transparent,
+        needs_user_input: frame.needs_user_input,
+        top: frame.top,
+        left: frame.left,
+        width: frame.width,
+        height: frame.height,
+        interlaced: frame.interlaced,
+    }
+}
+
+fn opaque(raw: &mut [u8]) {
+    for pixel in raw.chunks_exact_mut(4) {
+        pixel[3] = 255;
+    }
+}
+
+fn differs(a: [u8; 4], b: [u8; 4]) -> bool {
+    (0..3).any(|channel| a[channel].abs_diff(b[channel]) > NOISE)
+}
+
+/// Smallest rectangle containing every changed pixel: `(left, top, width, height)`.
+fn changed_area(old: &RgbaImage, new: &RgbaImage) -> Option<(u32, u32, u32, u32)> {
+    let stride = old.width() as usize * 4;
+    let (mut left, mut right) = (u32::MAX, 0);
+    let (mut top, mut bottom) = (u32::MAX, 0);
+    for (y, (a, b)) in old
+        .as_raw()
+        .chunks_exact(stride)
+        .zip(new.as_raw().chunks_exact(stride))
+        .enumerate()
     {
-        let mut encoder = GifEncoder::new_with_speed(&mut buffer, 10);
-        encoder
-            .set_repeat(Repeat::Infinite)
-            .map_err(|error| CaptureError::CaptureFailed(error.to_string()))?;
-        for frame in frames {
-            let scaled = if frame.width() == width && frame.height() == height {
-                frame.clone()
-            } else {
-                image::imageops::resize(frame, width, height, FilterType::Triangle)
-            };
-            encoder
-                .encode_frame(Frame::from_parts(scaled, 0, 0, delay))
-                .map_err(|error| CaptureError::CaptureFailed(error.to_string()))?;
+        if a == b {
+            continue;
+        }
+        for (x, (pixel_a, pixel_b)) in a.chunks_exact(4).zip(b.chunks_exact(4)).enumerate() {
+            let changed = (0..3).any(|c| pixel_a[c].abs_diff(pixel_b[c]) > NOISE);
+            if changed {
+                left = left.min(x as u32);
+                right = right.max(x as u32);
+                top = top.min(y as u32);
+                bottom = bottom.max(y as u32);
+            }
         }
     }
-
-    Ok(buffer)
+    (left != u32::MAX).then(|| (left, top, right - left + 1, bottom - top + 1))
 }
 
-/// GIF dimensions, scaled down to [`GIF_MAX_SIDE`] and clamped to the format's 16-bit limit.
-fn gif_dimensions(width: u32, height: u32) -> (u32, u32) {
-    let longest = width.max(height);
-    let (mut scaled_width, mut scaled_height) = if longest > GIF_MAX_SIDE {
-        let ratio = GIF_MAX_SIDE as f64 / longest as f64;
-        (
-            (width as f64 * ratio).round().max(1.0) as u32,
-            (height as f64 * ratio).round().max(1.0) as u32,
-        )
-    } else {
-        (width, height)
-    };
-
-    // Even dimensions keep scaling predictable for players that expect chroma-friendly sizes.
-    if scaled_width > 2 && scaled_width % 2 != 0 {
-        scaled_width -= 1;
-    }
-    if scaled_height > 2 && scaled_height % 2 != 0 {
-        scaled_height -= 1;
-    }
-
-    (scaled_width.max(1), scaled_height.max(1))
-}
-
-/// Reads the frame count from GIF bytes. Used by tests and by callers that want to
-/// verify a recording before handing it to the user.
-pub fn gif_frame_count(bytes: &[u8]) -> CaptureResult<usize> {
-    use image::codecs::gif::GifDecoder;
-    use image::AnimationDecoder;
-
-    let decoder = GifDecoder::new(Cursor::new(bytes))
-        .map_err(|error| CaptureError::CaptureFailed(error.to_string()))?;
-    let frames = decoder
-        .into_frames()
-        .collect_frames()
-        .map_err(|error| CaptureError::CaptureFailed(error.to_string()))?;
-    Ok(frames.len())
+/// GIF size for a region given in points, scaled down to [`GIF_MAX_SIDE`] if needed.
+///
+/// Points, not pixels: a Retina recording at full resolution is four times the file for
+/// no benefit in a chat window.
+pub fn gif_dimensions(width: u32, height: u32) -> (u32, u32) {
+    let (width, height) = (width.max(1), height.max(1));
+    let ratio = (GIF_MAX_SIDE as f64 / width.max(height) as f64).min(1.0);
+    (
+        ((width as f64 * ratio).round() as u32).max(1),
+        ((height as f64 * ratio).round() as u32).max(1),
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use image::Rgba;
+    use image::codecs::gif::GifDecoder;
+    use image::{AnimationDecoder, Rgba};
+    use std::io::Cursor;
 
-    fn frame(width: u32, height: u32, value: u8) -> RgbaImage {
-        RgbaImage::from_pixel(width, height, Rgba([value, value, value, 255]))
+    fn decode(bytes: &[u8]) -> Vec<image::Frame> {
+        GifDecoder::new(Cursor::new(bytes))
+            .expect("valid GIF")
+            .into_frames()
+            .collect_frames()
+            .expect("frames")
+    }
+
+    fn scene(square_x: u32) -> RgbaImage {
+        RgbaImage::from_fn(120, 80, |x, y| {
+            if (square_x..square_x + 20).contains(&x) && (30..50).contains(&y) {
+                Rgba([220, 40, 40, 255])
+            } else {
+                Rgba([240, 240, 240, 255])
+            }
+        })
+    }
+
+    fn close(a: &Rgba<u8>, b: &Rgba<u8>) -> bool {
+        (0..3).all(|c| a[c].abs_diff(b[c]) < 12)
     }
 
     #[test]
-    fn encodes_every_frame() {
-        let frames = vec![
-            frame(64, 48, 10),
-            frame(64, 48, 120),
-            frame(64, 48, 240),
-        ];
-        let bytes = encode_gif(&frames).expect("encode");
-        assert!(bytes.starts_with(b"GIF89a"));
-        assert_eq!(gif_frame_count(&bytes).expect("count"), 3);
+    fn plays_back_what_was_recorded() {
+        let mut bytes = Vec::new();
+        let mut gif = GifRecorder::new(&mut bytes, 120, 80).unwrap();
+        for (index, x) in [0, 25, 50].into_iter().enumerate() {
+            gif.push(scene(x), Duration::from_millis(index as u64 * 100))
+                .unwrap();
+        }
+        assert_eq!(gif.finish(Duration::from_millis(300)).unwrap(), 3);
+
+        let frames = decode(&bytes);
+        assert_eq!(frames.len(), 3);
+        for (frame, x) in frames.iter().zip([0, 25, 50]) {
+            let expected = scene(x);
+            assert!(frame
+                .buffer()
+                .pixels()
+                .zip(expected.pixels())
+                .all(|(a, b)| close(a, b)));
+        }
+        let (millis, _) = frames[0].delay().numer_denom_ms();
+        assert_eq!(millis, 100);
+    }
+
+    #[test]
+    fn a_still_screen_extends_the_frame_instead_of_repeating_it() {
+        let mut bytes = Vec::new();
+        let mut gif = GifRecorder::new(&mut bytes, 120, 80).unwrap();
+        for step in 0..10u64 {
+            gif.push(scene(0), Duration::from_millis(step * 100)).unwrap();
+        }
+        gif.push(scene(60), Duration::from_millis(1000)).unwrap();
+        assert_eq!(gif.finish(Duration::from_millis(1100)).unwrap(), 2);
+        let (millis, _) = decode(&bytes)[0].delay().numer_denom_ms();
+        assert_eq!(millis, 1000);
     }
 
     #[test]
     fn rejects_an_empty_recording() {
-        let error = encode_gif(&[]).expect_err("empty");
-        assert!(error.to_string().contains("no frames"));
+        let gif = GifRecorder::new(Vec::new(), 10, 10).unwrap();
+        assert!(gif.finish(Duration::ZERO).is_err());
     }
 
     #[test]
-    fn large_frames_are_scaled_below_the_gif_limit() {
-        let frames = vec![frame(GIF_MAX_SIDE * 3, GIF_MAX_SIDE, 90)];
-        let bytes = encode_gif(&frames).expect("encode");
-        assert_eq!(gif_frame_count(&bytes).expect("count"), 1);
-        assert!(bytes.len() < 4 * 1024 * 1024);
+    fn rejects_a_frame_of_another_size() {
+        let mut gif = GifRecorder::new(Vec::new(), 10, 10).unwrap();
+        assert!(gif.push(RgbaImage::new(11, 10), Duration::ZERO).is_err());
     }
 
     #[test]
-    fn frames_of_different_sizes_still_encode() {
-        let frames = vec![frame(64, 48, 10), frame(32, 24, 200)];
-        let bytes = encode_gif(&frames).expect("encode");
-        assert_eq!(gif_frame_count(&bytes).expect("count"), 2);
-    }
-
-    #[test]
-    fn dimensions_keep_even_values_and_a_positive_size() {
-        assert_eq!(gif_dimensions(1, 1), (1, 1));
+    fn dimensions_keep_the_aspect_ratio_inside_the_limit() {
         assert_eq!(gif_dimensions(0, 0), (1, 1));
-        assert_eq!(gif_dimensions(101, 51), (100, 50));
-        assert_eq!(gif_dimensions(64, 48), (64, 48));
+        assert_eq!(gif_dimensions(640, 480), (640, 480));
+        assert_eq!(gif_dimensions(2560, 1440), (1280, 720));
     }
 }
