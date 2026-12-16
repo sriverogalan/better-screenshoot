@@ -157,7 +157,13 @@
     "urlScheme": "Schema URL",
     "permissionGranted": "Consentito",
     "permissionMissing": "Non consentito",
-    "systemShortcutsTitle": "Scorciatoie di cattura di macOS"
+    "systemShortcutsTitle": "Scorciatoie di cattura di macOS",
+    "captureDelay": {
+      "title": "Ritardo di cattura",
+      "label": "Attendi prima di catturare",
+      "off": "No",
+      "footer": "Il contatore scompare appena prima della cattura, quindi non appare mai nell'immagine."
+    }
   },
   "overlay": {
     "regionSelector": "Selettore regione di cattura",
@@ -398,5 +404,8 @@
     "loading": "Ricerca finestre…",
     "empty": "Nessuna finestra da catturare",
     "otherSpace": "un altro desktop"
+  },
+  "countdown": {
+    "waiting": "Cattura tra {seconds}"
   }
 }

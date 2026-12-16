@@ -8,12 +8,21 @@ import SettingsGroup from "../ui/SettingsGroup.vue";
 import SettingsRow from "../ui/SettingsRow.vue";
 import AppToggle from "../ui/AppToggle.vue";
 import AppButton from "../ui/AppButton.vue";
+import AppSegmentedControl from "../ui/AppSegmentedControl.vue";
 
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const picking = ref(false);
 
 const settings = computed(() => settingsStore.settings);
+
+/** Offered delays, in seconds. Zero is "no delay". */
+const delayOptions = computed(() =>
+  [0, 3, 5, 10].map((seconds) => ({
+    value: String(seconds),
+    label: seconds === 0 ? t("settings.captureDelay.off") : `${seconds}s`,
+  })),
+);
 
 const folderLabel = computed(() => {
   const path = settings.value.save_directory;
@@ -58,6 +67,19 @@ async function browseFolder() {
         :model-value="settings.auto_save"
         :label="t('settings.autoSave')"
         @update:model-value="updateField('auto_save', $event)"
+      />
+    </SettingsRow>
+  </SettingsGroup>
+
+  <SettingsGroup
+    :label="t('settings.captureDelay.title')"
+    :footer="t('settings.captureDelay.footer')"
+  >
+    <SettingsRow :label="t('settings.captureDelay.label')">
+      <AppSegmentedControl
+        :model-value="String(settings.capture_delay_secs)"
+        :options="delayOptions"
+        @update:model-value="updateField('capture_delay_secs', Number($event))"
       />
     </SettingsRow>
   </SettingsGroup>

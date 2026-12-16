@@ -2,6 +2,7 @@ mod app_log;
 mod capture_prep;
 mod capture_session;
 mod commands;
+mod countdown;
 mod deep_link;
 mod display_geometry;
 mod errors;

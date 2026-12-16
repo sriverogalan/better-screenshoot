@@ -284,6 +284,13 @@ html.pin-mode #app {
   cursor: grab;
 }
 
+html.countdown-mode,
+html.countdown-mode body,
+html.countdown-mode #app {
+  background: transparent !important;
+  overflow: hidden;
+}
+
 html.pin-mode #app {
   height: 100%;
 }

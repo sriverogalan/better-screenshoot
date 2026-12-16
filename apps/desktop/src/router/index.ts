@@ -5,6 +5,7 @@ import OverlayView from "../views/OverlayView.vue";
 import EditorView from "../views/EditorView.vue";
 import OnboardingView from "../views/OnboardingView.vue";
 import PinView from "../views/PinView.vue";
+import CountdownView from "../views/CountdownView.vue";
 import WindowPickerView from "../views/WindowPickerView.vue";
 import GeneralSettingsView from "../views/settings/GeneralSettingsView.vue";
 import CaptureSettingsView from "../views/settings/CaptureSettingsView.vue";
@@ -35,6 +36,7 @@ const router = createRouter({
     { path: "/overlay", component: OverlayView },
     { path: "/editor", component: EditorView },
     { path: "/pin", component: PinView },
+    { path: "/countdown", component: CountdownView },
     { path: "/onboarding", component: OnboardingView },
     { path: "/menubar", component: () => import("../views/MenubarView.vue") },
   ],

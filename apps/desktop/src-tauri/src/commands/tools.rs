@@ -173,6 +173,12 @@ pub async fn capture_window(app: AppHandle, window_id: u64) -> Result<SavedCaptu
         let _ = main.hide();
     }
 
+    // Giving the user a moment here is what makes capturing a menu or a tooltip possible.
+    let delay = crate::shortcuts::capture_delay_secs(&app);
+    if delay > 0 {
+        crate::countdown::run_countdown(&app, delay).await;
+    }
+
     let app_capture = app.clone();
     let image = tauri::async_runtime::spawn_blocking(move || {
         let state = app_capture.state::<AppState>();
