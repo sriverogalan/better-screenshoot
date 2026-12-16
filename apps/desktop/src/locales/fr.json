@@ -157,7 +157,13 @@
     "urlScheme": "Schéma d'URL",
     "permissionGranted": "Autorisé",
     "permissionMissing": "Non autorisé",
-    "systemShortcutsTitle": "Raccourcis de capture de macOS"
+    "systemShortcutsTitle": "Raccourcis de capture de macOS",
+    "captureDelay": {
+      "title": "Délai de capture",
+      "label": "Attendre avant de capturer",
+      "off": "Non",
+      "footer": "Le compteur disparaît juste avant la prise de vue, il n'apparaît donc jamais dans la capture."
+    }
   },
   "overlay": {
     "regionSelector": "Sélecteur de région de capture",
@@ -398,5 +404,8 @@
     "loading": "Recherche des fenêtres…",
     "empty": "Aucune fenêtre à capturer",
     "otherSpace": "un autre bureau"
+  },
+  "countdown": {
+    "waiting": "Capture dans {seconds}"
   }
 }

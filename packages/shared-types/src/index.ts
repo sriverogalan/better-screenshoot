@@ -46,6 +46,7 @@ export interface AppSettings {
   locale: AppLocale;
   onboarding_completed: boolean;
   appearance: AppAppearance;
+  capture_delay_secs: number;
 }
 
 export interface HotkeyConfig {
@@ -97,4 +98,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   locale: "en",
   onboarding_completed: false,
   appearance: "auto",
+  capture_delay_secs: 0,
 };

@@ -157,7 +157,13 @@
     "urlScheme": "URL scheme",
     "permissionGranted": "Allowed",
     "permissionMissing": "Not allowed",
-    "systemShortcutsTitle": "macOS screenshot shortcuts"
+    "systemShortcutsTitle": "macOS screenshot shortcuts",
+    "captureDelay": {
+      "title": "Capture delay",
+      "label": "Wait before capturing",
+      "off": "Off",
+      "footer": "The counter disappears just before the frame is taken, so it never appears in the capture."
+    }
   },
   "overlay": {
     "regionSelector": "Capture region selector",
@@ -398,5 +404,8 @@
     "loading": "Looking for windows…",
     "empty": "No windows to capture",
     "otherSpace": "another desktop"
+  },
+  "countdown": {
+    "waiting": "Capturing in {seconds}"
   }
 }
