@@ -20,6 +20,7 @@ const emit = defineEmits<{
   "update:stroke": [value: string];
   "update:strokeWidth": [value: number];
   "update:fontSize": [value: number];
+  "update:blurMode": [value: "pixelate" | "blur"];
 }>();
 
 const { t } = useI18n();
@@ -29,7 +30,10 @@ const effectiveTool = computed(
 );
 
 const showColor = computed(
-  () => effectiveTool.value !== "select" && effectiveTool.value !== "blur",
+  () =>
+    effectiveTool.value !== "select" &&
+    effectiveTool.value !== "blur" &&
+    effectiveTool.value !== "crop",
 );
 
 const showThickness = computed(() =>
@@ -38,8 +42,19 @@ const showThickness = computed(() =>
 
 const showFont = computed(() => effectiveTool.value === "text");
 
+const showBlurMode = computed(() => effectiveTool.value === "blur");
+
+const blurModes = computed(() => [
+  { id: "pixelate" as const, label: t("editor.style.pixelate") },
+  { id: "blur" as const, label: t("editor.style.blur") },
+]);
+
 const isVisible = computed(
-  () => showColor.value || showThickness.value || showFont.value,
+  () =>
+    showColor.value ||
+    showThickness.value ||
+    showFont.value ||
+    showBlurMode.value,
 );
 
 function isLightColor(hex: string) {
@@ -120,6 +135,34 @@ function isLightColor(hex: string) {
                 height: `${Math.max(1.5, width * 0.9)}px`,
               }"
             />
+          </button>
+        </AppTooltip>
+      </div>
+    </div>
+
+    <div v-if="showBlurMode" class="flex flex-col gap-2">
+      <span class="px-2 text-caption font-medium text-rail-muted">
+        {{ t("editor.style.obscure") }}
+      </span>
+      <div class="grid grid-cols-2 gap-1 px-1">
+        <AppTooltip
+          v-for="mode in blurModes"
+          :key="mode.id"
+          :label="mode.label"
+        >
+          <button
+            type="button"
+            class="h-6 w-full rounded-[5px] px-2 text-subhead transition-colors duration-100"
+            :class="
+              props.style.blurMode === mode.id
+                ? 'bg-[#F7F6F2] font-semibold text-ink'
+                : 'text-rail-muted hover:bg-white/10 hover:text-rail-fg'
+            "
+            :aria-pressed="props.style.blurMode === mode.id"
+            :aria-label="mode.label"
+            @click="emit('update:blurMode', mode.id)"
+          >
+            {{ mode.label }}
           </button>
         </AppTooltip>
       </div>

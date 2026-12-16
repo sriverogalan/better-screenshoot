@@ -5,12 +5,18 @@ export type Tool =
   | "text"
   | "highlight"
   | "pen"
-  | "blur";
+  | "blur"
+  | "step"
+  | "crop";
+
+/** How a hidden region is obscured. */
+export type BlurMode = "pixelate" | "blur";
 
 export interface EditorStyle {
   stroke: string;
   strokeWidth: number;
   fontSize: number;
+  blurMode: BlurMode;
 }
 
 export interface Annotation {
@@ -27,6 +33,10 @@ export interface Annotation {
   fontSize: number;
   fill?: string;
   blurImageDataUrl?: string;
+  /** Set only for `blur`; older captures fall back to pixelate. */
+  blurMode?: BlurMode;
+  /** Set only for `step`: the badge number shown in the circle. */
+  step?: number;
 }
 
 export interface DisplayLayout {
@@ -40,6 +50,9 @@ export interface DisplayLayout {
   zoomPercent: number;
   imageWidth: number;
   imageHeight: number;
+  /** Top-left of the visible region in image pixels (non-zero after a crop). */
+  sourceX: number;
+  sourceY: number;
 }
 
 export interface TextEditorState {
@@ -47,16 +60,29 @@ export interface TextEditorState {
   value: string;
 }
 
+export interface ImageRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export const DEFAULT_EDITOR_STYLE: EditorStyle = {
   stroke: "#D23B2F",
   strokeWidth: 4,
   fontSize: 18,
+  blurMode: "pixelate",
 };
 
 /** Fallback when the canvas host has not been measured yet (action bar). */
 export const HEADER_HEIGHT = 52;
 export const MIN_DRAW_SIZE = 4;
 export const HIGHLIGHT_OPACITY = 0.35;
+
+/** Diameter of a numbered step badge, in image pixels. */
+export const STEP_BADGE_SIZE = 32;
+/** A crop smaller than this on either side is treated as a misclick. */
+export const MIN_CROP_SIZE = 24;
 
 export const COLOR_PRESETS = [
   "#D23B2F",

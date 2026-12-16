@@ -16,7 +16,7 @@ import type {
 } from "../../lib/editor/types";
 import {
   getHighlightOpacity,
-  getImagePointer,
+  getSourcePointer,
   normalizeRect,
 } from "../../lib/editor/utils";
 import type { PointerPosition } from "../../lib/editor/utils";
@@ -74,9 +74,38 @@ const stageCursor = computed(() => {
       return "default";
     case "text":
       return "text";
+    case "crop":
+      return "crosshair";
     default:
       return "crosshair";
   }
+});
+
+/**
+ * Annotations live in full-image coordinates. After a crop, the group shifts so the kept
+ * area sits where the visible image is, which keeps geometry stable across re-crops.
+ */
+const groupOrigin = computed(() => ({
+  x: props.layout.offsetX - props.layout.sourceX * props.layout.scale,
+  y: props.layout.offsetY - props.layout.sourceY * props.layout.scale,
+}));
+
+/**
+ * The preview `<img>` shows the whole capture, scaled and shifted inside the cropped frame.
+ * Scaling it to the frame size instead would squash the image whenever a crop is active.
+ */
+const previewImageStyle = computed(() => {
+  const natural = props.konvaImage;
+  const fullWidth = (natural?.naturalWidth || props.layout.sourceX + props.layout.imageWidth) *
+    props.layout.scale;
+  const fullHeight = (natural?.naturalHeight || props.layout.sourceY + props.layout.imageHeight) *
+    props.layout.scale;
+  return {
+    width: `${fullWidth}px`,
+    height: `${fullHeight}px`,
+    transform: `translate(${-props.layout.sourceX * props.layout.scale}px, ${-props.layout.sourceY * props.layout.scale}px)`,
+    transformOrigin: "top left",
+  };
 });
 
 const arrows = computed(() =>
@@ -97,6 +126,9 @@ const texts = computed(() =>
 const blurs = computed(() =>
   props.annotations.filter((item) => item.tool === "blur"),
 );
+const steps = computed(() =>
+  props.annotations.filter((item) => item.tool === "step"),
+);
 
 function isDraggable(id: string) {
   return props.activeTool === "select" && props.textEditor?.annotationId !== id;
@@ -113,7 +145,8 @@ function onImageHitMouseDown(event: { target: KonvaNode }) {
   const pointer = stage.getPointerPosition();
   if (!pointer) return;
 
-  const pos = getImagePointer(pointer.x, pointer.y, props.layout);
+  // Full-image coordinates: text placed after a crop must land where the click was.
+  const pos = getSourcePointer(pointer.x, pointer.y, props.layout);
   if (!pos) return;
 
   emit("imagePointerDown", pos);
@@ -177,7 +210,8 @@ function updateTransformer() {
   }
 
   const selected = props.annotations.find((a) => a.id === props.selectedId);
-  if (!selected || selected.tool === "pen") {
+  const nonResizable = selected?.tool === "pen" || selected?.tool === "step";
+  if (!selected || nonResizable) {
     transformer.nodes([]);
     transformer.getLayer()?.batchDraw();
     return;
@@ -190,13 +224,12 @@ function updateTransformer() {
     return;
   }
 
-  const resizeEnabled = selected.tool !== "text";
+  const resizeEnabled = selected.tool !== "text" && selected.tool !== "step";
   transformer.resizeEnabled(resizeEnabled);
   transformer.rotateEnabled(false);
   transformer.enabledAnchors(
-    selected.tool === "text"
-      ? []
-      : [
+    resizeEnabled
+      ? [
           "top-left",
           "top-right",
           "bottom-left",
@@ -205,8 +238,10 @@ function updateTransformer() {
           "middle-right",
           "top-center",
           "bottom-center",
-        ],
+        ]
+      : [],
   );
+
   transformer.nodes([node]);
   transformer.getLayer()?.batchDraw();
 }
@@ -264,7 +299,8 @@ defineExpose({
       }"
     >
       <img
-        class="size-full select-none object-fill"
+        class="select-none object-fill"
+        :style="previewImageStyle"
         :src="imagePreviewSrc"
         draggable="false"
         alt=""
@@ -287,16 +323,16 @@ defineExpose({
       <v-layer ref="annotationLayerRef">
         <v-group
           :config="{
-            x: layout.offsetX,
-            y: layout.offsetY,
+            x: groupOrigin.x,
+            y: groupOrigin.y,
             scaleX: layout.scale,
             scaleY: layout.scale,
           }"
         >
           <v-rect
             :config="{
-              x: 0,
-              y: 0,
+              x: layout.sourceX,
+              y: layout.sourceY,
               width: layout.imageWidth,
               height: layout.imageHeight,
               fill: 'transparent',
@@ -404,6 +440,51 @@ defineExpose({
             @transformend="emit('transformEnd', item.id, $event.target)"
           />
 
+          <v-group
+            v-for="item in steps"
+            :key="item.id"
+            :config="{
+              id: item.id,
+              name: item.id,
+              x: item.x,
+              y: item.y,
+              draggable: isDraggable(item.id),
+              listening: shapeListening(),
+            }"
+            @click="onShapeClick(item.id, $event)"
+            @dragend="emit('dragEnd', item.id, $event.target)"
+          >
+            <v-circle
+              :config="{
+                x: 0,
+                y: 0,
+                radius: item.width / 2,
+                fill: item.fill ?? item.stroke,
+                stroke: '#FFFFFF',
+                strokeWidth: Math.max(1.5, item.width * 0.06),
+                shadowColor: '#000000',
+                shadowBlur: 6,
+                shadowOpacity: 0.35,
+                shadowOffset: { x: 0, y: 1 },
+              }"
+            />
+            <v-text
+              :config="{
+                x: -item.width / 2,
+                y: -item.width / 2,
+                width: item.width,
+                height: item.width,
+                text: String(item.step ?? 1),
+                fontSize: item.width * 0.52,
+                fontStyle: 'bold',
+                fill: '#FFFFFF',
+                align: 'center',
+                verticalAlign: 'middle',
+                listening: false,
+              }"
+            />
+          </v-group>
+
           <v-text
             v-for="item in texts"
             :key="item.id"
@@ -443,7 +524,8 @@ defineExpose({
               draft &&
               (draft.tool === 'rect' ||
                 draft.tool === 'highlight' ||
-                draft.tool === 'blur')
+                draft.tool === 'blur' ||
+                draft.tool === 'crop')
             "
             :config="{
               x: normalizeRect(draft.x, draft.y, draft.width, draft.height).x,
@@ -457,7 +539,10 @@ defineExpose({
                   ? draft.fill ?? draft.stroke
                   : undefined,
               opacity: draft.tool === 'highlight' ? getHighlightOpacity() : 1,
-              dash: draft.tool === 'blur' ? [6, 4] : undefined,
+              dash:
+                draft.tool === 'blur' || draft.tool === 'crop'
+                  ? [6, 4]
+                  : undefined,
             }"
           />
           <v-line

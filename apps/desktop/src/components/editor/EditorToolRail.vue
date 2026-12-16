@@ -6,10 +6,12 @@ import {
   IconArrowForwardUp,
   IconArrowRight,
   IconBlur,
+  IconCrop,
   IconHighlight,
   IconPencil,
   IconPointer,
   IconRectangle,
+  IconStack2,
   IconTypography,
 } from "@tabler/icons-vue";
 import type { Tool } from "../../lib/editor/types";
@@ -32,10 +34,12 @@ const tools = computed(() => [
   { id: "select" as const, label: t("editor.tools.select"), icon: IconPointer, shortcut: "V" },
   { id: "arrow" as const, label: t("editor.tools.arrow"), icon: IconArrowRight, shortcut: "A" },
   { id: "rect" as const, label: t("editor.tools.rect"), icon: IconRectangle, shortcut: "R" },
+  { id: "step" as const, label: t("editor.tools.step"), icon: IconStack2, shortcut: "N" },
   { id: "text" as const, label: t("editor.tools.text"), icon: IconTypography, shortcut: "T" },
   { id: "highlight" as const, label: t("editor.tools.highlight"), icon: IconHighlight, shortcut: "H" },
   { id: "pen" as const, label: t("editor.tools.pen"), icon: IconPencil, shortcut: "P" },
   { id: "blur" as const, label: t("editor.tools.blur"), icon: IconBlur, shortcut: "B" },
+  { id: "crop" as const, label: t("editor.tools.crop"), icon: IconCrop, shortcut: "C" },
 ]);
 </script>
 
