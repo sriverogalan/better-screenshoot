@@ -157,7 +157,13 @@
     "urlScheme": "Esquema de URL",
     "permissionGranted": "Permitido",
     "permissionMissing": "Sem permissão",
-    "systemShortcutsTitle": "Atalhos de captura do macOS"
+    "systemShortcutsTitle": "Atalhos de captura do macOS",
+    "captureDelay": {
+      "title": "Atraso da captura",
+      "label": "Esperar antes de capturar",
+      "off": "Não",
+      "footer": "O contador desaparece mesmo antes de capturar, por isso nunca aparece na imagem."
+    }
   },
   "overlay": {
     "regionSelector": "Seletor de região de captura",
@@ -398,5 +404,8 @@
     "loading": "A procurar janelas…",
     "empty": "Não há janelas para capturar",
     "otherSpace": "outro ambiente de trabalho"
+  },
+  "countdown": {
+    "waiting": "A capturar em {seconds}"
   }
 }

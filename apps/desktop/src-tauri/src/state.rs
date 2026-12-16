@@ -78,6 +78,8 @@ pub struct AppSettings {
     pub locale: String,
     pub onboarding_completed: bool,
     pub appearance: String,
+    /// Seconds to wait before taking a capture, so menus and hover states can be set up.
+    pub capture_delay_secs: u32,
 }
 
 impl Default for AppSettings {
@@ -98,6 +100,7 @@ impl Default for AppSettings {
             locale: default_locale(),
             onboarding_completed: false,
             appearance: default_appearance(),
+            capture_delay_secs: 0,
         }
     }
 }
@@ -130,6 +133,8 @@ impl<'de> Deserialize<'de> for AppSettings {
             onboarding_completed: bool,
             #[serde(default = "default_appearance")]
             appearance: String,
+            #[serde(default)]
+            capture_delay_secs: u32,
         }
 
         fn default_true() -> bool {
@@ -160,6 +165,7 @@ impl<'de> Deserialize<'de> for AppSettings {
             locale: normalize_locale(raw.locale),
             onboarding_completed: raw.onboarding_completed,
             appearance: raw.appearance,
+            capture_delay_secs: raw.capture_delay_secs.min(crate::countdown::MAX_DELAY_SECS),
         })
     }
 }

@@ -157,7 +157,13 @@
     "urlScheme": "URL-Schema",
     "permissionGranted": "Erlaubt",
     "permissionMissing": "Nicht erlaubt",
-    "systemShortcutsTitle": "macOS-Bildschirmfoto-Kurzbefehle"
+    "systemShortcutsTitle": "macOS-Bildschirmfoto-Kurzbefehle",
+    "captureDelay": {
+      "title": "Aufnahmeverzögerung",
+      "label": "Vor der Aufnahme warten",
+      "off": "Aus",
+      "footer": "Der Zähler verschwindet kurz vor der Aufnahme und ist deshalb nie auf dem Bild zu sehen."
+    }
   },
   "overlay": {
     "regionSelector": "Bereichsauswahl für Aufnahme",
@@ -398,5 +404,8 @@
     "loading": "Fenster werden gesucht…",
     "empty": "Keine Fenster zum Aufnehmen",
     "otherSpace": "anderer Schreibtisch"
+  },
+  "countdown": {
+    "waiting": "Aufnahme in {seconds}"
   }
 }

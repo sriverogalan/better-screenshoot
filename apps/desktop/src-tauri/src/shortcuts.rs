@@ -90,6 +90,15 @@ pub fn handle_hotkey_action(app: &AppHandle, action: &str) {
                     if yield_screen_to_hub(&app, gen, true) {
                         return;
                     }
+                    // A delay only makes sense once the app is out of the way: the user
+                    // uses those seconds to open a menu or trigger a hover state.
+                    let delay = capture_delay_secs(&app);
+                    if delay > 0 {
+                        crate::countdown::run_countdown(&app, delay).await;
+                        if yield_screen_to_hub(&app, gen, true) {
+                            return;
+                        }
+                    }
                     if let Err(error) =
                         crate::commands::capture::capture_screen_internal(app.clone(), None).await
                     {
@@ -105,6 +114,15 @@ pub fn handle_hotkey_action(app: &AppHandle, action: &str) {
         "open-history" => show_main_window(app, "/history"),
         _ => {}
     }
+}
+
+/// Reads the configured delay, in seconds, from settings.
+pub fn capture_delay_secs(app: &AppHandle) -> u32 {
+    app.state::<AppState>()
+        .settings
+        .lock()
+        .map(|settings| crate::countdown::clamp_delay(settings.capture_delay_secs))
+        .unwrap_or(0)
 }
 
 /// The window picker needs the frontmost app to stay visible, so it only takes the
@@ -339,6 +357,7 @@ pub fn show_main_window(app: &AppHandle, route: &str) {
     capture_session::claim_screen_for_hub(app, route);
     crate::system_capture::cancel_interactive_capture();
     crate::window_layout::set_main_editor_mode(false);
+    let _ = crate::countdown::close_countdown(app);
 
     let Some(main) = app.get_webview_window("main") else {
         return;

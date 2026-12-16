@@ -39,6 +39,7 @@ Permisos reales de macOS: Grabación de pantalla para capturar, Accesibilidad pa
 Construido y en uso:
 
 - Captura de región (en macOS, el selector nativo del sistema para capturas puntuales; selector propio cuando hace falta la región para scroll o GIF) y de pantalla completa.
+- Retardo de captura: 0, 3, 5 o 10 segundos con un contador que desaparece justo antes de la toma, para capturar menús y estados hover.
 - Captura de ventana: selector con las ventanas abiertas, ordenadas por app; trae al frente la ventana si vive en otro escritorio.
 - Editor: seleccionar, flecha, rectángulo, texto, resaltado, lápiz, pixelado o desenfoque, y pasos numerados. Recorte preciso con deshacer. Deshacer, rehacer, comprimir a JPEG o exportar PNG. Acciones: copiar y descartar, copiar y guardar, copiar el texto (OCR) y fijar en pantalla.
 - OCR local con Vision de macOS: extrae el texto del compositado final y lo copia al portapapeles en orden de lectura.
