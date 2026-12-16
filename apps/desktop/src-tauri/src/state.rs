@@ -80,6 +80,8 @@ pub struct AppSettings {
     pub appearance: String,
     /// Seconds to wait before taking a capture, so menus and hover states can be set up.
     pub capture_delay_secs: u32,
+    /// Hide desktop icons while capturing. Restarts Finder, so it is opt-in.
+    pub hide_desktop_icons: bool,
 }
 
 impl Default for AppSettings {
@@ -101,6 +103,7 @@ impl Default for AppSettings {
             onboarding_completed: false,
             appearance: default_appearance(),
             capture_delay_secs: 0,
+            hide_desktop_icons: false,
         }
     }
 }
@@ -135,6 +138,8 @@ impl<'de> Deserialize<'de> for AppSettings {
             appearance: String,
             #[serde(default)]
             capture_delay_secs: u32,
+            #[serde(default)]
+            hide_desktop_icons: bool,
         }
 
         fn default_true() -> bool {
@@ -166,6 +171,7 @@ impl<'de> Deserialize<'de> for AppSettings {
             onboarding_completed: raw.onboarding_completed,
             appearance: raw.appearance,
             capture_delay_secs: raw.capture_delay_secs.min(crate::countdown::MAX_DELAY_SECS),
+            hide_desktop_icons: raw.hide_desktop_icons,
         })
     }
 }

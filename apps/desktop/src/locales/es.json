@@ -177,6 +177,11 @@
       "label": "Esperar antes de capturar",
       "off": "No",
       "footer": "El contador desaparece justo antes de tomar la imagen, así que nunca sale en la captura."
+    },
+    "hideDesktop": {
+      "title": "Escritorio",
+      "label": "Ocultar los iconos del escritorio al capturar",
+      "footer": "Así los iconos no salen en las capturas de pantalla completa. Solo en macOS: cada captura reinicia Finder, lo que cierra las ventanas del Finder que tengas abiertas; los iconos vuelven justo después."
     }
   },
   "overlay": {
