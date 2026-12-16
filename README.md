@@ -62,6 +62,7 @@ brew uninstall --cask better-screenshoot
 |---|---|
 | **Fast capture** | Region, full screen, or a single window from the menu bar or global shortcuts. |
 | **Capture delay** | Wait 3, 5 or 10 seconds before the shot, to capture menus and hover states. |
+| **Clean desktop** | Optionally hide desktop icons while capturing. macOS only; restarts Finder and always restores your setting. |
 | **Copy text (OCR)** | Extract the text from any capture and paste it. Runs on device with macOS Vision. |
 | **Scrolling capture** | Scroll the page while it captures, and get one tall image. |
 | **GIF recording** | Record a short region as a looping GIF for demos and bug reports. |

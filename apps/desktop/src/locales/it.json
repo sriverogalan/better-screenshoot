@@ -177,6 +177,11 @@
       "label": "Attendi prima di catturare",
       "off": "No",
       "footer": "Il contatore scompare appena prima della cattura, quindi non appare mai nell'immagine."
+    },
+    "hideDesktop": {
+      "title": "Scrivania",
+      "label": "Nascondi le icone della scrivania durante la cattura",
+      "footer": "Così le icone non finiscono nelle catture a schermo intero. Solo su macOS: ogni cattura riavvia il Finder, chiudendo le finestre del Finder aperte; le icone tornano subito dopo."
     }
   },
   "overlay": {

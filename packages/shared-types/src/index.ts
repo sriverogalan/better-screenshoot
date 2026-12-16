@@ -48,6 +48,7 @@ export interface AppSettings {
   onboarding_completed: boolean;
   appearance: AppAppearance;
   capture_delay_secs: number;
+  hide_desktop_icons: boolean;
 }
 
 export interface HotkeyConfig {
@@ -100,4 +101,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   onboarding_completed: false,
   appearance: "auto",
   capture_delay_secs: 0,
+  hide_desktop_icons: false,
 };
