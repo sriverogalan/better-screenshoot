@@ -172,6 +172,18 @@ fn list_windows_with(options: CGWindowListOption) -> Vec<RawWindow> {
     }
 }
 
+/// The app whose window is in front, ignoring this one.
+pub fn frontmost_app_pid() -> Option<u32> {
+    let own_pid = std::process::id();
+    // On-screen windows are listed front to back.
+    list_windows_with(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+    )
+    .into_iter()
+    .find(|window| is_capturable_raw_window(window, own_pid))
+    .map(|window| window.pid)
+}
+
 fn is_capturable_raw_window(window: &RawWindow, own_pid: u32) -> bool {
     if window.pid == own_pid {
         return false;

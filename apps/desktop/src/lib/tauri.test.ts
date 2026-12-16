@@ -28,22 +28,23 @@ describe("tauri integration contracts", () => {
     });
   });
 
-  it("peekPendingCapture invokes backend command", async () => {
-    invokeMock.mockResolvedValue(null);
-    const { peekPendingCapture } = await import("./tauri");
+  it("sends edited images as raw bytes, not as JSON", async () => {
+    invokeMock.mockResolvedValue(undefined);
+    const { saveEditedImage } = await import("./tauri");
+    const png = new Uint8Array([1, 2, 3]);
 
-    await peekPendingCapture();
+    await saveEditedImage("capture-123", png);
 
-    expect(invokeMock).toHaveBeenCalledWith("peek_pending_capture");
+    expect(invokeMock).toHaveBeenCalledWith("save_edited_image", png, {
+      headers: { "x-capture-id": "capture-123" },
+    });
   });
 
-  it("openPendingCaptureInEditor invokes backend command", async () => {
-    invokeMock.mockResolvedValue(undefined);
-    const { openPendingCaptureInEditor } = await import("./tauri");
+  it("gives an edited file a different URL, so the old one is not shown", async () => {
+    const { captureFileSrc } = await import("./tauri");
 
-    await openPendingCaptureInEditor();
-
-    expect(invokeMock).toHaveBeenCalledWith("open_pending_capture_in_editor");
+    expect(captureFileSrc("/tmp/a.png")).toBe("/tmp/a.png");
+    expect(captureFileSrc("/tmp/a.png", 5)).not.toBe(captureFileSrc("/tmp/a.png", 6));
   });
 
   it("discardCapture invokes backend command", async () => {

@@ -14,13 +14,10 @@ export interface SavedCapture {
   width: number;
   height: number;
   created_at: string;
-  data_url: string;
-}
-
-export function frontendLog(_scope: string, _message: string): void { }
-
-export async function listDisplays(): Promise<DisplayInfo[]> {
-  return invoke("list_displays");
+  /** It has an entry in the history. Otherwise it only exists as a working file. */
+  in_library: boolean;
+  /** Just taken, as opposed to opened from the history. */
+  fresh: boolean;
 }
 
 export interface CaptureStatus {
@@ -84,77 +81,83 @@ export async function setSystemCaptureMode(
   return invoke("set_system_capture_mode", { mode });
 }
 
-export async function captureScreen(displayId?: number): Promise<SavedCapture> {
-  return invoke("capture_screen", { displayId });
+/** What the region overlay is being used for, and on which screen. */
+export interface RegionSelectorState {
+  tool: "area" | "scroll" | "gif";
+  display: DisplayInfo;
 }
 
-export async function captureRegion(
+export async function regionSelectorState(): Promise<RegionSelectorState | null> {
+  return invoke("region_selector_state");
+}
+
+export async function cancelRegionSelector(): Promise<void> {
+  return invoke("cancel_region_selector");
+}
+
+export async function completeRegionSelection(
+  tool: RegionSelectorState["tool"],
   displayId: number,
   region: Region,
-): Promise<SavedCapture> {
-  return invoke("capture_region", { displayId, region });
+): Promise<void> {
+  return invoke("complete_region_selection", { tool, displayId, region });
 }
 
-export interface OverlayPreview {
-  preview_path: string;
-  width: number;
+export interface RecorderProgress {
+  kind: "gif" | "scroll";
+  phase: "ready" | "recording" | "finishing";
+  elapsedMs: number;
+  maxMs: number;
   height: number;
-  source_width: number;
-  source_height: number;
-  display_id: number;
-  scale_factor: number;
+  lost: boolean;
 }
 
-export async function getOverlayPreview(displayId?: number): Promise<OverlayPreview> {
-  return invoke("get_overlay_preview", { displayId });
+export async function recorderState(): Promise<RecorderProgress | null> {
+  return invoke("recorder_state");
 }
 
-export async function completeAreaCapture(
-  displayId: number,
-  region: Region,
-): Promise<SavedCapture> {
-  return invoke("complete_area_capture", { displayId, region });
+export async function recorderAdvance(): Promise<void> {
+  return invoke("recorder_advance");
 }
 
-export async function captureAreaInteractive(): Promise<SavedCapture> {
-  return invoke("capture_area_interactive");
-}
-
-export async function peekPendingCapture(): Promise<SavedCapture | null> {
-  return invoke("peek_pending_capture");
+export async function recorderCancel(): Promise<void> {
+  return invoke("recorder_cancel");
 }
 
 export async function takePendingCapture(): Promise<SavedCapture | null> {
   return invoke("take_pending_capture");
 }
 
-export async function clearPendingCapture(): Promise<void> {
-  return invoke("clear_pending_capture");
-}
-
-export async function openPendingCaptureInEditor(): Promise<void> {
-  return invoke("open_pending_capture_in_editor");
-}
-
 export async function openCaptureInEditor(captureId: string): Promise<void> {
   return invoke("open_capture_in_editor", { captureId });
 }
 
-export function captureImageSrc(capture: SavedCapture): string {
-  if (capture.file_path) {
-    return convertFileSrc(capture.file_path);
-  }
-  return capture.data_url;
+export async function closeEditorWindow(): Promise<void> {
+  return invoke("close_editor");
 }
 
-export async function captureViaPortal(): Promise<SavedCapture> {
-  return invoke("capture_via_portal");
+export function isGifPath(filePath: string): boolean {
+  return filePath.toLowerCase().endsWith(".gif");
+}
+
+/**
+ * URL of a capture on disk. `version` changes when the file does, so an edited capture is
+ * not served from the webview's cache.
+ */
+export function captureFileSrc(filePath: string, version: number | string = 0): string {
+  const src = convertFileSrc(filePath);
+  return version ? `${src}?v=${version}` : src;
+}
+
+/** A capture in the history. `version` is 0 when its file no longer exists. */
+export interface HistoryItem extends CaptureRecord {
+  version: number;
 }
 
 export async function getHistory(
   limit = 500,
   options: { query?: string; favoritesOnly?: boolean } = {},
-): Promise<CaptureRecord[]> {
+): Promise<HistoryItem[]> {
   const rows = await invoke<
     Array<{
       id: string;
@@ -164,6 +167,7 @@ export async function getHistory(
       created_at: string;
       tags: string;
       favorite: boolean;
+      version: number;
     }>
   >("get_history", {
     limit,
@@ -179,6 +183,7 @@ export async function getHistory(
     created_at: row.created_at,
     tags: JSON.parse(row.tags || "[]") as string[],
     favorite: row.favorite,
+    version: row.version,
   }));
 }
 
@@ -217,36 +222,29 @@ export async function updateSettings(settings: AppSettings): Promise<AppSettings
   return invoke("update_settings", { settings });
 }
 
-export interface ImageSizeEstimate {
-  pngBytes: number;
-  jpegBytes: number;
+// Edited images go to the backend as raw PNG bytes: a full-screen capture as base64 inside
+// JSON took seconds.
+
+export async function copyEditedImage(png: Uint8Array): Promise<void> {
+  return invoke("copy_edited_image", png);
 }
 
-export async function estimateImageSizes(
-  pngBase64: string,
-): Promise<ImageSizeEstimate> {
-  return invoke("estimate_image_sizes", { pngBase64 });
+/** Copies a capture of the history: images as images, GIFs as files. */
+export async function copyCaptureFile(filePath: string): Promise<void> {
+  return invoke("copy_capture_file", { filePath });
 }
 
-export async function encodePngToJpeg(
-  pngBase64: string,
-  quality?: number,
-): Promise<string> {
-  return invoke("encode_png_to_jpeg", { pngBase64, quality: quality ?? null });
+/** Saves over the capture being edited, or adds it to the history if it was not there. */
+export async function saveEditedImage(
+  captureId: string,
+  png: Uint8Array,
+): Promise<SavedCapture> {
+  return invoke("save_edited_image", png, { headers: { "x-capture-id": captureId } });
 }
 
-export async function copyImageToClipboard(pngBase64: string): Promise<void> {
-  return invoke("copy_image_to_clipboard", { pngBase64 });
-}
-
-export async function saveImageToDisk(pngBase64: string): Promise<SavedCapture> {
-  return invoke("save_image_to_disk", { pngBase64 });
-}
-
-export async function saveImageWithDialog(
-  pngBase64: string,
-): Promise<SavedCapture | null> {
-  return invoke("save_image_with_dialog", { pngBase64 });
+/** "Save as…" with the system dialog. `false` if the user cancelled. */
+export async function exportEditedImage(png: Uint8Array): Promise<boolean> {
+  return invoke("export_edited_image", png);
 }
 
 export async function pickDirectory(
@@ -280,8 +278,8 @@ export interface ExtractedText {
   supported: boolean;
 }
 
-export async function extractText(pngBase64: string): Promise<ExtractedText> {
-  return invoke("extract_text", { pngBase64 });
+export async function extractText(png: Uint8Array): Promise<ExtractedText> {
+  return invoke("extract_text", png);
 }
 
 export async function ocrSupported(): Promise<boolean> {
@@ -296,8 +294,8 @@ export async function copyTextToClipboard(text: string): Promise<void> {
   return invoke("copy_text_to_clipboard", { text });
 }
 
-export async function pinCaptureData(pngBase64: string): Promise<void> {
-  return invoke("pin_capture_data", { pngBase64 });
+export async function pinCaptureData(png: Uint8Array): Promise<void> {
+  return invoke("pin_capture_data", png);
 }
 
 export interface CaptureWindowEntry {
@@ -313,55 +311,8 @@ export async function listCaptureWindows(): Promise<CaptureWindowEntry[]> {
   return invoke("list_capture_windows");
 }
 
-export async function captureWindow(windowId: number): Promise<SavedCapture> {
-  return invoke("capture_window", { windowId });
-}
-
-export async function startRegionTool(tool: "scroll" | "gif"): Promise<void> {
-  return invoke("start_region_tool", { tool });
-}
-
-export async function pendingRegionTool(): Promise<string> {
-  return invoke("pending_region_tool");
-}
-
-export async function requestOverlayPreview(): Promise<void> {
-  return invoke("request_overlay_preview");
-}
-
-export async function closeRegionSelector(): Promise<void> {
-  return invoke("close_region_selector");
-}
-
-export async function clearPendingRegionTool(): Promise<void> {
-  return invoke("clear_pending_region_tool");
-}
-
-export async function completeRegionTool(
-  displayId: number,
-  region: Region,
-): Promise<void> {
-  return invoke("complete_region_tool", { displayId, region });
-}
-
-export interface RecordedGif {
-  file_path: string;
-  width: number;
-  height: number;
-  frames: number;
-  created_at: string;
-}
-
-export async function captureGifRegion(
-  displayId: number,
-  region: Region,
-  durationMs?: number,
-): Promise<RecordedGif> {
-  return invoke("capture_gif_region", {
-    displayId,
-    region,
-    durationMs: durationMs ?? null,
-  });
+export async function captureListedWindow(windowId: number): Promise<void> {
+  return invoke("capture_listed_window", { windowId });
 }
 
 export async function pinCapture(filePath: string): Promise<void> {

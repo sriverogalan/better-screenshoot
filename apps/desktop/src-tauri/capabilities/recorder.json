@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "recorder-windows",
+  "description": "Capabilities for the GIF and scrolling capture controls",
+  "windows": [
+    "recorder",
+    "recorder-frame"
+  ],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default"
+  ]
+}

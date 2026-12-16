@@ -6,6 +6,8 @@ import EditorView from "../views/EditorView.vue";
 import OnboardingView from "../views/OnboardingView.vue";
 import PinView from "../views/PinView.vue";
 import CountdownView from "../views/CountdownView.vue";
+import RecorderFrameView from "../views/RecorderFrameView.vue";
+import RecorderView from "../views/RecorderView.vue";
 import WindowPickerView from "../views/WindowPickerView.vue";
 import GeneralSettingsView from "../views/settings/GeneralSettingsView.vue";
 import CaptureSettingsView from "../views/settings/CaptureSettingsView.vue";
@@ -37,6 +39,8 @@ const router = createRouter({
     { path: "/editor", component: EditorView },
     { path: "/pin", component: PinView },
     { path: "/countdown", component: CountdownView },
+    { path: "/recorder", component: RecorderView },
+    { path: "/recorder-frame", component: RecorderFrameView },
     { path: "/onboarding", component: OnboardingView },
     { path: "/menubar", component: () => import("../views/MenubarView.vue") },
   ],

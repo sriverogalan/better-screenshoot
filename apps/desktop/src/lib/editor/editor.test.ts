@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_EDITOR_STYLE } from "./types";
 import {
+  CANVAS_PADDING,
   applyAnnotationDragEnd,
-  clampRectToImage,
   cloneAnnotations,
   computeDisplayLayout,
   createAnnotation,
   getImagePointer,
+  getClampedSourcePointer,
   getSourcePointer,
   isAnnotationTooSmall,
   isCropLargeEnough,
@@ -14,30 +15,71 @@ import {
   normalizeRect,
   offsetPoints,
   renumberSteps,
-  scaleArrowPoints,
 } from "./utils";
 
+/** Layout of an image in a window with exactly `hostW`×`hostH` free points. */
+function layoutOf(
+  imageW: number,
+  imageH: number,
+  hostW: number,
+  hostH: number,
+  x = 0,
+  y = 0,
+  extra: { zoom?: number; pan?: { x: number; y: number }; pixelRatio?: number } = {},
+) {
+  return computeDisplayLayout({
+    source: { x, y, width: imageW, height: imageH },
+    host: { width: hostW + CANVAS_PADDING * 2, height: hostH + CANVAS_PADDING * 2 },
+    ...extra,
+  });
+}
+
 describe("editor utils", () => {
-  it("computes display layout with centered offsets", () => {
-    const layout = computeDisplayLayout(800, 600, 400, 300);
+  it("fits a large image with room around it", () => {
+    const layout = layoutOf(800, 600, 400, 300);
     expect(layout.scale).toBe(0.5);
     expect(layout.displayW).toBe(400);
     expect(layout.displayH).toBe(300);
-    expect(layout.offsetX).toBe(0);
-    expect(layout.offsetY).toBe(0);
+    expect(layout.offsetX).toBe(CANVAS_PADDING);
+    expect(layout.offsetY).toBe(CANVAS_PADDING);
     expect(layout.zoomPercent).toBe(50);
   });
 
+  it("shows a small image at the size it had on screen", () => {
+    const layout = layoutOf(200, 100, 800, 600, 0, 0, { pixelRatio: 2 });
+    expect(layout.displayW).toBe(100);
+    expect(layout.zoomPercent).toBe(100);
+  });
+
+  it("fits a long page to the width and starts at the top", () => {
+    const layout = layoutOf(800, 8000, 400, 300);
+    expect(layout.scale).toBe(0.5);
+    expect(layout.offsetY).toBe(CANVAS_PADDING);
+  });
+
+  it("does not let a zoomed image leave the view", () => {
+    const far = layoutOf(800, 600, 400, 300, 0, 0, { zoom: 1, pan: { x: 5000, y: -5000 } });
+    expect(far.offsetX).toBe(CANVAS_PADDING);
+    expect(far.offsetY).toBe(CANVAS_PADDING + 300 - 600);
+  });
+
   it("converts stage pointer to image coordinates", () => {
-    const layout = computeDisplayLayout(100, 100, 200, 200);
-    const pointer = getImagePointer(60, 70, layout);
-    expect(pointer).toEqual({ x: 30, y: 35 });
+    const layout = layoutOf(400, 400, 200, 200);
+    expect(getImagePointer(CANVAS_PADDING + 60, CANVAS_PADDING + 70, layout)).toEqual({
+      x: 120,
+      y: 140,
+    });
   });
 
   it("returns null for pointer outside image bounds", () => {
-    const layout = computeDisplayLayout(100, 100, 200, 200);
-    expect(getImagePointer(-5, 50, layout)).toBeNull();
+    const layout = layoutOf(400, 400, 200, 200);
+    expect(getImagePointer(5, 50, layout)).toBeNull();
     expect(getImagePointer(250, 50, layout)).toBeNull();
+  });
+
+  it("keeps a drag that leaves the image on its edge", () => {
+    const layout = layoutOf(400, 400, 200, 200, 30, 40);
+    expect(getClampedSourcePointer(-500, 5000, layout)).toEqual({ x: 30, y: 440 });
   });
 
   it("normalizes rectangles with negative width and height", () => {
@@ -96,9 +138,8 @@ describe("editor utils", () => {
     expect(source[0].x).toBe(1);
   });
 
-  it("offsets and scales arrow points", () => {
+  it("offsets arrow points", () => {
     expect(offsetPoints([0, 0, 10, 10], 5, 5)).toEqual([5, 5, 15, 15]);
-    expect(scaleArrowPoints([0, 0, 10, 0], 2, 1)).toEqual([-5, 0, 15, 0]);
   });
 
   it("persists absolute position when dragging rects", () => {
@@ -157,7 +198,7 @@ describe("editor utils", () => {
 
 describe("crop helpers", () => {
   it("reports the visible origin in the layout", () => {
-    const layout = computeDisplayLayout(400, 300, 400, 300, 100, 50);
+    const layout = layoutOf(400, 300, 400, 300, 100, 50);
     expect(layout.sourceX).toBe(100);
     expect(layout.sourceY).toBe(50);
     expect(layout.imageWidth).toBe(400);
@@ -166,37 +207,13 @@ describe("crop helpers", () => {
 
   it("maps the pointer back to full-image coordinates after a crop", () => {
     // 400x300 crop shown 1:1 in an exactly matching host.
-    const layout = computeDisplayLayout(400, 300, 400, 300, 1000, 500);
+    const layout = layoutOf(400, 300, 400, 300, 1000, 500);
     expect(layout.scale).toBe(1);
-    expect(layout.offsetX).toBe(0);
-    expect(layout.offsetY).toBe(0);
 
-    const pointer = getImagePointer(10, 20, layout);
-    expect(pointer).toEqual({ x: 10, y: 20 });
-
-    expect(getSourcePointer(10, 20, layout)).toEqual({
+    expect(getSourcePointer(CANVAS_PADDING + 10, CANVAS_PADDING + 20, layout)).toEqual({
       x: 1010,
       y: 520,
     });
-  });
-
-  it("rejects a pointer outside the visible area", () => {
-    const layout = computeDisplayLayout(100, 100, 200, 200, 0, 0);
-    expect(getSourcePointer(-5, 50, layout)).toBeNull();
-  });
-
-  it("clamps a rectangle to the image bounds", () => {
-    const clamped = clampRectToImage(
-      { x: 90, y: 40, width: 50, height: 80 },
-      100,
-      100,
-    );
-    expect(clamped).toEqual({ x: 90, y: 40, width: 10, height: 60 });
-  });
-
-  it("keeps a rectangle that already fits", () => {
-    const rect = { x: 10, y: 10, width: 20, height: 20 };
-    expect(clampRectToImage(rect, 100, 100)).toEqual(rect);
   });
 
   it("treats a tiny crop as a misclick", () => {

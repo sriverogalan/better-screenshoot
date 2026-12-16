@@ -1,76 +1,84 @@
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
-
-use tauri::{AppHandle, Manager};
-
-#[cfg(unix)]
-static INTERACTIVE_CAPTURE_PID: AtomicU32 = AtomicU32::new(0);
-
-/// Stops the region selector this app started, so history or settings can take the screen.
-#[cfg(unix)]
-pub fn cancel_interactive_capture() {
-    let pid = INTERACTIVE_CAPTURE_PID.swap(0, Ordering::SeqCst);
-    if pid == 0 {
-        return;
-    }
-    let _ = Command::new("kill")
-        .args(["-TERM", &pid.to_string()])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
-}
-
-#[cfg(not(unix))]
-pub fn cancel_interactive_capture() {}
+//! The macOS screenshot selector: the same crosshair and window highlight as ⇧⌘4.
 
 #[cfg(target_os = "macos")]
-pub async fn capture_interactive_area(app: &AppHandle) -> Result<PathBuf, String> {
-    use uuid::Uuid;
+use std::{
+    process::{Command, Stdio},
+    sync::atomic::{AtomicU32, Ordering},
+    time::Duration,
+};
 
+#[cfg(target_os = "macos")]
+use tauri::{AppHandle, Manager};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Selection {
+    Area,
+    Window,
+}
+
+#[cfg(target_os = "macos")]
+static SELECTOR_PID: AtomicU32 = AtomicU32::new(0);
+
+/// Closes the selector if it is open, so the library or another capture can take over.
+pub fn cancel_interactive_capture() {
+    #[cfg(target_os = "macos")]
+    {
+        let pid = SELECTOR_PID.swap(0, Ordering::SeqCst);
+        if pid != 0 {
+            let _ = Command::new("/bin/kill").arg(pid.to_string()).status();
+        }
+    }
+}
+
+/// Lets the user pick an area or a window. `None` means they cancelled.
+#[cfg(target_os = "macos")]
+pub async fn capture_interactive(
+    app: &AppHandle,
+    selection: Selection,
+) -> Result<Option<Vec<u8>>, String> {
     let dir = app
         .path()
-        .cache_dir()
-        .map_err(|e| e.to_string())?
+        .app_cache_dir()
+        .map_err(|error| error.to_string())?
         .join("system-captures");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    let path = dir.join(format!("selection-{}.png", uuid::Uuid::new_v4()));
 
-    let path = dir.join(format!("capture-{}.png", Uuid::new_v4()));
-    let capture_path = path.clone();
-
-    let status = tauri::async_runtime::spawn_blocking(move || {
-        let mut child = Command::new("/usr/sbin/screencapture")
-            .args(["-i", "-x", "-t", "png"])
-            .arg(&capture_path)
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut command = Command::new("/usr/sbin/screencapture");
+        match selection {
+            Selection::Area => command.args(["-i", "-x"]),
+            // Window mode from the start, and the window alone, without its shadow.
+            Selection::Window => command.args(["-i", "-W", "-o", "-x"]),
+        };
+        let mut child = command
+            .args(["-t", "png"])
+            .arg(&path)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .spawn()?;
-        INTERACTIVE_CAPTURE_PID.store(child.id(), Ordering::SeqCst);
-        let status = child.wait();
-        INTERACTIVE_CAPTURE_PID.compare_exchange(child.id(), 0, Ordering::SeqCst, Ordering::SeqCst).ok();
-        status
+            .spawn()
+            .map_err(|error| format!("could not start the system selector: {error}"))?;
+        let pid = child.id();
+        SELECTOR_PID.store(pid, Ordering::SeqCst);
+
+        // The user can take as long as they want to choose.
+        let status = loop {
+            crate::capture_session::keep_alive();
+            match child.try_wait() {
+                Ok(Some(status)) => break Ok(status),
+                Ok(None) => std::thread::sleep(Duration::from_millis(40)),
+                Err(error) => break Err(error.to_string()),
+            }
+        };
+        let _ = SELECTOR_PID.compare_exchange(pid, 0, Ordering::SeqCst, Ordering::SeqCst);
+        status?;
+
+        // Cancelling leaves no file behind, whatever the exit code says.
+        let bytes = std::fs::read(&path).unwrap_or_default();
+        let _ = std::fs::remove_file(&path);
+        Ok((!bytes.is_empty()).then_some(bytes))
     })
     .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| format!("could not run system capture: {e}"))?;
-
-    if !status.success() {
-        let _ = std::fs::remove_file(&path);
-        return Err("Capture cancelled".into());
-    }
-
-    let file_size = path.metadata().map(|meta| meta.len()).unwrap_or(0);
-    if file_size == 0 {
-        let _ = std::fs::remove_file(&path);
-        return Err("Capture cancelled".into());
-    }
-
-    Ok(path)
-}
-
-#[cfg(not(target_os = "macos"))]
-pub async fn capture_interactive_area(_app: &AppHandle) -> Result<PathBuf, String> {
-    Err("interactive system capture is only available on macOS".into())
+    .map_err(|error| error.to_string())?
 }

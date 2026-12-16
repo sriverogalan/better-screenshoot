@@ -3,6 +3,7 @@ import type { Annotation, ImageRect } from "../lib/editor/types";
 import { cloneAnnotations } from "../lib/editor/utils";
 
 export interface EditorSnapshot {
+  id: number;
   annotations: Annotation[];
   crop: ImageRect | null;
 }
@@ -22,6 +23,12 @@ export function useEditorHistory() {
   const crop = ref<ImageRect | null>(null);
   const history = ref<EditorSnapshot[]>([]);
   const historyIndex = ref(-1);
+  let nextSnapshotId = 0;
+  /** Snapshot the user last saved or copied. */
+  const cleanSnapshotId = ref(-1);
+
+  const currentSnapshotId = computed(() => history.value[historyIndex.value]?.id ?? -1);
+  const hasUnsavedEdits = computed(() => currentSnapshotId.value !== cleanSnapshotId.value);
 
   const canUndo = computed(() => historyIndex.value > 0);
   const canRedo = computed(
@@ -31,6 +38,7 @@ export function useEditorHistory() {
   function pushHistory() {
     history.value = history.value.slice(0, historyIndex.value + 1);
     history.value.push({
+      id: nextSnapshotId++,
       annotations: cloneAnnotations(annotations.value),
       crop: cloneCrop(crop.value),
     });
@@ -61,10 +69,18 @@ export function useEditorHistory() {
     crop.value = null;
     history.value = [];
     historyIndex.value = -1;
+    cleanSnapshotId.value = -1;
   }
 
+  function markClean() {
+    cleanSnapshotId.value = currentSnapshotId.value;
+  }
+
+  /** Starts from an untouched capture. */
   function initHistory() {
+    resetHistory();
     pushHistory();
+    markClean();
   }
 
   return {
@@ -74,6 +90,8 @@ export function useEditorHistory() {
     historyIndex,
     canUndo,
     canRedo,
+    hasUnsavedEdits,
+    markClean,
     pushHistory,
     undo,
     redo,

@@ -11,6 +11,8 @@ pub use error::{CaptureError, CaptureResult};
 pub use gif::{gif_dimensions, GifRecorder};
 pub use ocr::{is_supported as is_ocr_supported, recognize_png, OcrBlock, OcrResult};
 pub use platform::create_provider;
+#[cfg(target_os = "macos")]
+pub use platform::frontmost_app_pid;
 pub use provider::CaptureProvider;
 pub use stitch::{PushOutcome, ScrollStitcher};
 pub use types::{CaptureImage, DisplayInfo, Region, WindowInfo};

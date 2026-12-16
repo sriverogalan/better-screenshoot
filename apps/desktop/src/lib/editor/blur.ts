@@ -1,121 +1,69 @@
 import type { BlurMode } from "./types";
 import { normalizeRect } from "./utils";
 
-/** Edge length of each mosaic cell in source pixels. */
+/** Edge length of each mosaic cell, in screen points. */
 export const PIXELATE_BLOCK_SIZE = 10;
-/** Blur radius, in source pixels. */
-export const BLUR_RADIUS = 12;
 /**
  * Box-blur passes. Three passes of a box blur approximate a gaussian closely enough
  * that text is unreadable, which is the point.
  */
 export const BLUR_PASSES = 3;
+/** Radius used on the reduced copy of the region. */
+const REDUCED_BLUR_RADIUS = 3;
 
 /**
- * Obscures a rectangular region of `sourceImage` and returns a PNG data URL.
+ * Obscures a rectangular region of `sourceImage`.
  *
- * Coordinates are in the source image's native pixel space. `pixelate` is a mosaic,
- * which hides text reliably; `blur` is a gaussian-like blur that looks softer but can
- * leave very large text faintly readable, so mosaic stays the default.
+ * Coordinates and `cell` are in the image's own pixels. `pixelate` is a mosaic, which
+ * hides text reliably; `blur` looks softer but can leave very large text faintly
+ * readable, so the mosaic stays the default.
  */
-export async function createObscuredRegionDataUrl(
+export function createObscuredRegion(
   sourceImage: HTMLImageElement,
   x: number,
   y: number,
   width: number,
   height: number,
   mode: BlurMode = "pixelate",
-): Promise<string> {
-  return mode === "blur"
-    ? createBlurredRegionDataUrl(sourceImage, x, y, width, height, BLUR_RADIUS)
-    : createPixelatedRegionDataUrl(sourceImage, x, y, width, height);
-}
-
-/**
- * Pixelates a rectangular region of `sourceImage` (mosaic) and returns a PNG data URL.
- * Coordinates are in the source image's native pixel space.
- */
-export async function createPixelatedRegionDataUrl(
-  sourceImage: HTMLImageElement,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  blockSize = PIXELATE_BLOCK_SIZE,
-): Promise<string> {
+  cell = PIXELATE_BLOCK_SIZE,
+): HTMLCanvasElement | null {
   const rect = normalizeRect(x, y, width, height);
   const sx = Math.round(rect.x);
   const sy = Math.round(rect.y);
   const sw = Math.round(rect.width);
   const sh = Math.round(rect.height);
+  if (sw < 1 || sh < 1) return null;
 
-  if (sw < 1 || sh < 1) {
-    return "";
-  }
-
-  const cell = Math.max(2, Math.round(blockSize));
-  const smallW = Math.max(1, Math.ceil(sw / cell));
-  const smallH = Math.max(1, Math.ceil(sh / cell));
+  // Both modes work on a reduced copy. For the mosaic each of its pixels is one cell. For
+  // the blur it makes a full-screen region instant, and drops detail for good.
+  const step = Math.max(2, Math.round(mode === "blur" ? cell / 3 : cell));
+  const smallW = Math.max(1, Math.ceil(sw / step));
+  const smallH = Math.max(1, Math.ceil(sh / step));
 
   const small = document.createElement("canvas");
   small.width = smallW;
   small.height = smallH;
   const smallCtx = small.getContext("2d");
-  if (!smallCtx) return "";
-
-  smallCtx.imageSmoothingEnabled = false;
-  smallCtx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, smallW, smallH);
-
   const canvas = document.createElement("canvas");
   canvas.width = sw;
   canvas.height = sh;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
+  if (!smallCtx || !ctx) return null;
 
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(small, 0, 0, smallW, smallH, 0, 0, sw, sh);
-
-  return canvas.toDataURL("image/png");
-}
-
-/**
- * Blurs a rectangular region of `sourceImage` and returns a PNG data URL.
- *
- * The blur is computed on pixel data rather than with `ctx.filter`, because the macOS
- * webview (WKWebView) ignores that property: using it would produce a sharp image that
- * looks like the region was never hidden.
- */
-export async function createBlurredRegionDataUrl(
-  sourceImage: HTMLImageElement,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius = BLUR_RADIUS,
-): Promise<string> {
-  const rect = normalizeRect(x, y, width, height);
-  const sx = Math.round(rect.x);
-  const sy = Math.round(rect.y);
-  const sw = Math.round(rect.width);
-  const sh = Math.round(rect.height);
-
-  if (sw < 1 || sh < 1) {
-    return "";
+  const soft = mode === "blur";
+  smallCtx.imageSmoothingEnabled = soft;
+  smallCtx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, smallW, smallH);
+  if (soft) {
+    // Computed on pixel data rather than with `ctx.filter`: the macOS webview ignores
+    // that property, and the region would look untouched.
+    const pixels = smallCtx.getImageData(0, 0, smallW, smallH);
+    boxBlurRgba(pixels.data, smallW, smallH, REDUCED_BLUR_RADIUS, BLUR_PASSES);
+    smallCtx.putImageData(pixels, 0, 0);
   }
 
-  const canvas = document.createElement("canvas");
-  canvas.width = sw;
-  canvas.height = sh;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
-
-  ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, sw, sh);
-
-  const imageData = ctx.getImageData(0, 0, sw, sh);
-  boxBlurRgba(imageData.data, sw, sh, Math.max(1, Math.round(radius)), BLUR_PASSES);
-  ctx.putImageData(imageData, 0, 0);
-
-  return canvas.toDataURL("image/png");
+  ctx.imageSmoothingEnabled = soft;
+  ctx.drawImage(small, 0, 0, smallW, smallH, 0, 0, sw, sh);
+  return canvas;
 }
 
 /**
