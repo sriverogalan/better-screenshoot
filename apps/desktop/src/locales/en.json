@@ -35,7 +35,25 @@
     "openMacosPermissions": "Open macOS permissions",
     "devBinary": "Dev binary: {path}",
     "count": "No captures | 1 capture | {count} captures",
-    "openInEditor": "Open in Editor"
+    "openInEditor": "Open in Editor",
+    "captureWindow": "Capture window",
+    "captureScroll": "Scrolling capture",
+    "captureGif": "Record GIF",
+    "pin": "Pin on screen",
+    "searchPlaceholder": "Search by name, date or tag",
+    "favorites": "Favorites",
+    "onlyFavorites": "Show favorites only",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "editTags": "Tags",
+    "editTagsHint": "Tags help you find a capture later. Search matches them too.",
+    "addTag": "Add a tag and press Enter",
+    "removeTag": "Remove tag {tag}",
+    "noTagsYet": "No tags yet",
+    "saveTags": "Save tags",
+    "filterByTag": "Filter by {tag}",
+    "noMatches": "No captures match",
+    "noMatchesHint": "Try another word, or clear the search."
   },
   "settings": {
     "title": "Settings",
@@ -101,7 +119,10 @@
       "recording": "Recording…",
       "pressKeys": "Press keys",
       "clickToRecord": "Click to record",
-      "footer": "Click a shortcut and press the new key combination. Press Esc to cancel."
+      "footer": "Click a shortcut and press the new key combination. Press Esc to cancel.",
+      "captureWindow": "Capture window",
+      "captureScroll": "Scrolling capture",
+      "captureGif": "Record GIF"
     },
     "license": {
       "currentPlan": "Current plan:",
@@ -150,12 +171,25 @@
     "urlScheme": "URL scheme",
     "permissionGranted": "Allowed",
     "permissionMissing": "Not allowed",
-    "systemShortcutsTitle": "macOS screenshot shortcuts"
+    "systemShortcutsTitle": "macOS screenshot shortcuts",
+    "captureDelay": {
+      "title": "Capture delay",
+      "label": "Wait before capturing",
+      "off": "Off",
+      "footer": "The counter disappears just before the frame is taken, so it never appears in the capture."
+    },
+    "hideDesktop": {
+      "title": "Desktop",
+      "label": "Hide desktop icons while capturing",
+      "footer": "Keeps icons out of full-screen shots. macOS only: each capture restarts Finder, which closes any Finder window you have open, and your icons come back right after."
+    }
   },
   "overlay": {
     "regionSelector": "Capture region selector",
     "preparing": "Preparing capture…",
-    "hint": "Drag to select · Esc to cancel"
+    "hint": "Drag to select · Esc to cancel",
+    "hintScroll": "Pick a region · scroll it while it captures · Esc cancels",
+    "hintGif": "Pick a region to record as a GIF"
   },
   "editor": {
     "title": "Editor",
@@ -164,7 +198,7 @@
     "copyAndSave": "Copy and save",
     "undo": "Undo",
     "redo": "Redo",
-    "shortcutHint": "V select · A arrow · R rect · T text · H highlight · P pen · B pixelate",
+    "shortcutHint": "V select · A arrow · R rect · N step · T text · H highlight · P pen · B hide · C crop",
     "tools": {
       "select": "Select",
       "arrow": "Arrow",
@@ -172,13 +206,18 @@
       "text": "Text",
       "highlight": "Highlight",
       "pen": "Pen",
-      "blur": "Pixelate"
+      "blur": "Pixelate",
+      "step": "Numbered step",
+      "crop": "Crop"
     },
     "style": {
       "color": "Color",
       "colorAria": "Color {color}",
       "thickness": "Thickness",
-      "font": "Font"
+      "font": "Font",
+      "obscure": "Hide",
+      "pixelate": "Pixelate",
+      "blur": "Blur"
     },
     "loadingImage": "Loading image…",
     "empty": "Take a capture to start editing.",
@@ -190,7 +229,13 @@
       "off": "Compress off — export as PNG",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "Estimating sizes…"
-    }
+    },
+    "copyText": "Copy text",
+    "pin": "Pin on screen",
+    "ocrUnsupported": "Text recognition is only available on macOS",
+    "ocrEmpty": "No text found in this capture",
+    "ocrCopied": "Text copied to the clipboard",
+    "resetCrop": "Reset crop"
   },
   "pendingCapture": {
     "title": "Capture ready but editor did not open",
@@ -208,21 +253,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Screen and region capture",
-          "Basic annotation",
+          "Screen, window and region capture",
+          "Scrolling capture",
+          "GIF recording",
+          "Copy text (OCR)",
+          "Pin on screen",
           "Local history",
-          "CLI and URL scheme",
-          "Global shortcuts"
+          "CLI, URL scheme and global shortcuts"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Everything in Community",
-          "Local OCR",
-          "Scrolling capture",
-          "GIF recording",
-          "Pin to screen",
           "Custom themes"
         ]
       },
@@ -313,7 +356,14 @@
     "driftNoBackup": "macOS has system captures disabled with no backup. Repair the state to re-enable them.",
     "driftGeneric": "System capture state does not match settings.",
     "macosPermissionGrantedNoDisplays": "Screen Recording is allowed, but no displays were detected. This can happen in VMs or CI environments.",
-    "generic": "Something went wrong"
+    "generic": "Something went wrong",
+    "textRecognitionFailed": "Could not read the text in this capture",
+    "pinFailed": "Could not pin the image",
+    "captureAlreadyRunning": "A capture is already running",
+    "invalidRegion": "That region is not valid",
+    "scrollNothingCaptured": "Nothing scrolled, so there was nothing to stitch",
+    "gifNothingRecorded": "The recording produced no frames",
+    "overlayNotFound": "The region selector is not available"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +410,21 @@
     "quit": "Quit",
     "copy": "Copy",
     "revealInFinder": "Show in Finder"
+  },
+  "pin": {
+    "close": "Close pinned image"
+  },
+  "windowPicker": {
+    "title": "Capture window",
+    "subtitle": "Pick the window you want",
+    "back": "Back",
+    "refresh": "Refresh",
+    "search": "Filter by app or title",
+    "loading": "Looking for windows…",
+    "empty": "No windows to capture",
+    "otherSpace": "another desktop"
+  },
+  "countdown": {
+    "waiting": "Capturing in {seconds}"
   }
 }

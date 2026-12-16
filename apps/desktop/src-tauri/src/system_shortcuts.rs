@@ -80,10 +80,13 @@ enum HotkeyBackupFile {
 }
 
 pub fn system_replacement_hotkeys() -> HotkeyConfig {
+    // Only the two shortcuts macOS actually owns are remapped. Window capture and
+    // scrolling capture keep the app's own keys, so ⌘⇧5 (the system screenshot
+    // toolbar) is never hijacked.
     HotkeyConfig {
         capture_screen: "Command+Shift+3".into(),
         capture_area: "Command+Shift+4".into(),
-        open_history: "CommandOrControl+Shift+H".into(),
+        ..HotkeyConfig::default()
     }
 }
 

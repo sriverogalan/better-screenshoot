@@ -1,5 +1,5 @@
 import { loadHtmlImage } from "./load-capture-image";
-import type { Annotation, TextEditorState } from "./editor/types";
+import type { Annotation, ImageRect, TextEditorState } from "./editor/types";
 
 export interface CommitPendingTextResult {
   lines: Annotation[];
@@ -36,6 +36,8 @@ export interface ExportLayout {
   offsetY: number;
   displayW: number;
   displayH: number;
+  sourceX: number;
+  sourceY: number;
 }
 
 export interface AnnotationLayer {
@@ -48,27 +50,45 @@ export interface AnnotationLayer {
   }) => string;
 }
 
+/**
+ * Composes the capture with its annotations.
+ *
+ * `sourceRect` is the part of the original image that is being kept: the whole image
+ * before a crop, the cropped area after. `nativeWidth`/`nativeHeight` are that area's
+ * real pixel size, so a crop never resamples the capture.
+ */
 export async function compositeCaptureExport(
   baseImage: HTMLImageElement,
   annotationLayer: AnnotationLayer,
   layout: ExportLayout,
   nativeWidth: number,
   nativeHeight: number,
+  sourceRect: ImageRect = { x: 0, y: 0, width: nativeWidth, height: nativeHeight },
 ): Promise<string> {
   const { scale, offsetX, offsetY, displayW, displayH } = layout;
   const pixelRatio = scale > 0 ? 1 / scale : 1;
 
   const canvas = document.createElement("canvas");
-  canvas.width = nativeWidth;
-  canvas.height = nativeHeight;
+  canvas.width = Math.max(1, Math.round(nativeWidth));
+  canvas.height = Math.max(1, Math.round(nativeHeight));
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     throw new Error("Could not prepare export");
   }
 
-  // 1:1 blit of the capture — disable smoothing to keep native sharpness.
+  // 1:1 blit of the kept area — disable smoothing to keep native sharpness.
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(baseImage, 0, 0, nativeWidth, nativeHeight);
+  ctx.drawImage(
+    baseImage,
+    sourceRect.x,
+    sourceRect.y,
+    sourceRect.width,
+    sourceRect.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
 
   const annotationsDataUrl = annotationLayer.toDataURL({
     pixelRatio,
@@ -81,7 +101,7 @@ export async function compositeCaptureExport(
   const overlay = await loadHtmlImage(annotationsDataUrl);
   // Soft edges on vector strokes look better with smoothing on.
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(overlay, 0, 0, nativeWidth, nativeHeight);
+  ctx.drawImage(overlay, 0, 0, canvas.width, canvas.height);
 
   return canvas
     .toDataURL("image/png")

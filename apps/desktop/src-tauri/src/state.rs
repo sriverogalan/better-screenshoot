@@ -17,7 +17,25 @@ pub enum SystemCaptureMode {
 pub struct HotkeyConfig {
     pub capture_area: String,
     pub capture_screen: String,
+    #[serde(default = "default_window_hotkey")]
+    pub capture_window: String,
+    #[serde(default = "default_scroll_hotkey")]
+    pub capture_scroll: String,
+    #[serde(default = "default_gif_hotkey")]
+    pub capture_gif: String,
     pub open_history: String,
+}
+
+fn default_window_hotkey() -> String {
+    "CommandOrControl+Shift+Option+W".into()
+}
+
+fn default_scroll_hotkey() -> String {
+    "CommandOrControl+Shift+Option+L".into()
+}
+
+fn default_gif_hotkey() -> String {
+    "CommandOrControl+Shift+Option+G".into()
 }
 
 impl Default for HotkeyConfig {
@@ -25,6 +43,9 @@ impl Default for HotkeyConfig {
         Self {
             capture_area: "CommandOrControl+Shift+X".into(),
             capture_screen: "CommandOrControl+Shift+Option+S".into(),
+            capture_window: default_window_hotkey(),
+            capture_scroll: default_scroll_hotkey(),
+            capture_gif: default_gif_hotkey(),
             open_history: "CommandOrControl+Shift+H".into(),
         }
     }
@@ -57,6 +78,10 @@ pub struct AppSettings {
     pub locale: String,
     pub onboarding_completed: bool,
     pub appearance: String,
+    /// Seconds to wait before taking a capture, so menus and hover states can be set up.
+    pub capture_delay_secs: u32,
+    /// Hide desktop icons while capturing. Restarts Finder, so it is opt-in.
+    pub hide_desktop_icons: bool,
 }
 
 impl Default for AppSettings {
@@ -77,6 +102,8 @@ impl Default for AppSettings {
             locale: default_locale(),
             onboarding_completed: false,
             appearance: default_appearance(),
+            capture_delay_secs: 0,
+            hide_desktop_icons: false,
         }
     }
 }
@@ -109,6 +136,10 @@ impl<'de> Deserialize<'de> for AppSettings {
             onboarding_completed: bool,
             #[serde(default = "default_appearance")]
             appearance: String,
+            #[serde(default)]
+            capture_delay_secs: u32,
+            #[serde(default)]
+            hide_desktop_icons: bool,
         }
 
         fn default_true() -> bool {
@@ -139,6 +170,8 @@ impl<'de> Deserialize<'de> for AppSettings {
             locale: normalize_locale(raw.locale),
             onboarding_completed: raw.onboarding_completed,
             appearance: raw.appearance,
+            capture_delay_secs: raw.capture_delay_secs.min(crate::countdown::MAX_DELAY_SECS),
+            hide_desktop_icons: raw.hide_desktop_icons,
         })
     }
 }

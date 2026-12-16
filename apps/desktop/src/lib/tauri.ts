@@ -151,7 +151,10 @@ export async function captureViaPortal(): Promise<SavedCapture> {
   return invoke("capture_via_portal");
 }
 
-export async function getHistory(limit = 100): Promise<CaptureRecord[]> {
+export async function getHistory(
+  limit = 500,
+  options: { query?: string; favoritesOnly?: boolean } = {},
+): Promise<CaptureRecord[]> {
   const rows = await invoke<
     Array<{
       id: string;
@@ -160,8 +163,13 @@ export async function getHistory(limit = 100): Promise<CaptureRecord[]> {
       height: number;
       created_at: string;
       tags: string;
+      favorite: boolean;
     }>
-  >("get_history", { limit });
+  >("get_history", {
+    limit,
+    query: options.query?.trim() || null,
+    favoritesOnly: options.favoritesOnly ?? false,
+  });
 
   return rows.map((row) => ({
     id: row.id,
@@ -170,7 +178,20 @@ export async function getHistory(limit = 100): Promise<CaptureRecord[]> {
     height: row.height,
     created_at: row.created_at,
     tags: JSON.parse(row.tags || "[]") as string[],
+    favorite: row.favorite,
   }));
+}
+
+export async function setCaptureFavorite(id: string, favorite: boolean): Promise<void> {
+  return invoke("set_capture_favorite", { id, favorite });
+}
+
+export async function setCaptureTags(id: string, tags: string[]): Promise<void> {
+  return invoke("set_capture_tags", { id, tags });
+}
+
+export async function listTags(): Promise<string[]> {
+  return invoke("list_tags");
 }
 
 export async function deleteHistoryItem(id: string): Promise<void> {
@@ -251,4 +272,102 @@ export async function uploadForShare(filePath: string): Promise<{ url: string; e
 
 export async function setLaunchAtLogin(enabled: boolean): Promise<void> {
   return invoke("set_launch_at_login", { enabled });
+}
+
+export interface ExtractedText {
+  text: string;
+  blocks: number;
+  supported: boolean;
+}
+
+export async function extractText(pngBase64: string): Promise<ExtractedText> {
+  return invoke("extract_text", { pngBase64 });
+}
+
+export async function ocrSupported(): Promise<boolean> {
+  return invoke("ocr_supported");
+}
+
+export async function desktopCleanupSupported(): Promise<boolean> {
+  return invoke("desktop_cleanup_supported");
+}
+
+export async function copyTextToClipboard(text: string): Promise<void> {
+  return invoke("copy_text_to_clipboard", { text });
+}
+
+export async function pinCaptureData(pngBase64: string): Promise<void> {
+  return invoke("pin_capture_data", { pngBase64 });
+}
+
+export interface CaptureWindowEntry {
+  id: number;
+  title: string;
+  app_name: string;
+  width: number;
+  height: number;
+  on_current_space: boolean;
+}
+
+export async function listCaptureWindows(): Promise<CaptureWindowEntry[]> {
+  return invoke("list_capture_windows");
+}
+
+export async function captureWindow(windowId: number): Promise<SavedCapture> {
+  return invoke("capture_window", { windowId });
+}
+
+export async function startRegionTool(tool: "scroll" | "gif"): Promise<void> {
+  return invoke("start_region_tool", { tool });
+}
+
+export async function pendingRegionTool(): Promise<string> {
+  return invoke("pending_region_tool");
+}
+
+export async function requestOverlayPreview(): Promise<void> {
+  return invoke("request_overlay_preview");
+}
+
+export async function closeRegionSelector(): Promise<void> {
+  return invoke("close_region_selector");
+}
+
+export async function clearPendingRegionTool(): Promise<void> {
+  return invoke("clear_pending_region_tool");
+}
+
+export async function completeRegionTool(
+  displayId: number,
+  region: Region,
+): Promise<void> {
+  return invoke("complete_region_tool", { displayId, region });
+}
+
+export interface RecordedGif {
+  file_path: string;
+  width: number;
+  height: number;
+  frames: number;
+  created_at: string;
+}
+
+export async function captureGifRegion(
+  displayId: number,
+  region: Region,
+  durationMs?: number,
+): Promise<RecordedGif> {
+  return invoke("capture_gif_region", {
+    displayId,
+    region,
+    durationMs: durationMs ?? null,
+  });
+}
+
+export async function pinCapture(filePath: string): Promise<void> {
+  return invoke("pin_capture", { filePath });
+}
+
+export async function closePinWindow(label: string): Promise<void> {
+  return invoke("close_pin_window", { label });
 }

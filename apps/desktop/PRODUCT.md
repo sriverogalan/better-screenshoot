@@ -24,7 +24,9 @@ Captura de región o pantalla, editor integrado, historial local en carpetas por
 
 Núcleo abierto: Community es gratis. Pro, Cloud y Team se activan con una clave. Raycast, la CLI y el esquema `betterscreenshoot://` pueden disparar capturas si el control externo está permitido.
 
-La lista de funciones de Pro, Cloud y Team (OCR local, captura con scroll, GIF, pin a pantalla, temas, enlaces, almacenamiento, dominio, SSO, panel de admin) es texto de licencia. Esas funciones no están construidas. El producto no debe presentarlas como disponibles.
+Son funciones de Community, ya construidas: OCR local (Vision de macOS), captura de ventana desde un selector propio, captura con scroll, grabación de GIF corta y fijar una imagen en pantalla.
+
+La lista de funciones de Pro, Cloud y Team (temas, enlaces, almacenamiento, dominio, SSO, panel de admin) es texto de licencia. Esas funciones no están construidas. El producto no debe presentarlas como disponibles.
 
 ## Operating Context
 
@@ -36,11 +38,18 @@ Permisos reales de macOS: Grabación de pantalla para capturar, Accesibilidad pa
 
 Construido y en uso:
 
-- Captura de región (en macOS, el selector nativo del sistema) y de pantalla completa.
-- Editor: seleccionar, flecha, rectángulo, texto, resaltado, lápiz y pixelado. Deshacer, rehacer, comprimir a JPEG o exportar PNG. Acciones: copiar y descartar, copiar y guardar.
-- Historial de capturas guardadas, reabrir en el editor, borrar, copiar, mostrar en el Finder.
-- Panel de la barra de menú: capturar, recientes, historial, ajustes, salir.
-- Ajustes: idioma, apariencia, carpeta de guardado, copiar al portapapeles, guardar en disco, atajos, modo de captura del sistema (propio o sustituir los de macOS), control externo, licencia, actualizaciones, repetir el asistente.
+- Captura de región (en macOS, el selector nativo del sistema para capturas puntuales; selector propio cuando hace falta la región para scroll o GIF) y de pantalla completa.
+- Retardo de captura: 0, 3, 5 o 10 segundos con un contador que desaparece justo antes de la toma, para capturar menús y estados hover.
+- Opción de ocultar los iconos del escritorio durante la captura. Solo macOS, y avisa en los ajustes de que reinicia Finder; el estado original se restaura siempre.
+- Captura de ventana: selector con las ventanas abiertas, ordenadas por app; trae al frente la ventana si vive en otro escritorio.
+- Editor: seleccionar, flecha, rectángulo, texto, resaltado, lápiz, pixelado o desenfoque, y pasos numerados. Recorte preciso con deshacer. Deshacer, rehacer, comprimir a JPEG o exportar PNG. Acciones: copiar y descartar, copiar y guardar, copiar el texto (OCR) y fijar en pantalla.
+- OCR local con Vision de macOS: extrae el texto del compositado final y lo copia al portapapeles en orden de lectura.
+- Captura con scroll: el usuario desplaza la página mientras la app une los fotogramas hasta que deja de haber contenido nuevo.
+- Grabación de GIF: región corta, 10 fps, bucle infinito, guardada junto al resto de capturas.
+- Fijar en pantalla: la imagen sale en una ventana flotante siempre encima, arrastrable, que se cierra con Esc.
+- Historial de capturas guardadas, reabrir en el editor, borrar, copiar, fijar, mostrar en el Finder. Búsqueda por nombre, fecha o etiqueta, filtro de favoritos y etiquetas editables por captura.
+- Panel de la barra de menú: capturar región, pantalla, ventana, scroll y GIF, recientes, historial, ajustes, salir.
+- Ajustes: idioma, apariencia, carpeta de guardado, copiar al portapapeles, guardar en disco, atajos (región, pantalla, ventana, scroll, GIF, historial), modo de captura del sistema (propio o sustituir los de macOS), control externo, licencia, actualizaciones, repetir el asistente.
 - Onboarding: idioma, permiso de grabación, arranque al iniciar sesión, copia y guardado automáticos.
 - Aviso si la captura está lista pero el editor no se abrió.
 - Actualizaciones firmadas en builds de release.

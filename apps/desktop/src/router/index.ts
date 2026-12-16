@@ -4,6 +4,9 @@ import HistoryView from "../views/HistoryView.vue";
 import OverlayView from "../views/OverlayView.vue";
 import EditorView from "../views/EditorView.vue";
 import OnboardingView from "../views/OnboardingView.vue";
+import PinView from "../views/PinView.vue";
+import CountdownView from "../views/CountdownView.vue";
+import WindowPickerView from "../views/WindowPickerView.vue";
 import GeneralSettingsView from "../views/settings/GeneralSettingsView.vue";
 import CaptureSettingsView from "../views/settings/CaptureSettingsView.vue";
 import ShortcutsSettingsView from "../views/settings/ShortcutsSettingsView.vue";
@@ -20,6 +23,7 @@ const router = createRouter({
       children: [
         { path: "", redirect: "/history" },
         { path: "history", component: HistoryView },
+        { path: "capture-window", component: WindowPickerView },
         { path: "settings", redirect: "/settings/general" },
         { path: "settings/general", component: GeneralSettingsView },
         { path: "settings/capture", component: CaptureSettingsView },
@@ -31,6 +35,8 @@ const router = createRouter({
     },
     { path: "/overlay", component: OverlayView },
     { path: "/editor", component: EditorView },
+    { path: "/pin", component: PinView },
+    { path: "/countdown", component: CountdownView },
     { path: "/onboarding", component: OnboardingView },
     { path: "/menubar", component: () => import("../views/MenubarView.vue") },
   ],

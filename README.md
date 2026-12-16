@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.8.1-0A84FF?style=flat-square" alt="v0.8.1"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/version-0.9.0-0A84FF?style=flat-square" alt="v0.9.0"></a>
   <a href="#install"><img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat-square" alt="macOS 12+"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Homebrew-cask-0A84FF?style=flat-square" alt="Homebrew"></a>
   <a href="https://github.com/sriverogalan/better-screenshoot/issues/new/choose"><img src="https://img.shields.io/badge/Feedback-open%20an%20issue-success?style=flat-square" alt="Feedback"></a>
@@ -60,10 +60,16 @@ brew uninstall --cask better-screenshoot
 
 | | |
 |---|---|
-| **Fast capture** | Region or full screen from the menu bar or global shortcuts. |
-| **Instant editor** | Arrows, rectangles, text, highlight, freehand, and blur. |
+| **Fast capture** | Region, full screen, or a single window from the menu bar or global shortcuts. |
+| **Capture delay** | Wait 3, 5 or 10 seconds before the shot, to capture menus and hover states. |
+| **Clean desktop** | Optionally hide desktop icons while capturing. macOS only; restarts Finder and always restores your setting. |
+| **Copy text (OCR)** | Extract the text from any capture and paste it. Runs on device with macOS Vision. |
+| **Scrolling capture** | Scroll the page while it captures, and get one tall image. |
+| **GIF recording** | Record a short region as a looping GIF for demos and bug reports. |
+| **Pin on screen** | Float a capture above every window as a reference while you work. |
+| **Instant editor** | Arrows, rectangles, numbered steps, text, highlight, freehand, pixelate or blur, and precise crop. |
 | **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |
-| **History** | Reopen past captures anytime. |
+| **History** | Reopen past captures anytime. Search by name, date or tag, keep favourites, and tag what matters. |
 | **Your shortcuts** | Remap hotkeys — optionally replace macOS system captures. |
 
 ## Screenshots
@@ -88,6 +94,9 @@ brew uninstall --cask better-screenshoot
 |---|---|
 | Capture region | ⌘⇧X |
 | Capture screen | ⌘⇧⌥S |
+| Capture window | ⌘⇧⌥W |
+| Scrolling capture | ⌘⇧⌥L |
+| Record GIF | ⌘⇧⌥G |
 | Open history | ⌘⇧H |
 
 Change them anytime in **Settings → Global shortcuts**.

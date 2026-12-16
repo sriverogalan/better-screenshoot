@@ -1,5 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref } from "vue";
-import type { DisplayLayout } from "../lib/editor/types";
+import type { DisplayLayout, ImageRect } from "../lib/editor/types";
 import { HEADER_HEIGHT } from "../lib/editor/types";
 import type { KonvaStage } from "../lib/editor/konva";
 import { computeDisplayLayout, getImagePointer } from "../lib/editor/utils";
@@ -9,17 +9,29 @@ export function useEditorLayout(
   imageNatural: Ref<{ width: number; height: number }>,
   fallbackWidth: Ref<number | undefined> | ComputedRef<number | undefined>,
   fallbackHeight: Ref<number | undefined> | ComputedRef<number | undefined>,
+  crop: Ref<ImageRect | null>,
 ) {
   const hostSize = ref({ width: 0, height: 0 });
 
+  const sourceRect = computed<ImageRect>(() => {
+    const fullWidth = imageNatural.value.width || fallbackWidth.value || 1;
+    const fullHeight = imageNatural.value.height || fallbackHeight.value || 1;
+    const current = crop.value;
+    if (!current || current.width <= 0 || current.height <= 0) {
+      return { x: 0, y: 0, width: fullWidth, height: fullHeight };
+    }
+    return current;
+  });
+
   const displayLayout = computed<DisplayLayout>(() => {
-    const imageWidth = imageNatural.value.width || fallbackWidth.value || 1;
-    const imageHeight = imageNatural.value.height || fallbackHeight.value || 1;
+    const rect = sourceRect.value;
     return computeDisplayLayout(
-      imageWidth,
-      imageHeight,
+      rect.width,
+      rect.height,
       hostSize.value.width,
       hostSize.value.height,
+      rect.x,
+      rect.y,
     );
   });
 
@@ -48,6 +60,7 @@ export function useEditorLayout(
 
   return {
     hostSize,
+    sourceRect,
     displayLayout,
     measureHost,
     pointerFromStage,
