@@ -60,7 +60,11 @@ brew uninstall --cask better-screenshoot
 
 | | |
 |---|---|
-| **Fast capture** | Region or full screen from the menu bar or global shortcuts. |
+| **Fast capture** | Region, full screen, or a single window from the menu bar or global shortcuts. |
+| **Copy text (OCR)** | Extract the text from any capture and paste it. Runs on device with macOS Vision. |
+| **Scrolling capture** | Scroll the page while it captures, and get one tall image. |
+| **GIF recording** | Record a short region as a looping GIF for demos and bug reports. |
+| **Pin on screen** | Float a capture above every window as a reference while you work. |
 | **Instant editor** | Arrows, rectangles, text, highlight, freehand, and blur. |
 | **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |
 | **History** | Reopen past captures anytime. |
@@ -88,6 +92,9 @@ brew uninstall --cask better-screenshoot
 |---|---|
 | Capture region | ⌘⇧X |
 | Capture screen | ⌘⇧⌥S |
+| Capture window | ⌘⇧⌥W |
+| Scrolling capture | ⌘⇧⌥L |
+| Record GIF | ⌘⇧⌥G |
 | Open history | ⌘⇧H |
 
 Change them anytime in **Settings → Global shortcuts**.

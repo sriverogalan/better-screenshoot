@@ -276,6 +276,18 @@ html.vibrancy-mode #app {
   background: transparent !important;
 }
 
+html.pin-mode,
+html.pin-mode body,
+html.pin-mode #app {
+  background: transparent !important;
+  overflow: hidden;
+  cursor: grab;
+}
+
+html.pin-mode #app {
+  height: 100%;
+}
+
 .carbon-sheet {
   position: relative;
   display: block;

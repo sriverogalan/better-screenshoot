@@ -252,3 +252,97 @@ export async function uploadForShare(filePath: string): Promise<{ url: string; e
 export async function setLaunchAtLogin(enabled: boolean): Promise<void> {
   return invoke("set_launch_at_login", { enabled });
 }
+
+export interface ExtractedText {
+  text: string;
+  blocks: number;
+  supported: boolean;
+}
+
+export async function extractText(pngBase64: string): Promise<ExtractedText> {
+  return invoke("extract_text", { pngBase64 });
+}
+
+export async function ocrSupported(): Promise<boolean> {
+  return invoke("ocr_supported");
+}
+
+export async function copyTextToClipboard(text: string): Promise<void> {
+  return invoke("copy_text_to_clipboard", { text });
+}
+
+export async function pinCaptureData(pngBase64: string): Promise<void> {
+  return invoke("pin_capture_data", { pngBase64 });
+}
+
+export interface CaptureWindowEntry {
+  id: number;
+  title: string;
+  app_name: string;
+  width: number;
+  height: number;
+  on_current_space: boolean;
+}
+
+export async function listCaptureWindows(): Promise<CaptureWindowEntry[]> {
+  return invoke("list_capture_windows");
+}
+
+export async function captureWindow(windowId: number): Promise<SavedCapture> {
+  return invoke("capture_window", { windowId });
+}
+
+export async function startRegionTool(tool: "scroll" | "gif"): Promise<void> {
+  return invoke("start_region_tool", { tool });
+}
+
+export async function pendingRegionTool(): Promise<string> {
+  return invoke("pending_region_tool");
+}
+
+export async function requestOverlayPreview(): Promise<void> {
+  return invoke("request_overlay_preview");
+}
+
+export async function closeRegionSelector(): Promise<void> {
+  return invoke("close_region_selector");
+}
+
+export async function clearPendingRegionTool(): Promise<void> {
+  return invoke("clear_pending_region_tool");
+}
+
+export async function completeRegionTool(
+  displayId: number,
+  region: Region,
+): Promise<void> {
+  return invoke("complete_region_tool", { displayId, region });
+}
+
+export interface RecordedGif {
+  file_path: string;
+  width: number;
+  height: number;
+  frames: number;
+  created_at: string;
+}
+
+export async function captureGifRegion(
+  displayId: number,
+  region: Region,
+  durationMs?: number,
+): Promise<RecordedGif> {
+  return invoke("capture_gif_region", {
+    displayId,
+    region,
+    durationMs: durationMs ?? null,
+  });
+}
+
+export async function pinCapture(filePath: string): Promise<void> {
+  return invoke("pin_capture", { filePath });
+}
+
+export async function closePinWindow(label: string): Promise<void> {
+  return invoke("close_pin_window", { label });
+}

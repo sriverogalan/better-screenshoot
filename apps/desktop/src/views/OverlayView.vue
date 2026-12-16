@@ -4,7 +4,14 @@ import { useI18n } from "vue-i18n";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { completeAreaCapture } from "../lib/tauri";
+import {
+  clearPendingRegionTool,
+  closeRegionSelector,
+  completeAreaCapture,
+  completeRegionTool,
+  pendingRegionTool,
+  requestOverlayPreview,
+} from "../lib/tauri";
 import type { Region } from "@better-screenshoot/shared-types";
 import { translateAppError } from "../i18n/resolveError";
 import type { AppErrorPayload } from "../i18n/resolveError";
@@ -19,6 +26,8 @@ interface OverlayPreview {
   scale_factor: number;
 }
 
+type RegionTool = "" | "scroll" | "gif";
+
 const { t } = useI18n();
 const preview = ref<OverlayPreview | null>(null);
 const loading = ref(true);
@@ -27,6 +36,7 @@ const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
 const start = ref<{ x: number; y: number } | null>(null);
 const current = ref<{ x: number; y: number } | null>(null);
 const dragging = ref(false);
+const tool = ref<RegionTool>("");
 
 const selection = computed(() => {
   if (!start.value || !current.value) return null;
@@ -68,6 +78,12 @@ const sizeLabel = computed(() => {
   const w = Math.round(selection.value.width * scaleX);
   const h = Math.round(selection.value.height * scaleY);
   return `${w} × ${h}`;
+});
+
+const hint = computed(() => {
+  if (tool.value === "scroll") return t("overlay.hintScroll");
+  if (tool.value === "gif") return t("overlay.hintGif");
+  return t("overlay.hint");
 });
 
 function panelStyle(panel: { top: number; left: number; width: number; height: number }) {
@@ -128,9 +144,16 @@ async function onPointerUp() {
   }
 
   const region = toImageRegion(selection.value);
+  const displayId = preview.value.display_id;
 
   try {
-    await completeAreaCapture(preview.value.display_id, region);
+    if (tool.value === "scroll" || tool.value === "gif") {
+      // The tool runs after the overlay leaves the screen, so it can capture clean frames.
+      await closeOverlay({ keepTool: true });
+      await completeRegionTool(displayId, region);
+      return;
+    }
+    await completeAreaCapture(displayId, region);
   } catch (err) {
     error.value =
       err instanceof Error
@@ -143,10 +166,12 @@ async function onPointerUp() {
   }
 }
 
-async function closeOverlay() {
-  const overlay = getCurrentWindow();
-  await overlay.setFullscreen(false);
-  await overlay.hide();
+async function closeOverlay(options: { keepTool?: boolean } = {}) {
+  if (!options.keepTool && tool.value) {
+    await clearPendingRegionTool();
+    tool.value = "";
+  }
+  await closeRegionSelector();
   preview.value = null;
   start.value = null;
   current.value = null;
@@ -165,6 +190,23 @@ function updateViewport() {
 }
 
 let unlisteners: UnlistenFn[] = [];
+let previewInFlight = false;
+
+async function loadPreview() {
+  if (previewInFlight) return;
+  previewInFlight = true;
+  try {
+    await requestOverlayPreview();
+  } catch (err) {
+    error.value =
+      err instanceof Error
+        ? translateAppError(t, err.message)
+        : t("errors.loadPreviewFailed");
+    loading.value = false;
+  } finally {
+    previewInFlight = false;
+  }
+}
 
 onMounted(async () => {
   document.documentElement.classList.add("overlay-mode");
@@ -172,13 +214,19 @@ onMounted(async () => {
   window.addEventListener("resize", updateViewport);
 
   unlisteners = await Promise.all([
-    listen("overlay-loading", () => {
+    listen("overlay-show", () => {
       loading.value = true;
       error.value = null;
+      preview.value = null;
+      start.value = null;
+      current.value = null;
+      dragging.value = false;
+      void loadPreview();
     }),
-    listen<OverlayPreview>("overlay-preview", (event) => {
+    listen<OverlayPreview>("overlay-preview", async (event) => {
       preview.value = event.payload;
       loading.value = true;
+      tool.value = ((await pendingRegionTool()) || "") as RegionTool;
     }),
     listen<string | AppErrorPayload>("overlay-error", (event) => {
       error.value = translateAppError(t, event.payload);
@@ -187,6 +235,8 @@ onMounted(async () => {
   ]);
 
   await getCurrentWindow().setFocus();
+  // Covers a cold webview: `overlay-show` fires before this component ever mounts.
+  void loadPreview();
 });
 
 onUnmounted(() => {
@@ -263,7 +313,7 @@ onUnmounted(() => {
       v-if="!loading && preview && !error"
       class="pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-[#1F4E79] px-4 py-2 text-body font-medium text-[#F7F6F2]"
     >
-      {{ t("overlay.hint") }}
+      {{ hint }}
     </p>
   </div>
 </template>

@@ -35,7 +35,11 @@
     "openMacosPermissions": "Ouvrir les autorisations macOS",
     "devBinary": "Binaire de développement : {path}",
     "count": "Aucune capture | 1 capture | {count} captures",
-    "openInEditor": "Ouvrir dans l'éditeur"
+    "openInEditor": "Ouvrir dans l'éditeur",
+    "captureWindow": "Capturer une fenêtre",
+    "captureScroll": "Capture défilante",
+    "captureGif": "Enregistrer un GIF",
+    "pin": "Épingler à l'écran"
   },
   "settings": {
     "title": "Réglages",
@@ -101,7 +105,10 @@
       "recording": "Enregistrement…",
       "pressKeys": "Appuyez sur les touches",
       "clickToRecord": "Cliquer pour enregistrer",
-      "footer": "Cliquez sur un raccourci et appuyez sur la nouvelle combinaison de touches. Appuyez sur Échap pour annuler."
+      "footer": "Cliquez sur un raccourci et appuyez sur la nouvelle combinaison de touches. Appuyez sur Échap pour annuler.",
+      "captureWindow": "Capturer une fenêtre",
+      "captureScroll": "Capture défilante",
+      "captureGif": "Enregistrer un GIF"
     },
     "license": {
       "currentPlan": "Forfait actuel :",
@@ -155,7 +162,9 @@
   "overlay": {
     "regionSelector": "Sélecteur de région de capture",
     "preparing": "Préparation de la capture…",
-    "hint": "Glisser pour sélectionner · Échap pour annuler"
+    "hint": "Glisser pour sélectionner · Échap pour annuler",
+    "hintScroll": "Choisissez une zone · faites-la défiler pendant la capture · Échap annule",
+    "hintGif": "Choisissez la zone à enregistrer en GIF"
   },
   "editor": {
     "title": "Éditeur",
@@ -190,7 +199,12 @@
       "off": "Compression désactivée — exporter en PNG",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "Estimation des tailles…"
-    }
+    },
+    "copyText": "Copier le texte",
+    "pin": "Épingler à l'écran",
+    "ocrUnsupported": "La reconnaissance de texte n'est disponible que sur macOS",
+    "ocrEmpty": "Aucun texte trouvé dans cette capture",
+    "ocrCopied": "Texte copié dans le presse-papiers"
   },
   "pendingCapture": {
     "title": "Capture prête mais l'éditeur ne s'est pas ouvert",
@@ -208,21 +222,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Capture d'écran et région",
-          "Annotation de base",
+          "Capture d'écran, de fenêtre et de zone",
+          "Capture défilante",
+          "Enregistrement GIF",
+          "Copier le texte (OCR)",
+          "Épingler à l'écran",
           "Historique local",
-          "CLI et schéma URL",
-          "Raccourcis globaux"
+          "CLI, schéma d'URL et raccourcis globaux"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Tout Community",
-          "OCR local",
-          "Capture avec défilement",
-          "Enregistrement GIF",
-          "Épingler à l'écran",
           "Thèmes personnalisés"
         ]
       },
@@ -313,7 +325,14 @@
     "driftNoBackup": "macOS a désactivé les captures système sans sauvegarde. Réparez l'état pour les réactiver.",
     "driftGeneric": "L'état de capture système ne correspond pas aux réglages.",
     "macosPermissionGrantedNoDisplays": "L'enregistrement d'écran est autorisé, mais aucun écran n'a été détecté. Cela peut se produire dans des machines virtuelles ou des environnements CI.",
-    "generic": "Une erreur s'est produite"
+    "generic": "Une erreur s'est produite",
+    "textRecognitionFailed": "Impossible de lire le texte de cette capture",
+    "pinFailed": "Impossible d'épingler l'image",
+    "captureAlreadyRunning": "Une capture est déjà en cours",
+    "invalidRegion": "Cette zone n'est pas valide",
+    "scrollNothingCaptured": "Aucun défilement, il n'y avait donc rien à assembler",
+    "gifNothingRecorded": "L'enregistrement n'a produit aucune image",
+    "overlayNotFound": "Le sélecteur de zone n'est pas disponible"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +379,18 @@
     "quit": "Quitter",
     "copy": "Copier",
     "revealInFinder": "Afficher dans le Finder"
+  },
+  "pin": {
+    "close": "Fermer l'image épinglée"
+  },
+  "windowPicker": {
+    "title": "Capturer une fenêtre",
+    "subtitle": "Choisissez la fenêtre voulue",
+    "back": "Retour",
+    "refresh": "Actualiser",
+    "search": "Filtrer par app ou titre",
+    "loading": "Recherche des fenêtres…",
+    "empty": "Aucune fenêtre à capturer",
+    "otherSpace": "un autre bureau"
   }
 }

@@ -140,6 +140,7 @@ fn unique_library_image_path(
     dir.join(format!("BetterScreenshoot-{stamp}-{suffix}.{extension}"))
 }
 
+#[cfg(test)]
 fn unique_library_png_path(dir: &std::path::Path, now: chrono::DateTime<Local>) -> PathBuf {
     unique_library_image_path(dir, now, "png")
 }
@@ -166,7 +167,7 @@ fn save_image_to_library(
     ))
 }
 
-fn save_png_to_library(
+pub(crate) fn save_png_to_library(
     save_directory: &str,
     png_bytes: &[u8],
 ) -> Result<(String, String, String), String> {
@@ -553,12 +554,11 @@ async fn open_capture_in_editor_internal(
     }
 }
 
-async fn finalize_capture(
+pub(crate) async fn finalize_capture(
     app: &AppHandle,
     state: &State<'_, AppState>,
     image: CaptureImage,
-) -> Result<SavedCapture, String> {
-    let (auto_copy, auto_save, save_directory) = {
+) -> Result<SavedCapture, String> {    let (auto_copy, auto_save, save_directory) = {
         let settings = state.settings.lock().map_err(|e| e.to_string())?;
         (
             settings.auto_copy,
