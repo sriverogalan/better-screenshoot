@@ -35,7 +35,25 @@
     "openMacosPermissions": "macOS-Berechtigungen öffnen",
     "devBinary": "Entwickler-Binary: {path}",
     "count": "Keine Aufnahmen | 1 Aufnahme | {count} Aufnahmen",
-    "openInEditor": "Im Editor öffnen"
+    "openInEditor": "Im Editor öffnen",
+    "captureWindow": "Fenster aufnehmen",
+    "captureScroll": "Scroll-Aufnahme",
+    "captureGif": "GIF aufnehmen",
+    "pin": "Auf dem Bildschirm anheften",
+    "searchPlaceholder": "Nach Name, Datum oder Tag suchen",
+    "favorites": "Favoriten",
+    "onlyFavorites": "Nur Favoriten anzeigen",
+    "favorite": "Zu Favoriten hinzufügen",
+    "unfavorite": "Aus Favoriten entfernen",
+    "editTags": "Tags",
+    "editTagsHint": "Tags helfen dir, eine Aufnahme später wiederzufinden. Die Suche findet sie auch.",
+    "addTag": "Tag eingeben und Enter drücken",
+    "removeTag": "Tag {tag} entfernen",
+    "noTagsYet": "Noch keine Tags",
+    "saveTags": "Tags speichern",
+    "filterByTag": "Nach {tag} filtern",
+    "noMatches": "Keine Aufnahme passt",
+    "noMatchesHint": "Versuche ein anderes Wort oder leere die Suche."
   },
   "settings": {
     "title": "Einstellungen",
@@ -101,7 +119,10 @@
       "recording": "Aufnahme…",
       "pressKeys": "Tasten drücken",
       "clickToRecord": "Klicken zum Aufnehmen",
-      "footer": "Klicke auf einen Kurzbefehl und drücke die neue Tastenkombination. Mit Esc abbrechen."
+      "footer": "Klicke auf einen Kurzbefehl und drücke die neue Tastenkombination. Mit Esc abbrechen.",
+      "captureWindow": "Fenster aufnehmen",
+      "captureScroll": "Scroll-Aufnahme",
+      "captureGif": "GIF aufnehmen"
     },
     "license": {
       "currentPlan": "Aktueller Plan:",
@@ -150,12 +171,25 @@
     "urlScheme": "URL-Schema",
     "permissionGranted": "Erlaubt",
     "permissionMissing": "Nicht erlaubt",
-    "systemShortcutsTitle": "macOS-Bildschirmfoto-Kurzbefehle"
+    "systemShortcutsTitle": "macOS-Bildschirmfoto-Kurzbefehle",
+    "captureDelay": {
+      "title": "Aufnahmeverzögerung",
+      "label": "Vor der Aufnahme warten",
+      "off": "Aus",
+      "footer": "Der Zähler verschwindet kurz vor der Aufnahme und ist deshalb nie auf dem Bild zu sehen."
+    },
+    "hideDesktop": {
+      "title": "Schreibtisch",
+      "label": "Schreibtischsymbole beim Aufnehmen ausblenden",
+      "footer": "So landen keine Symbole auf Vollbildaufnahmen. Nur macOS: Jede Aufnahme startet den Finder neu, wodurch offene Finder-Fenster geschlossen werden; die Symbole erscheinen gleich danach wieder."
+    }
   },
   "overlay": {
     "regionSelector": "Bereichsauswahl für Aufnahme",
     "preparing": "Aufnahme wird vorbereitet…",
-    "hint": "Ziehen zum Auswählen · Esc zum Abbrechen"
+    "hint": "Ziehen zum Auswählen · Esc zum Abbrechen",
+    "hintScroll": "Bereich wählen · während der Aufnahme scrollen · Esc bricht ab",
+    "hintGif": "Bereich wählen, der als GIF aufgenommen wird"
   },
   "editor": {
     "title": "Editor",
@@ -164,7 +198,7 @@
     "copyAndSave": "Kopieren und speichern",
     "undo": "Rückgängig",
     "redo": "Wiederholen",
-    "shortcutHint": "V Auswahl · A Pfeil · R Rechteck · T Text · H Markierung · P Stift · B Pixeln",
+    "shortcutHint": "V Auswahl · A Pfeil · R Rechteck · N Schritt · T Text · H Markieren · P Stift · B Verbergen · C Zuschneiden",
     "tools": {
       "select": "Auswahl",
       "arrow": "Pfeil",
@@ -172,13 +206,18 @@
       "text": "Text",
       "highlight": "Markierung",
       "pen": "Stift",
-      "blur": "Verpixeln"
+      "blur": "Verpixeln",
+      "step": "Nummerierter Schritt",
+      "crop": "Zuschneiden"
     },
     "style": {
       "color": "Farbe",
       "colorAria": "Farbe {color}",
       "thickness": "Stärke",
-      "font": "Schrift"
+      "font": "Schrift",
+      "obscure": "Verbergen",
+      "pixelate": "Verpixeln",
+      "blur": "Weichzeichnen"
     },
     "loadingImage": "Bild wird geladen…",
     "empty": "Nehmen Sie eine Aufnahme auf, um mit der Bearbeitung zu beginnen.",
@@ -190,7 +229,13 @@
       "off": "Kompression aus — als PNG exportieren",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "Größen werden berechnet…"
-    }
+    },
+    "copyText": "Text kopieren",
+    "pin": "Auf dem Bildschirm anheften",
+    "ocrUnsupported": "Texterkennung ist nur unter macOS verfügbar",
+    "ocrEmpty": "In dieser Aufnahme wurde kein Text gefunden",
+    "ocrCopied": "Text in die Zwischenablage kopiert",
+    "resetCrop": "Zuschnitt zurücksetzen"
   },
   "pendingCapture": {
     "title": "Aufnahme bereit, aber Editor hat sich nicht geöffnet",
@@ -208,21 +253,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Bildschirm- und Bereichsaufnahme",
-          "Einfache Anmerkungen",
+          "Bildschirm-, Fenster- und Bereichsaufnahme",
+          "Scrollende Aufnahme",
+          "GIF-Aufnahme",
+          "Text kopieren (OCR)",
+          "Auf dem Bildschirm anheften",
           "Lokaler Verlauf",
-          "CLI und URL-Schema",
-          "Globale Tastenkürzel"
+          "CLI, URL-Schema und globale Tastenkürzel"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Alles aus Community",
-          "Lokale OCR",
-          "Scroll-Aufnahme",
-          "GIF-Aufzeichnung",
-          "Auf Bildschirm anheften",
           "Eigene Designs"
         ]
       },
@@ -313,7 +356,14 @@
     "driftNoBackup": "macOS hat Systemaufnahmen ohne Backup deaktiviert. Reparieren Sie den Zustand, um sie wieder zu aktivieren.",
     "driftGeneric": "Der Systemaufnahme-Zustand stimmt nicht mit den Einstellungen überein.",
     "macosPermissionGrantedNoDisplays": "Bildschirmaufnahme ist erlaubt, aber es wurden keine Bildschirme erkannt. Dies kann in VMs oder CI-Umgebungen auftreten.",
-    "generic": "Etwas ist schiefgelaufen"
+    "generic": "Etwas ist schiefgelaufen",
+    "textRecognitionFailed": "Der Text dieser Aufnahme konnte nicht gelesen werden",
+    "pinFailed": "Das Bild konnte nicht angeheftet werden",
+    "captureAlreadyRunning": "Es läuft bereits eine Aufnahme",
+    "invalidRegion": "Dieser Bereich ist ungültig",
+    "scrollNothingCaptured": "Kein Scrollen, also gab es nichts zusammenzufügen",
+    "gifNothingRecorded": "Die Aufnahme hat keine Einzelbilder erzeugt",
+    "overlayNotFound": "Die Bereichsauswahl ist nicht verfügbar"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +410,21 @@
     "quit": "Beenden",
     "copy": "Kopieren",
     "revealInFinder": "Im Finder anzeigen"
+  },
+  "pin": {
+    "close": "Angeheftetes Bild schließen"
+  },
+  "windowPicker": {
+    "title": "Fenster aufnehmen",
+    "subtitle": "Wähle das gewünschte Fenster",
+    "back": "Zurück",
+    "refresh": "Aktualisieren",
+    "search": "Nach App oder Titel filtern",
+    "loading": "Fenster werden gesucht…",
+    "empty": "Keine Fenster zum Aufnehmen",
+    "otherSpace": "anderer Schreibtisch"
+  },
+  "countdown": {
+    "waiting": "Aufnahme in {seconds}"
   }
 }

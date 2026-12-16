@@ -35,7 +35,25 @@
     "openMacosPermissions": "Abrir permissões do macOS",
     "devBinary": "Binário de desenvolvimento: {path}",
     "count": "Nenhuma captura | 1 captura | {count} capturas",
-    "openInEditor": "Abrir no editor"
+    "openInEditor": "Abrir no editor",
+    "captureWindow": "Capturar janela",
+    "captureScroll": "Captura com scroll",
+    "captureGif": "Gravar GIF",
+    "pin": "Fixar no ecrã",
+    "searchPlaceholder": "Procurar por nome, data ou etiqueta",
+    "favorites": "Favoritos",
+    "onlyFavorites": "Mostrar apenas favoritos",
+    "favorite": "Adicionar aos favoritos",
+    "unfavorite": "Remover dos favoritos",
+    "editTags": "Etiquetas",
+    "editTagsHint": "As etiquetas ajudam-te a encontrar uma captura mais tarde. A pesquisa também as procura.",
+    "addTag": "Escreve uma etiqueta e prime Enter",
+    "removeTag": "Remover etiqueta {tag}",
+    "noTagsYet": "Sem etiquetas",
+    "saveTags": "Guardar etiquetas",
+    "filterByTag": "Filtrar por {tag}",
+    "noMatches": "Nenhuma captura corresponde",
+    "noMatchesHint": "Tenta outra palavra ou limpa a pesquisa."
   },
   "settings": {
     "title": "Configurações",
@@ -101,7 +119,10 @@
       "recording": "A gravar…",
       "pressKeys": "Prima as teclas",
       "clickToRecord": "Clique para gravar",
-      "footer": "Clique num atalho e pressione a nova combinação de teclas. Pressione Esc para cancelar."
+      "footer": "Clique num atalho e pressione a nova combinação de teclas. Pressione Esc para cancelar.",
+      "captureWindow": "Capturar janela",
+      "captureScroll": "Captura com scroll",
+      "captureGif": "Gravar GIF"
     },
     "license": {
       "currentPlan": "Plano atual:",
@@ -150,12 +171,25 @@
     "urlScheme": "Esquema de URL",
     "permissionGranted": "Permitido",
     "permissionMissing": "Sem permissão",
-    "systemShortcutsTitle": "Atalhos de captura do macOS"
+    "systemShortcutsTitle": "Atalhos de captura do macOS",
+    "captureDelay": {
+      "title": "Atraso da captura",
+      "label": "Esperar antes de capturar",
+      "off": "Não",
+      "footer": "O contador desaparece mesmo antes de capturar, por isso nunca aparece na imagem."
+    },
+    "hideDesktop": {
+      "title": "Ambiente de trabalho",
+      "label": "Ocultar os ícones do ambiente de trabalho ao capturar",
+      "footer": "Assim os ícones não aparecem nas capturas de ecrã inteiro. Apenas no macOS: cada captura reinicia o Finder, o que fecha as janelas do Finder abertas; os ícones voltam logo depois."
+    }
   },
   "overlay": {
     "regionSelector": "Seletor de região de captura",
     "preparing": "Preparando captura…",
-    "hint": "Arraste para selecionar · Esc para cancelar"
+    "hint": "Arraste para selecionar · Esc para cancelar",
+    "hintScroll": "Escolhe uma região · desliza-a durante a captura · Esc cancela",
+    "hintGif": "Escolhe a região a gravar como GIF"
   },
   "editor": {
     "title": "Editor",
@@ -164,7 +198,7 @@
     "copyAndSave": "Copiar e salvar",
     "undo": "Desfazer",
     "redo": "Refazer",
-    "shortcutHint": "V selecionar · A seta · R retângulo · T texto · H destaque · P caneta · B pixelizar",
+    "shortcutHint": "V selecionar · A seta · R retângulo · N passo · T texto · H realçar · P lápis · B ocultar · C recortar",
     "tools": {
       "select": "Selecionar",
       "arrow": "Seta",
@@ -172,13 +206,18 @@
       "text": "Texto",
       "highlight": "Destaque",
       "pen": "Caneta",
-      "blur": "Pixelizar"
+      "blur": "Pixelizar",
+      "step": "Passo numerado",
+      "crop": "Recortar"
     },
     "style": {
       "color": "Cor",
       "colorAria": "Cor {color}",
       "thickness": "Espessura",
-      "font": "Fonte"
+      "font": "Fonte",
+      "obscure": "Ocultar",
+      "pixelate": "Pixelizar",
+      "blur": "Desfocar"
     },
     "loadingImage": "Carregando imagem…",
     "empty": "Faça uma captura para começar a editar.",
@@ -190,7 +229,13 @@
       "off": "Compressão desativada — exportar como PNG",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "A calcular tamanhos…"
-    }
+    },
+    "copyText": "Copiar texto",
+    "pin": "Fixar no ecrã",
+    "ocrUnsupported": "O reconhecimento de texto só está disponível no macOS",
+    "ocrEmpty": "Nenhum texto encontrado nesta captura",
+    "ocrCopied": "Texto copiado para a área de transferência",
+    "resetCrop": "Remover recorte"
   },
   "pendingCapture": {
     "title": "Captura pronta, mas o editor não abriu",
@@ -208,21 +253,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Captura de tela e região",
-          "Anotação básica",
+          "Captura de ecrã, janela e região",
+          "Captura com scroll",
+          "Gravação de GIF",
+          "Copiar texto (OCR)",
+          "Fixar no ecrã",
           "Histórico local",
-          "CLI e esquema de URL",
-          "Atalhos globais"
+          "CLI, esquema de URL e atalhos globais"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Tudo do Community",
-          "OCR local",
-          "Captura com rolagem",
-          "Gravação em GIF",
-          "Fixar na tela",
           "Temas personalizados"
         ]
       },
@@ -313,7 +356,14 @@
     "driftNoBackup": "O macOS desativou as capturas do sistema sem backup. Repare o estado para reativá-las.",
     "driftGeneric": "O estado de captura do sistema não corresponde às configurações.",
     "macosPermissionGrantedNoDisplays": "A Gravação de Tela está permitida, mas nenhuma tela foi detectada. Isso pode ocorrer em máquinas virtuais ou ambientes CI.",
-    "generic": "Algo deu errado"
+    "generic": "Algo deu errado",
+    "textRecognitionFailed": "Não foi possível ler o texto desta captura",
+    "pinFailed": "Não foi possível fixar a imagem",
+    "captureAlreadyRunning": "Já existe uma captura em curso",
+    "invalidRegion": "Essa região não é válida",
+    "scrollNothingCaptured": "Não houve deslocamento, por isso não havia nada para unir",
+    "gifNothingRecorded": "A gravação não produziu fotogramas",
+    "overlayNotFound": "O seletor de região não está disponível"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +410,21 @@
     "quit": "Sair",
     "copy": "Copiar",
     "revealInFinder": "Mostrar no Finder"
+  },
+  "pin": {
+    "close": "Fechar imagem fixada"
+  },
+  "windowPicker": {
+    "title": "Capturar janela",
+    "subtitle": "Escolhe a janela que queres",
+    "back": "Voltar",
+    "refresh": "Atualizar",
+    "search": "Filtrar por app ou título",
+    "loading": "A procurar janelas…",
+    "empty": "Não há janelas para capturar",
+    "otherSpace": "outro ambiente de trabalho"
+  },
+  "countdown": {
+    "waiting": "A capturar em {seconds}"
   }
 }

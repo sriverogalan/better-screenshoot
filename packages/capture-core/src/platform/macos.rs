@@ -33,6 +33,14 @@ const SYSTEM_UI_OWNERS: &[&str] = &[
     "TextInputMenuAgent",
     "TextInputSwitcher",
     "ControlStrip",
+    // Accessibility and input helpers that expose invisible overlay windows.
+    "Accessibility Services",
+    "AccessibilityVisualsAgent",
+    "CursorUIViewService",
+    "AutoFill",
+    "AutoFillHelper",
+    "WallpaperAgent",
+    "universalaccessd",
 ];
 
 /// Menu-bar icons are tiny (well under 60px in either dimension); real app windows are not.
@@ -63,6 +71,9 @@ struct RawWindow {
     width: u32,
     height: u32,
     on_screen: bool,
+    /// `kCGWindowLayer`. Real application windows sit at layer 0; menu-bar extras,
+    /// tooltips, overlays and accessibility helpers use higher layers.
+    layer: i32,
 }
 
 fn cf_dict_value(dict: &CFDictionary, key: &str) -> Option<*const c_void> {
@@ -145,6 +156,7 @@ fn list_raw_windows() -> Vec<RawWindow> {
                 width,
                 height,
                 on_screen: cf_dict_bool(dict, "kCGWindowIsOnscreen").unwrap_or(false),
+                layer: cf_dict_i32(dict, "kCGWindowLayer").unwrap_or(0),
             });
         }
 
@@ -162,7 +174,15 @@ fn is_capturable_raw_window(window: &RawWindow, own_pid: u32) -> bool {
     if SYSTEM_UI_OWNERS.contains(&window.app_name.as_str()) {
         return false;
     }
-    window.width >= MIN_CAPTURABLE_WINDOW_SIZE && window.height >= MIN_CAPTURABLE_WINDOW_SIZE
+    // Layer 0 is the normal application window layer. Anything above it is a floating
+    // panel, tooltip, overlay or system chrome, none of which the user means to capture.
+    if window.layer != 0 {
+        return false;
+    }
+    // Untitled windows are usually helper surfaces; keep titled ones only.
+    window.width >= MIN_CAPTURABLE_WINDOW_SIZE
+        && window.height >= MIN_CAPTURABLE_WINDOW_SIZE
+        && (!window.title.trim().is_empty() || window.width * window.height > 250_000)
 }
 
 /// Brings the owning app (and whichever Space its window lives on) to the front.
@@ -313,5 +333,88 @@ impl CaptureProvider for MacOSProvider {
             .capture_region(x, y, width, height)
             .map_err(|e| CaptureError::CaptureFailed(e.to_string()))?;
         encode_png(image)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn raw(app_name: &str, title: &str, width: u32, height: u32, layer: i32) -> RawWindow {
+        RawWindow {
+            id: 1,
+            pid: 4242,
+            app_name: app_name.into(),
+            title: title.into(),
+            x: 0,
+            y: 0,
+            width,
+            height,
+            on_screen: true,
+            layer,
+        }
+    }
+
+    #[test]
+    fn keeps_a_normal_titled_app_window() {
+        assert!(is_capturable_raw_window(
+            &raw("Brave Browser", "YouTube", 1440, 900, 0),
+            1
+        ));
+    }
+
+    #[test]
+    fn keeps_a_large_untitled_window() {
+        // Some apps report no title but are clearly real windows.
+        assert!(is_capturable_raw_window(
+            &raw("Some App", "", 1200, 800, 0),
+            1
+        ));
+    }
+
+    #[test]
+    fn drops_floating_panels_and_overlays() {
+        // Small helper surfaces sit above layer 0 (tooltips, autofill, cursor helpers).
+        assert!(!is_capturable_raw_window(
+            &raw("CursorUIViewService", "CursorUIViewService", 64, 64, 8),
+            1
+        ));
+        assert!(!is_capturable_raw_window(
+            &raw("AutoFill", "AutoFill", 322, 251, 3),
+            1
+        ));
+    }
+
+    #[test]
+    fn drops_system_chrome_by_owner_name() {
+        for owner in [
+            "Control Center",
+            "Notification Center",
+            "Accessibility Services",
+            "AccessibilityVisualsAgent",
+            "Dock",
+        ] {
+            assert!(
+                !is_capturable_raw_window(&raw(owner, "Something", 400, 300, 0), 1),
+                "{owner} should never be listed"
+            );
+        }
+    }
+
+    #[test]
+    fn drops_our_own_windows() {
+        let own_pid = 4242;
+        assert!(!is_capturable_raw_window(
+            &raw("Better Screenshoot", "History", 980, 660, 0),
+            own_pid
+        ));
+    }
+
+    #[test]
+    fn drops_tiny_untitled_windows() {
+        assert!(!is_capturable_raw_window(
+            &raw("Some App", "", 40, 30, 0),
+            1
+        ));
     }
 }

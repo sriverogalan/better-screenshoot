@@ -3,10 +3,11 @@ import { useEditorHistory } from "./useEditorHistory"
 
 describe("useEditorHistory", () => {
   it("starts with empty annotations, empty history, and index -1", () => {
-    const { annotations, history, historyIndex } = useEditorHistory()
+    const { annotations, history, historyIndex, crop } = useEditorHistory()
     expect(annotations.value).toEqual([])
     expect(history.value).toEqual([])
     expect(historyIndex.value).toBe(-1)
+    expect(crop.value).toBeNull()
   })
 
   it("pushHistory adds a snapshot and increments index", () => {
@@ -17,6 +18,7 @@ describe("useEditorHistory", () => {
 
     expect(history.value).toHaveLength(1)
     expect(historyIndex.value).toBe(0)
+    expect(history.value[0].annotations[0].id).toBe("a1")
   })
 
   it("undo returns true and restores the previous snapshot", () => {
@@ -68,14 +70,17 @@ describe("useEditorHistory", () => {
     expect(redo()).toBe(false)
   })
 
-  it("resetHistory clears annotations, history, and index", () => {
-    const { annotations, history, historyIndex, pushHistory, resetHistory } = useEditorHistory()
+  it("resetHistory clears annotations, history, index and crop", () => {
+    const { annotations, crop, history, historyIndex, pushHistory, resetHistory } =
+      useEditorHistory()
 
     annotations.value = [{ id: "a1", tool: "arrow" } as any]
+    crop.value = { x: 0, y: 0, width: 10, height: 10 }
     pushHistory()
     resetHistory()
 
     expect(annotations.value).toEqual([])
+    expect(crop.value).toBeNull()
     expect(history.value).toEqual([])
     expect(historyIndex.value).toBe(-1)
   })
@@ -103,6 +108,44 @@ describe("useEditorHistory", () => {
     pushHistory()
 
     expect(history.value).toHaveLength(2)
-    expect(history.value[1][0].id).toBe("a3")
+    expect(history.value[1].annotations[0].id).toBe("a3")
+  })
+
+  it("undoes a crop as its own step", () => {
+    const { annotations, crop, pushHistory, undo, redo } = useEditorHistory()
+
+    annotations.value = []
+    pushHistory()
+
+    crop.value = { x: 20, y: 10, width: 200, height: 100 }
+    pushHistory()
+    expect(crop.value).not.toBeNull()
+
+    expect(undo()).toBe(true)
+    expect(crop.value).toBeNull()
+
+    expect(redo()).toBe(true)
+    expect(crop.value).toEqual({ x: 20, y: 10, width: 200, height: 100 })
+  })
+
+  it("keeps snapshots independent of later mutations", () => {
+    const { annotations, crop, pushHistory, undo } = useEditorHistory()
+
+    annotations.value = [{ id: "a1", tool: "arrow" } as any]
+    crop.value = { x: 0, y: 0, width: 100, height: 100 }
+    pushHistory()
+
+    // Mutate the live state after the snapshot was taken.
+    annotations.value[0].id = "mutated"
+    annotations.value.push({ id: "a2", tool: "rect" } as any)
+    crop.value.width = 999
+
+    // A new step, then undo back to the snapshot above.
+    pushHistory()
+    undo()
+
+    expect(annotations.value).toHaveLength(1)
+    expect(annotations.value[0].id).toBe("a1")
+    expect(crop.value).toEqual({ x: 0, y: 0, width: 100, height: 100 })
   })
 })

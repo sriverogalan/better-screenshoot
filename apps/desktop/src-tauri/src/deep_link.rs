@@ -33,8 +33,12 @@ fn parse_action(url: &str) -> Option<String> {
 
 fn dispatch_action(app: &AppHandle, action: &str) {
     match action {
-        "capture-area" | "capture-screen" | "open-history" => {
+        "capture-area" | "capture-screen" | "capture-window" | "capture-scroll"
+        | "open-history" => {
             handle_hotkey_action(app, action);
+        }
+        "capture-gif" => {
+            handle_hotkey_action(app, "capture-gif");
         }
         "open-settings" => show_main_window(app, "/settings"),
         _ => {}

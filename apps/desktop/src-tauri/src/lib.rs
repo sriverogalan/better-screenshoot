@@ -2,7 +2,9 @@ mod app_log;
 mod capture_prep;
 mod capture_session;
 mod commands;
+mod countdown;
 mod deep_link;
+mod desktop_cleanup;
 mod display_geometry;
 mod errors;
 mod instance_forward;
@@ -95,6 +97,8 @@ pub fn run() {
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
             load_settings(&handle, state.inner())?;
+            // A crash during a capture could have left the desktop icons hidden.
+            desktop_cleanup::restore_if_left_hidden(&handle);
             tray::setup_tray(&handle)?;
 
             #[cfg(target_os = "macos")]
@@ -164,6 +168,21 @@ pub fn run() {
             commands::complete_area_capture,
             commands::capture_area_interactive,
             commands::capture_via_portal,
+            commands::list_capture_windows,
+            commands::capture_window,
+            commands::capture_scroll_region,
+            commands::capture_gif_region,
+            commands::start_region_tool,
+            commands::pending_region_tool,
+            commands::clear_pending_region_tool,
+            commands::complete_region_tool,
+            commands::pin_capture,
+            commands::pin_capture_data,
+            commands::close_pin_window,
+            commands::extract_text,
+            commands::ocr_supported,
+            commands::desktop_cleanup_supported,
+            commands::copy_text_to_clipboard,
             commands::peek_pending_capture,
             commands::take_pending_capture,
             commands::clear_pending_capture,
@@ -178,6 +197,9 @@ pub fn run() {
             commands::save_image_with_dialog,
             commands::get_history,
             commands::delete_history_item,
+            commands::set_capture_favorite,
+            commands::set_capture_tags,
+            commands::list_tags,
             commands::get_settings,
             commands::update_settings,
             commands::reload_settings,
@@ -197,6 +219,8 @@ pub fn run() {
             window_layout::exit_main_editor_mode,
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
+            shortcuts::request_overlay_preview,
+            shortcuts::close_region_selector,
             tray::update_tray_tooltip,
         ])
         .build(tauri::generate_context!())

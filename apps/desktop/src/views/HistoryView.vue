@@ -1,17 +1,26 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
+  IconAppWindow,
   IconCopy,
   IconCrop,
   IconDeviceDesktop,
   IconEdit,
   IconFolderOpen,
+  IconLayoutBottombar,
   IconLoader2,
+  IconPin,
+  IconSearch,
+  IconStar,
+  IconStarFilled,
+  IconTag,
   IconTrash,
+  IconVideo,
+  IconX,
 } from "@tabler/icons-vue";
 import type { CaptureRecord } from "@better-screenshoot/shared-types";
 import type { SavedCapture } from "../lib/tauri";
@@ -19,8 +28,12 @@ import {
   copyImageToClipboard,
   deleteHistoryItem,
   getHistory,
+  listTags,
   openCaptureInEditor,
+  pinCapture,
   readCaptureDataUrl,
+  setCaptureFavorite,
+  setCaptureTags,
 } from "../lib/tauri";
 import { useCapturePermissions } from "../composables/useCapturePermissions";
 import { useSettingsStore } from "../stores/settings";
@@ -30,8 +43,9 @@ import type { AppErrorPayload } from "../i18n/resolveError";
 import PendingCaptureBanner from "../components/PendingCaptureBanner.vue";
 import AlertBanner from "../components/ui/AlertBanner.vue";
 import AppButton from "../components/ui/AppButton.vue";
-import AppKbd from "../components/ui/AppKbd.vue";
 import AppContextMenu, { type ContextMenuItem } from "../components/ui/AppContextMenu.vue";
+import AppDialog from "../components/ui/AppDialog.vue";
+import AppTextField from "../components/ui/AppTextField.vue";
 import PageScaffold from "../components/ui/PageScaffold.vue";
 
 const { t, locale } = useI18n();
@@ -40,6 +54,17 @@ const loading = ref(true);
 const openingId = ref<string | null>(null);
 const error = ref<string | null>(null);
 const contextMenu = ref<{ x: number; y: number; item: CaptureRecord } | null>(null);
+const searchTerm = ref("");
+const favoritesOnly = ref(false);
+const knownTags = ref<string[]>([]);
+const tagEditor = ref<{ item: CaptureRecord; draft: string[]; value: string } | null>(null);
+
+/** Tags the user already uses that this capture does not have yet. */
+const availableTags = computed(() => {
+  const editor = tagEditor.value;
+  if (!editor) return [];
+  return knownTags.value.filter((tag) => !editor.draft.includes(tag));
+});
 
 const settingsStore = useSettingsStore();
 const { permissionMessage, devBinaryPath, checkPermissions, requestPermission } =
@@ -58,18 +83,54 @@ const captureActions = computed(() => [
     hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_screen),
     icon: IconDeviceDesktop,
   },
+  {
+    action: "capture-window" as const,
+    label: t("history.captureWindow"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_window),
+    icon: IconAppWindow,
+  },
+  {
+    action: "capture-scroll" as const,
+    label: t("history.captureScroll"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_scroll),
+    icon: IconLayoutBottombar,
+  },
+  {
+    action: "capture-gif" as const,
+    label: t("history.captureGif"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_gif),
+    icon: IconVideo,
+  },
 ]);
 
-const subtitle = computed(() =>
-  loading.value ? undefined : t("history.count", { count: items.value.length }, items.value.length),
+const isSearching = computed(
+  () => searchTerm.value.trim().length > 0 || favoritesOnly.value,
 );
 
-const contextMenuItems = computed<ContextMenuItem[]>(() => [
-  { id: "open", label: t("history.openInEditor"), icon: IconEdit },
-  { id: "copy", label: t("menubar.copy"), icon: IconCopy },
-  { id: "reveal", label: t("menubar.revealInFinder"), icon: IconFolderOpen },
-  { id: "delete", label: t("history.deleteCapture"), icon: IconTrash, danger: true, separatorBefore: true },
-]);
+const subtitle = computed(() => {
+  if (loading.value) return undefined;
+  return t("history.count", { count: items.value.length }, items.value.length);
+});
+
+const contextMenuItems = computed<ContextMenuItem[]>(() => {
+  const item = contextMenu.value?.item;
+  if (!item) return [];
+  const isGif = item.file_path.toLowerCase().endsWith(".gif");
+  // Recordings are not editable in the PNG editor, so they only offer file actions.
+  return [
+    ...(isGif ? [] : [{ id: "open", label: t("history.openInEditor"), icon: IconEdit }]),
+    ...(isGif ? [] : [{ id: "copy", label: t("menubar.copy"), icon: IconCopy }]),
+    { id: "pin", label: t("history.pin"), icon: IconPin },
+    {
+      id: "favorite",
+      label: item.favorite ? t("history.unfavorite") : t("history.favorite"),
+      icon: item.favorite ? IconStarFilled : IconStar,
+    },
+    { id: "tags", label: t("history.editTags"), icon: IconTag },
+    { id: "reveal", label: t("menubar.revealInFinder"), icon: IconFolderOpen },
+    { id: "delete", label: t("history.deleteCapture"), icon: IconTrash, danger: true, separatorBefore: true },
+  ];
+});
 
 const dayFormatter = computed(
   () => new Intl.DateTimeFormat(locale.value, { dateStyle: "full" }),
@@ -105,11 +166,16 @@ const groups = computed(() => {
   return ordered;
 });
 
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+
 async function load() {
   loading.value = true;
   error.value = null;
   try {
-    items.value = await getHistory();
+    items.value = await getHistory(500, {
+      query: searchTerm.value,
+      favoritesOnly: favoritesOnly.value,
+    });
   } catch (err) {
     error.value =
       err instanceof Error
@@ -117,6 +183,23 @@ async function load() {
         : t("errors.loadHistoryFailed");
   } finally {
     loading.value = false;
+  }
+}
+
+/** Reloads once typing pauses, so every keystroke does not hit the database. */
+function scheduleSearch() {
+  if (searchTimer !== null) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    void load();
+  }, 180);
+}
+
+async function refreshTags() {
+  try {
+    knownTags.value = await listTags();
+  } catch {
+    knownTags.value = [];
   }
 }
 
@@ -129,7 +212,17 @@ function previewSrc(path: string) {
   return convertFileSrc(path);
 }
 
+function isRecording(filePath: string) {
+  return filePath.toLowerCase().endsWith(".gif");
+}
+
 async function openInEditor(id: string) {
+  const record = items.value.find((item) => item.id === id);
+  if (record && isRecording(record.file_path)) {
+    await revealItemInDir(record.file_path);
+    return;
+  }
+
   openingId.value = id;
   try {
     await openCaptureInEditor(id);
@@ -143,8 +236,56 @@ async function openInEditor(id: string) {
   }
 }
 
+async function toggleFavorite(item: CaptureRecord) {
+  const next = !item.favorite;
+  await setCaptureFavorite(item.id, next);
+  item.favorite = next;
+  if (favoritesOnly.value) {
+    // The row no longer belongs to this filtered view, so the list has to be rebuilt.
+    await load();
+  }
+}
+
 function openContextMenu(event: MouseEvent, item: CaptureRecord) {
   contextMenu.value = { x: event.clientX, y: event.clientY, item };
+}
+
+function openTagEditor(item: CaptureRecord) {
+  tagEditor.value = { item, draft: [...item.tags], value: "" };
+}
+
+function addTagFromInput() {
+  const editor = tagEditor.value;
+  if (!editor) return;
+  const raw = editor.value.trim().toLowerCase();
+  if (!raw) return;
+  if (!editor.draft.includes(raw)) {
+    editor.draft = [...editor.draft, raw];
+  }
+  editor.value = "";
+}
+
+function pickExistingTag(tag: string) {
+  const editor = tagEditor.value;
+  if (!editor) return;
+  if (!editor.draft.includes(tag)) {
+    editor.draft = [...editor.draft, tag];
+  }
+}
+
+function removeDraftTag(tag: string) {
+  const editor = tagEditor.value;
+  if (!editor) return;
+  editor.draft = editor.draft.filter((item) => item !== tag);
+}
+
+async function saveTags() {
+  const editor = tagEditor.value;
+  if (!editor) return;
+  await setCaptureTags(editor.item.id, editor.draft);
+  editor.item.tags = [...editor.draft];
+  tagEditor.value = null;
+  await refreshTags();
 }
 
 async function onContextMenuSelect(id: string) {
@@ -157,6 +298,12 @@ async function onContextMenuSelect(id: string) {
   } else if (id === "copy") {
     const dataUrl = await readCaptureDataUrl(item.file_path);
     await copyImageToClipboard(dataUrl.replace(/^data:image\/png;base64,/, ""));
+  } else if (id === "pin") {
+    await pinCapture(item.file_path);
+  } else if (id === "favorite") {
+    await toggleFavorite(item);
+  } else if (id === "tags") {
+    openTagEditor(item);
   } else if (id === "reveal") {
     await revealItemInDir(item.file_path);
   } else if (id === "delete") {
@@ -166,8 +313,11 @@ async function onContextMenuSelect(id: string) {
 
 let unlisteners: UnlistenFn[] = [];
 
+watch(searchTerm, scheduleSearch);
+watch(favoritesOnly, () => void load());
+
 onMounted(async () => {
-  await Promise.all([load(), checkPermissions(), settingsStore.load()]);
+  await Promise.all([load(), checkPermissions(), settingsStore.load(), refreshTags()]);
   unlisteners = await Promise.all([
     listen("history-changed", () => {
       void load();
@@ -182,6 +332,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  if (searchTimer !== null) clearTimeout(searchTimer);
   unlisteners.forEach((unlisten) => unlisten());
 });
 </script>
@@ -207,9 +358,51 @@ onUnmounted(() => {
         {{ error }}
       </AlertBanner>
 
+      <div class="mb-4 flex items-center gap-2">
+        <div class="relative min-w-0 flex-1">
+          <IconSearch
+            class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-tertiary"
+            stroke-width="2"
+            aria-hidden="true"
+          />
+          <AppTextField
+            v-model="searchTerm"
+            type="search"
+            :placeholder="t('history.searchPlaceholder')"
+            :aria-label="t('history.searchPlaceholder')"
+            class="pl-8"
+          />
+        </div>
+        <button
+          type="button"
+          class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-subhead shadow-control transition-colors"
+          :class="
+            favoritesOnly
+              ? 'bg-sidebar font-semibold text-rail-fg'
+              : 'bg-control text-fg hover:bg-control-hover'
+          "
+          :aria-pressed="favoritesOnly"
+          :aria-label="t('history.onlyFavorites')"
+          @click="favoritesOnly = !favoritesOnly"
+        >
+          <IconStarFilled v-if="favoritesOnly" class="size-3.5" stroke-width="2" />
+          <IconStar v-else class="size-3.5" stroke-width="2" />
+          {{ t("history.favorites") }}
+        </button>
+      </div>
+
       <div v-if="loading" class="flex flex-1 items-center justify-center gap-2 text-fg-muted">
         <IconLoader2 class="size-4 animate-spin" aria-hidden="true" />
         <span>{{ t("history.loadingCaptures") }}</span>
+      </div>
+
+      <div
+        v-else-if="items.length === 0 && isSearching"
+        class="flex flex-1 flex-col items-center justify-center pb-10 text-center"
+      >
+        <IconSearch class="size-8 text-fg-tertiary" stroke-width="1.5" aria-hidden="true" />
+        <p class="mt-2 text-title3 font-semibold text-fg">{{ t("history.noMatches") }}</p>
+        <p class="mt-1 text-body text-fg-muted">{{ t("history.noMatchesHint") }}</p>
       </div>
 
       <div
@@ -230,7 +423,9 @@ onUnmounted(() => {
               <component :is="capture.icon" class="size-4 text-fg-muted" stroke-width="1.75" />
               {{ capture.label }}
             </span>
-            <AppKbd>{{ capture.hotkey }}</AppKbd>
+            <span class="shrink-0 text-caption tabular-nums tracking-wide text-fg-muted">
+              {{ capture.hotkey }}
+            </span>
           </li>
         </ul>
         <p class="mt-3 max-w-sm text-body text-fg-muted">{{ t("history.emptyHint") }}</p>
@@ -285,7 +480,28 @@ onUnmounted(() => {
                 </button>
                 <button
                   type="button"
-                  class="absolute right-2 top-2 z-[2] flex size-7 items-center justify-center rounded-full bg-group text-fg opacity-0 shadow-control hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
+                  class="absolute right-2 top-2 z-[2] flex size-7 items-center justify-center rounded-full bg-group shadow-control hover:text-canary focus-visible:opacity-100"
+                  :class="
+                    item.favorite
+                      ? 'text-canary opacity-100'
+                      : 'text-fg opacity-0 group-hover:opacity-100'
+                  "
+                  :aria-label="
+                    item.favorite ? t('history.unfavorite') : t('history.favorite')
+                  "
+                  :aria-pressed="item.favorite"
+                  @click.stop="toggleFavorite(item)"
+                >
+                  <IconStarFilled
+                    v-if="item.favorite"
+                    class="size-3.5"
+                    stroke-width="2"
+                  />
+                  <IconStar v-else class="size-3.5" stroke-width="2" />
+                </button>
+                <button
+                  type="button"
+                  class="absolute right-11 top-2 z-[2] flex size-7 items-center justify-center rounded-full bg-group text-fg opacity-0 shadow-control hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
                   :aria-label="t('history.deleteCapture')"
                   :title="t('history.deleteCapture')"
                   @click.stop="remove(item.id)"
@@ -297,6 +513,18 @@ onUnmounted(() => {
                 <span class="truncate">{{ formatTime(item.created_at) }}</span>
                 <span class="shrink-0 text-fg-muted">{{ item.width }} × {{ item.height }}</span>
               </p>
+              <div v-if="item.tags.length > 0" class="mt-1.5 flex flex-wrap gap-1">
+                <button
+                  v-for="tag in item.tags"
+                  :key="tag"
+                  type="button"
+                  class="rounded-full bg-group px-2 py-0.5 text-caption text-fg-muted hover:text-fg"
+                  :aria-label="t('history.filterByTag', { tag })"
+                  @click="searchTerm = tag"
+                >
+                  {{ tag }}
+                </button>
+              </div>
             </li>
           </ul>
         </section>
@@ -311,5 +539,62 @@ onUnmounted(() => {
       @select="onContextMenuSelect"
       @close="contextMenu = null"
     />
+
+    <AppDialog
+      :open="tagEditor !== null"
+      :title="t('history.editTags')"
+      :description="t('history.editTagsHint')"
+      @close="tagEditor = null"
+    >
+      <div v-if="tagEditor" class="flex flex-col gap-3">
+        <div class="flex flex-wrap gap-1.5">
+          <span
+            v-for="tag in tagEditor.draft"
+            :key="tag"
+            class="inline-flex items-center gap-1 rounded-full bg-group px-2 py-0.5 text-caption text-fg"
+          >
+            {{ tag }}
+            <button
+              type="button"
+              class="text-fg-muted hover:text-danger"
+              :aria-label="t('history.removeTag', { tag })"
+              @click="removeDraftTag(tag)"
+            >
+              <IconX class="size-3" stroke-width="2.5" />
+            </button>
+          </span>
+          <span v-if="tagEditor.draft.length === 0" class="text-caption text-fg-muted">
+            {{ t("history.noTagsYet") }}
+          </span>
+        </div>
+
+        <AppTextField
+          v-model="tagEditor.value"
+          :placeholder="t('history.addTag')"
+          :aria-label="t('history.addTag')"
+          @change="addTagFromInput"
+          @keydown.enter.prevent="addTagFromInput"
+        />
+
+        <div v-if="availableTags.length > 0" class="flex flex-wrap gap-1.5">
+          <button
+            v-for="tag in availableTags"
+            :key="tag"
+            type="button"
+            class="rounded-full bg-hover px-2 py-0.5 text-caption text-fg-muted hover:text-fg"
+            @click="pickExistingTag(tag)"
+          >
+            {{ tag }}
+          </button>
+        </div>
+      </div>
+
+      <template #footer>
+        <AppButton size="sm" @click="tagEditor = null">{{ t("common.cancel") }}</AppButton>
+        <AppButton size="sm" variant="primary" @click="saveTags">
+          {{ t("history.saveTags") }}
+        </AppButton>
+      </template>
+    </AppDialog>
   </PageScaffold>
 </template>

@@ -9,13 +9,23 @@ description = "Cross-platform screen capture engine for Better Screenshoot"
 [dependencies]
 serde = { workspace = true }
 thiserror = { workspace = true }
-image = { workspace = true }
+image = { workspace = true, features = ["gif"] }
 xcap = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3.2", features = ["libc"] }
-objc2-core-foundation = "0.3.2"
+objc2-core-foundation = { version = "0.3.2", features = ["CFData"] }
 objc2-core-graphics = "0.3.2"
+objc2-image-io = { version = "0.3.2", features = ["CGImageSource"] }
+objc2-vision = { version = "0.3.2", features = [
+    "VNRequestHandler",
+    "VNRecognizeTextRequest",
+    "VNRequest",
+    "VNObservation",
+    "VNTypes",
+] }
+objc2 = "0.6"
+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDictionary", "NSString"] }
 dispatch2 = "0.3.1"
 libc = "0.2"
 

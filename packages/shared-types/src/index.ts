@@ -29,6 +29,7 @@ export interface CaptureRecord {
   height: number;
   created_at: string;
   tags: string[];
+  favorite: boolean;
 }
 
 export type CaptureMode = "screen" | "area";
@@ -46,11 +47,16 @@ export interface AppSettings {
   locale: AppLocale;
   onboarding_completed: boolean;
   appearance: AppAppearance;
+  capture_delay_secs: number;
+  hide_desktop_icons: boolean;
 }
 
 export interface HotkeyConfig {
   capture_area: string;
   capture_screen: string;
+  capture_window: string;
+  capture_scroll: string;
+  capture_gif: string;
   open_history: string;
 }
 
@@ -63,12 +69,17 @@ export type AppLocale = "en" | "es" | "fr" | "de" | "pt" | "it";
 export type DeepLinkAction =
   | "capture-area"
   | "capture-screen"
+  | "capture-window"
+  | "capture-scroll"
   | "open-history"
   | "open-settings";
 
 export const DEFAULT_HOTKEYS: HotkeyConfig = {
   capture_area: "CommandOrControl+Shift+X",
   capture_screen: "CommandOrControl+Shift+Option+S",
+  capture_window: "CommandOrControl+Shift+Option+W",
+  capture_scroll: "CommandOrControl+Shift+Option+L",
+  capture_gif: "CommandOrControl+Shift+Option+G",
   open_history: "CommandOrControl+Shift+H",
 };
 
@@ -89,4 +100,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   locale: "en",
   onboarding_completed: false,
   appearance: "auto",
+  capture_delay_secs: 0,
+  hide_desktop_icons: false,
 };
