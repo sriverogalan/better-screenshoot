@@ -90,7 +90,11 @@ impl CaptureProvider for WindowsProvider {
         encode_png(image)
     }
 
-    fn capture_region(&self, display_id: u32, region: Region) -> CaptureResult<CaptureImage> {
+    fn capture_region_rgba(
+        &self,
+        display_id: u32,
+        region: Region,
+    ) -> CaptureResult<image::RgbaImage> {
         if !region.validate() {
             return Err(CaptureError::InvalidRegion {
                 message: "width and height must be greater than zero".into(),
@@ -98,9 +102,8 @@ impl CaptureProvider for WindowsProvider {
         }
         let monitor = Self::find_monitor(display_id)?;
         let (x, y, width, height) = region_to_u32(region)?;
-        let image = monitor
+        monitor
             .capture_region(x, y, width, height)
-            .map_err(|e| CaptureError::CaptureFailed(e.to_string()))?;
-        encode_png(image)
+            .map_err(|e| CaptureError::CaptureFailed(e.to_string()))
     }
 }

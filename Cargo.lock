@@ -839,6 +839,7 @@ name = "capture-core"
 version = "0.9.0"
 dependencies = [
  "dispatch2",
+ "gif",
  "image",
  "libc",
  "objc2",
