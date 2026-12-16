@@ -47,7 +47,20 @@ Uninstall:
 brew uninstall --cask better-screenshoot
 ```
 
-> **Requirements:** macOS 12.0 (Monterey) or later · **Screen Recording** permission (the app walks you through it on first launch).
+> **Requirements:** macOS 12.0 (Monterey) or later · **Apple Silicon only** (no Intel build yet) · **Screen Recording** permission (the app walks you through it on first launch).
+
+<details>
+<summary>Installing from the DMG instead</summary>
+
+The releases are not signed with an Apple Developer certificate, so macOS blocks a
+direct download. After dragging the app to Applications, run this once:
+
+```sh
+xattr -cr "/Applications/Better Screenshoot.app"
+```
+
+Homebrew does this for you, which is why it is the recommended path.
+</details>
 
 ## How to use
 
