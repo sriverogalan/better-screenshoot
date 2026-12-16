@@ -35,7 +35,11 @@
     "openMacosPermissions": "Open macOS permissions",
     "devBinary": "Dev binary: {path}",
     "count": "No captures | 1 capture | {count} captures",
-    "openInEditor": "Open in Editor"
+    "openInEditor": "Open in Editor",
+    "captureWindow": "Capture window",
+    "captureScroll": "Scrolling capture",
+    "captureGif": "Record GIF",
+    "pin": "Pin on screen"
   },
   "settings": {
     "title": "Settings",
@@ -101,7 +105,10 @@
       "recording": "Recording…",
       "pressKeys": "Press keys",
       "clickToRecord": "Click to record",
-      "footer": "Click a shortcut and press the new key combination. Press Esc to cancel."
+      "footer": "Click a shortcut and press the new key combination. Press Esc to cancel.",
+      "captureWindow": "Capture window",
+      "captureScroll": "Scrolling capture",
+      "captureGif": "Record GIF"
     },
     "license": {
       "currentPlan": "Current plan:",
@@ -155,7 +162,9 @@
   "overlay": {
     "regionSelector": "Capture region selector",
     "preparing": "Preparing capture…",
-    "hint": "Drag to select · Esc to cancel"
+    "hint": "Drag to select · Esc to cancel",
+    "hintScroll": "Pick a region · scroll it while it captures · Esc cancels",
+    "hintGif": "Pick a region to record as a GIF"
   },
   "editor": {
     "title": "Editor",
@@ -190,7 +199,12 @@
       "off": "Compress off — export as PNG",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "Estimating sizes…"
-    }
+    },
+    "copyText": "Copy text",
+    "pin": "Pin on screen",
+    "ocrUnsupported": "Text recognition is only available on macOS",
+    "ocrEmpty": "No text found in this capture",
+    "ocrCopied": "Text copied to the clipboard"
   },
   "pendingCapture": {
     "title": "Capture ready but editor did not open",
@@ -208,21 +222,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Screen and region capture",
-          "Basic annotation",
+          "Screen, window and region capture",
+          "Scrolling capture",
+          "GIF recording",
+          "Copy text (OCR)",
+          "Pin on screen",
           "Local history",
-          "CLI and URL scheme",
-          "Global shortcuts"
+          "CLI, URL scheme and global shortcuts"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Everything in Community",
-          "Local OCR",
-          "Scrolling capture",
-          "GIF recording",
-          "Pin to screen",
           "Custom themes"
         ]
       },
@@ -313,7 +325,14 @@
     "driftNoBackup": "macOS has system captures disabled with no backup. Repair the state to re-enable them.",
     "driftGeneric": "System capture state does not match settings.",
     "macosPermissionGrantedNoDisplays": "Screen Recording is allowed, but no displays were detected. This can happen in VMs or CI environments.",
-    "generic": "Something went wrong"
+    "generic": "Something went wrong",
+    "textRecognitionFailed": "Could not read the text in this capture",
+    "pinFailed": "Could not pin the image",
+    "captureAlreadyRunning": "A capture is already running",
+    "invalidRegion": "That region is not valid",
+    "scrollNothingCaptured": "Nothing scrolled, so there was nothing to stitch",
+    "gifNothingRecorded": "The recording produced no frames",
+    "overlayNotFound": "The region selector is not available"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +379,18 @@
     "quit": "Quit",
     "copy": "Copy",
     "revealInFinder": "Show in Finder"
+  },
+  "pin": {
+    "close": "Close pinned image"
+  },
+  "windowPicker": {
+    "title": "Capture window",
+    "subtitle": "Pick the window you want",
+    "back": "Back",
+    "refresh": "Refresh",
+    "search": "Filter by app or title",
+    "loading": "Looking for windows…",
+    "empty": "No windows to capture",
+    "otherSpace": "another desktop"
   }
 }

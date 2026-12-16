@@ -17,7 +17,25 @@ pub enum SystemCaptureMode {
 pub struct HotkeyConfig {
     pub capture_area: String,
     pub capture_screen: String,
+    #[serde(default = "default_window_hotkey")]
+    pub capture_window: String,
+    #[serde(default = "default_scroll_hotkey")]
+    pub capture_scroll: String,
+    #[serde(default = "default_gif_hotkey")]
+    pub capture_gif: String,
     pub open_history: String,
+}
+
+fn default_window_hotkey() -> String {
+    "CommandOrControl+Shift+Option+W".into()
+}
+
+fn default_scroll_hotkey() -> String {
+    "CommandOrControl+Shift+Option+L".into()
+}
+
+fn default_gif_hotkey() -> String {
+    "CommandOrControl+Shift+Option+G".into()
 }
 
 impl Default for HotkeyConfig {
@@ -25,6 +43,9 @@ impl Default for HotkeyConfig {
         Self {
             capture_area: "CommandOrControl+Shift+X".into(),
             capture_screen: "CommandOrControl+Shift+Option+S".into(),
+            capture_window: default_window_hotkey(),
+            capture_scroll: default_scroll_hotkey(),
+            capture_gif: default_gif_hotkey(),
             open_history: "CommandOrControl+Shift+H".into(),
         }
     }

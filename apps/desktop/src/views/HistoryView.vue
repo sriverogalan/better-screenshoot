@@ -5,13 +5,17 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
+  IconAppWindow,
   IconCopy,
   IconCrop,
   IconDeviceDesktop,
   IconEdit,
   IconFolderOpen,
+  IconLayoutBottombar,
   IconLoader2,
+  IconPin,
   IconTrash,
+  IconVideo,
 } from "@tabler/icons-vue";
 import type { CaptureRecord } from "@better-screenshoot/shared-types";
 import type { SavedCapture } from "../lib/tauri";
@@ -20,6 +24,7 @@ import {
   deleteHistoryItem,
   getHistory,
   openCaptureInEditor,
+  pinCapture,
   readCaptureDataUrl,
 } from "../lib/tauri";
 import { useCapturePermissions } from "../composables/useCapturePermissions";
@@ -58,18 +63,42 @@ const captureActions = computed(() => [
     hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_screen),
     icon: IconDeviceDesktop,
   },
+  {
+    action: "capture-window" as const,
+    label: t("history.captureWindow"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_window),
+    icon: IconAppWindow,
+  },
+  {
+    action: "capture-scroll" as const,
+    label: t("history.captureScroll"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_scroll),
+    icon: IconLayoutBottombar,
+  },
+  {
+    action: "capture-gif" as const,
+    label: t("history.captureGif"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_gif),
+    icon: IconVideo,
+  },
 ]);
 
 const subtitle = computed(() =>
   loading.value ? undefined : t("history.count", { count: items.value.length }, items.value.length),
 );
 
-const contextMenuItems = computed<ContextMenuItem[]>(() => [
-  { id: "open", label: t("history.openInEditor"), icon: IconEdit },
-  { id: "copy", label: t("menubar.copy"), icon: IconCopy },
-  { id: "reveal", label: t("menubar.revealInFinder"), icon: IconFolderOpen },
-  { id: "delete", label: t("history.deleteCapture"), icon: IconTrash, danger: true, separatorBefore: true },
-]);
+const contextMenuItems = computed<ContextMenuItem[]>(() => {
+  const item = contextMenu.value?.item;
+  const isGif = item ? item.file_path.toLowerCase().endsWith(".gif") : false;
+  // Recordings are not editable in the PNG editor, so they only offer file actions.
+  return [
+    ...(isGif ? [] : [{ id: "open", label: t("history.openInEditor"), icon: IconEdit }]),
+    ...(isGif ? [] : [{ id: "copy", label: t("menubar.copy"), icon: IconCopy }]),
+    { id: "pin", label: t("history.pin"), icon: IconPin },
+    { id: "reveal", label: t("menubar.revealInFinder"), icon: IconFolderOpen },
+    { id: "delete", label: t("history.deleteCapture"), icon: IconTrash, danger: true, separatorBefore: true },
+  ];
+});
 
 const dayFormatter = computed(
   () => new Intl.DateTimeFormat(locale.value, { dateStyle: "full" }),
@@ -129,7 +158,17 @@ function previewSrc(path: string) {
   return convertFileSrc(path);
 }
 
+function isRecording(filePath: string) {
+  return filePath.toLowerCase().endsWith(".gif");
+}
+
 async function openInEditor(id: string) {
+  const record = items.value.find((item) => item.id === id);
+  if (record && isRecording(record.file_path)) {
+    await revealItemInDir(record.file_path);
+    return;
+  }
+
   openingId.value = id;
   try {
     await openCaptureInEditor(id);
@@ -157,6 +196,8 @@ async function onContextMenuSelect(id: string) {
   } else if (id === "copy") {
     const dataUrl = await readCaptureDataUrl(item.file_path);
     await copyImageToClipboard(dataUrl.replace(/^data:image\/png;base64,/, ""));
+  } else if (id === "pin") {
+    await pinCapture(item.file_path);
   } else if (id === "reveal") {
     await revealItemInDir(item.file_path);
   } else if (id === "delete") {
@@ -230,7 +271,7 @@ onUnmounted(() => {
               <component :is="capture.icon" class="size-4 text-fg-muted" stroke-width="1.75" />
               {{ capture.label }}
             </span>
-            <AppKbd>{{ capture.hotkey }}</AppKbd>
+            <AppKbd v-if="capture.hotkey">{{ capture.hotkey }}</AppKbd>
           </li>
         </ul>
         <p class="mt-3 max-w-sm text-body text-fg-muted">{{ t("history.emptyHint") }}</p>

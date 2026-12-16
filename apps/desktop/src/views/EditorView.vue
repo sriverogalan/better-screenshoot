@@ -48,9 +48,13 @@ import {
 import {
   clearPendingCapture,
   copyImageToClipboard,
+  copyTextToClipboard,
   discardCapture,
   encodePngToJpeg,
   estimateImageSizes,
+  extractText,
+  ocrSupported,
+  pinCaptureData,
   saveImageToDisk,
   takePendingCapture,
 } from "../lib/tauri";
@@ -70,6 +74,10 @@ const draft = ref<DraftAnnotation | null>(null);
 const textEditor = ref<TextEditorState | null>(null);
 const actionBusy = ref(false);
 const actionError = ref<string | null>(null);
+const textBusy = ref(false);
+const ocrAvailable = ref(true);
+const editorNotice = ref<string | null>(null);
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 const compressExport = ref(false);
 const exportPngBytes = ref<number | null>(null);
 const exportJpegBytes = ref<number | null>(null);
@@ -684,6 +692,65 @@ function handleCopyAndSave() {
   void runEditorAction("save");
 }
 
+function showEditorNotice(message: string) {
+  if (noticeTimer !== null) {
+    clearTimeout(noticeTimer);
+  }
+  editorNotice.value = message;
+  noticeTimer = setTimeout(() => {
+    editorNotice.value = null;
+    noticeTimer = null;
+  }, 4000);
+}
+
+async function handleCopyText() {
+  if (textBusy.value || actionBusy.value || !konvaImage.value) return;
+
+  textBusy.value = true;
+  actionError.value = null;
+  try {
+    await prepareForExport();
+    const png = await exportPngBase64();
+    const result = await extractText(png);
+
+    if (!result.supported) {
+      showEditorNotice(t("editor.ocrUnsupported"));
+      return;
+    }
+    if (!result.text.trim()) {
+      showEditorNotice(t("editor.ocrEmpty"));
+      return;
+    }
+
+    await copyTextToClipboard(result.text);
+    showEditorNotice(t("editor.ocrCopied"));
+  } catch (err) {
+    actionError.value =
+      err instanceof Error ? err.message : t("errors.textRecognitionFailed");
+  } finally {
+    textBusy.value = false;
+  }
+}
+
+async function handlePin() {
+  if (actionBusy.value || !konvaImage.value) return;
+
+  actionBusy.value = true;
+  actionError.value = null;
+  try {
+    await prepareForExport();
+    const png = await exportPngBase64();
+    await pinCaptureData(png);
+    // The pinned image is its own always-on-top window, so the editor can step aside.
+    await closeEditor();
+  } catch (err) {
+    actionError.value =
+      err instanceof Error ? err.message : t("errors.pinFailed");
+  } finally {
+    actionBusy.value = false;
+  }
+}
+
 function handleUndo() {
   if (undo()) {
     textEditor.value = null;
@@ -721,8 +788,7 @@ watch(
 
 onMounted(async () => {
   const win = getCurrentWindow();
-  if (isCaptureSurfaceWindow(win.label)) {
-    await win.onCloseRequested(async (event) => {
+  if (isCaptureSurfaceWindow(win.label)) {    await win.onCloseRequested(async (event) => {
       event.preventDefault();
       await closeEditor();
     });
@@ -746,12 +812,22 @@ onMounted(async () => {
   if (imagePreviewSrc.value) {
     scheduleExportSizeEstimates();
   }
+
+  try {
+    ocrAvailable.value = await ocrSupported();
+  } catch {
+    ocrAvailable.value = false;
+  }
 });
 
 onUnmounted(() => {
   if (sizesEstimateTimer !== null) {
     clearTimeout(sizesEstimateTimer);
     sizesEstimateTimer = null;
+  }
+  if (noticeTimer !== null) {
+    clearTimeout(noticeTimer);
+    noticeTimer = null;
   }
   sizesEstimateToken += 1;
   events.cleanup();
@@ -793,9 +869,14 @@ onUnmounted(() => {
       :png-bytes="exportPngBytes"
       :jpeg-bytes="exportJpegBytes"
       :sizes-busy="sizesBusy"
+      :text-busy="textBusy"
+      :ocr-supported="ocrAvailable"
+      :notice="editorNotice"
       @update:compress="compressExport = $event"
       @copy-and-discard="handleCopyAndDiscard"
       @copy-and-save="handleCopyAndSave"
+      @copy-text="handleCopyText"
+      @pin="handlePin"
     />
 
     <div ref="canvasHost" class="relative min-h-0 h-full">

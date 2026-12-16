@@ -35,7 +35,11 @@
     "openMacosPermissions": "Abrir permisos de macOS",
     "devBinary": "Binario de desarrollo: {path}",
     "count": "Sin capturas | 1 captura | {count} capturas",
-    "openInEditor": "Abrir en el editor"
+    "openInEditor": "Abrir en el editor",
+    "captureWindow": "Capturar ventana",
+    "captureScroll": "Capturar con scroll",
+    "captureGif": "Grabar GIF",
+    "pin": "Fijar en pantalla"
   },
   "settings": {
     "title": "Ajustes",
@@ -101,7 +105,10 @@
       "recording": "Grabando…",
       "pressKeys": "Pulsa teclas",
       "clickToRecord": "Clic para grabar",
-      "footer": "Haz clic en un atajo y pulsa la nueva combinación de teclas. Pulsa Esc para cancelar."
+      "footer": "Haz clic en un atajo y pulsa la nueva combinación de teclas. Pulsa Esc para cancelar.",
+      "captureWindow": "Capturar ventana",
+      "captureScroll": "Capturar con scroll",
+      "captureGif": "Grabar GIF"
     },
     "license": {
       "currentPlan": "Plan actual:",
@@ -155,7 +162,9 @@
   "overlay": {
     "regionSelector": "Selector de región de captura",
     "preparing": "Preparando captura…",
-    "hint": "Arrastra para seleccionar · Esc para cancelar"
+    "hint": "Arrastra para seleccionar · Esc para cancelar",
+    "hintScroll": "Elige una región · desplázala mientras captura · Esc cancela",
+    "hintGif": "Elige la región que quieres grabar como GIF"
   },
   "editor": {
     "title": "Editor",
@@ -190,7 +199,12 @@
       "off": "Compresión desactivada — exportar como PNG",
       "sizes": "PNG {png} · JPEG {jpeg}",
       "estimating": "Calculando tamaños…"
-    }
+    },
+    "copyText": "Copiar texto",
+    "pin": "Fijar en pantalla",
+    "ocrUnsupported": "El reconocimiento de texto solo está disponible en macOS",
+    "ocrEmpty": "No se encontró texto en esta captura",
+    "ocrCopied": "Texto copiado al portapapeles"
   },
   "pendingCapture": {
     "title": "Captura lista pero el editor no se abrió",
@@ -208,21 +222,19 @@
       "community": {
         "name": "Community",
         "features": [
-          "Captura de pantalla y región",
-          "Anotación básica",
+          "Captura de pantalla, ventana y región",
+          "Captura con scroll",
+          "Grabación GIF",
+          "Copiar texto (OCR)",
+          "Fijar en pantalla",
           "Historial local",
-          "CLI y esquema URL",
-          "Atajos globales"
+          "CLI, esquema de URL y atajos globales"
         ]
       },
       "pro": {
         "name": "Pro",
         "features": [
           "Todo lo de Community",
-          "OCR local",
-          "Captura con desplazamiento",
-          "Grabación GIF",
-          "Fijar en pantalla",
           "Temas personalizados"
         ]
       },
@@ -313,7 +325,14 @@
     "driftNoBackup": "macOS tiene las capturas del sistema desactivadas sin copia de seguridad. Repara el estado para reactivarlas.",
     "driftGeneric": "El estado de captura del sistema no coincide con los ajustes.",
     "macosPermissionGrantedNoDisplays": "La Grabación de pantalla está permitida, pero no se detectaron pantallas. Esto puede ocurrir en máquinas virtuales o entornos CI.",
-    "generic": "Algo salió mal"
+    "generic": "Algo salió mal",
+    "textRecognitionFailed": "No se pudo leer el texto de esta captura",
+    "pinFailed": "No se pudo fijar la imagen",
+    "captureAlreadyRunning": "Ya hay una captura en curso",
+    "invalidRegion": "Esa región no es válida",
+    "scrollNothingCaptured": "No hubo desplazamiento, así que no había nada que unir",
+    "gifNothingRecorded": "La grabación no produjo fotogramas",
+    "overlayNotFound": "El selector de región no está disponible"
   },
   "onboarding": {
     "stepWelcome": {
@@ -360,5 +379,18 @@
     "quit": "Salir",
     "copy": "Copiar",
     "revealInFinder": "Mostrar en Finder"
+  },
+  "pin": {
+    "close": "Cerrar imagen fijada"
+  },
+  "windowPicker": {
+    "title": "Capturar ventana",
+    "subtitle": "Elige la ventana que quieres",
+    "back": "Volver",
+    "refresh": "Actualizar",
+    "search": "Filtrar por app o título",
+    "loading": "Buscando ventanas…",
+    "empty": "No hay ventanas para capturar",
+    "otherSpace": "otro escritorio"
   }
 }
