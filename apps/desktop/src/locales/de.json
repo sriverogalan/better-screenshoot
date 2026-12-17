@@ -34,7 +34,7 @@
     "deleteCapture": "Aufnahme löschen",
     "openMacosPermissions": "macOS-Berechtigungen öffnen",
     "repairPermission": "Berechtigung reparieren",
-    "repairWaiting": "Warten auf die Bildschirmaufnahme-Berechtigung. Aktivieren Sie Better Screenshoot in den Systemeinstellungen, dann startet die App von selbst neu.",
+    "repairWaiting": "Warten auf die Bildschirmaufnahme-Berechtigung. Aktivieren Sie Better Screenshoot in den Systemeinstellungen. Wenn die App nicht von selbst neu startet, starten Sie sie hier neu.",
     "restartApp": "Better Screenshoot neu starten",
     "devBinary": "Entwickler-Binary: {path}",
     "count": "Keine Aufnahmen | 1 Aufnahme | {count} Aufnahmen",

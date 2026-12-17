@@ -34,7 +34,7 @@
     "deleteCapture": "Delete capture",
     "openMacosPermissions": "Open macOS permissions",
     "repairPermission": "Repair permission",
-    "repairWaiting": "Waiting for Screen Recording. Turn on Better Screenshoot in System Settings and it will restart by itself.",
+    "repairWaiting": "Waiting for Screen Recording. Turn on Better Screenshoot in System Settings. If it does not restart by itself, restart it here.",
     "restartApp": "Restart Better Screenshoot",
     "devBinary": "Dev binary: {path}",
     "count": "No captures | 1 capture | {count} captures",

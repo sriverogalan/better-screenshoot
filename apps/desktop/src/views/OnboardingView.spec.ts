@@ -163,6 +163,7 @@ describe("OnboardingView", () => {
     expect(resetScreenCapturePermission).toHaveBeenCalledTimes(1)
     expect(requestScreenCapturePermission).toHaveBeenCalledTimes(1)
     expect(button.attributes("disabled")).toBeDefined()
+    expect(wrapper.text()).toContain("Restart Better Screenshoot")
     wrapper.unmount()
   })
 })

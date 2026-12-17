@@ -40,7 +40,7 @@ const captureMessageCode = ref<string | null>(null);
 const permissionGranted = ref(false);
 /** Setting up again after an update: asking is not enough, the old entry has to go first. */
 const permissionStale = computed(() => captureMessageCode.value === "macosPermissionStale");
-const { repairState, repair } = useCapturePermissionRepair();
+const { repairState, repair, restartApp } = useCapturePermissionRepair();
 const showSkipLink = ref(false);
 
 let pollInterval: ReturnType<typeof setInterval> | null = null;
@@ -282,6 +282,9 @@ onUnmounted(() => {
                   ? t("history.repairWaiting")
                   : t(`errors.${captureMessageCode}`, { count: 0 })
               }}
+              <template v-if="repairState === 'waiting'" #actions>
+                <AppButton size="sm" @click="restartApp">{{ t("history.restartApp") }}</AppButton>
+              </template>
             </AlertBanner>
 
             <SettingsGroup class="mt-6 w-full text-left">
