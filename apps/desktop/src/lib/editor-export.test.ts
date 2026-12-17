@@ -41,13 +41,22 @@ describe("commitPendingText", () => {
     expect(result.lines.find((line) => line.id === "text-1")?.text).toBe("nuevo texto");
   });
 
-  it("removes empty text annotation without changing history", () => {
+  it("removes a text that was emptied, and that can be undone", () => {
     const editor: TextEditorState = { annotationId: "text-1", value: "   " };
 
     const result = commitPendingText(editor, baseLines);
 
-    expect(result.historyChanged).toBe(false);
+    expect(result.historyChanged).toBe(true);
     expect(result.lines.some((line) => line.id === "text-1")).toBe(false);
+    expect(result.lines).toHaveLength(1);
+  });
+
+  it("leaves no trace of a new text that was never written", () => {
+    const fresh = baseLines.map((line) => ({ ...line, text: "" }));
+
+    const result = commitPendingText({ annotationId: "text-1", value: "" }, fresh);
+
+    expect(result.historyChanged).toBe(false);
     expect(result.lines).toHaveLength(1);
   });
 

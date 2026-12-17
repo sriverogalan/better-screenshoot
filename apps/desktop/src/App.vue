@@ -12,19 +12,21 @@ import {
   normalizeLocale,
   setupLocaleListener,
 } from "./i18n";
-import { translateAppError, translateMessageCode } from "./i18n/resolveError";
+import { describeError, translateAppError, translateMessageCode } from "./i18n/resolveError";
 import type { AppErrorPayload } from "./i18n/resolveError";
 
 const router = useRouter();
 const settingsStore = useSettingsStore();
 const { t } = useI18n();
 useAppearance();
-const isOverlay = ref(false);
+/** Notices go where there is room to read them, not in floating windows. */
+const showsNotices = ["main", "editor"].includes(getCurrentWindow().label);
 const notice = ref<string | null>(null);
 let unlisteners: UnlistenFn[] = [];
 let noticeTimeout: number | null = null;
+const NOTICE_MS = 6000;
 
-function setNotice(payload: string | AppErrorPayload, durationMs: number) {
+function showNotice(payload: string | AppErrorPayload) {
   if (noticeTimeout !== null) {
     window.clearTimeout(noticeTimeout);
   }
@@ -32,22 +34,12 @@ function setNotice(payload: string | AppErrorPayload, durationMs: number) {
   noticeTimeout = window.setTimeout(() => {
     notice.value = null;
     noticeTimeout = null;
-  }, durationMs);
-}
-
-function showNotice(payload: string | AppErrorPayload) {
-  setNotice(payload, 3000);
-}
-
-function showWarning(payload: string | AppErrorPayload) {
-  setNotice(payload, 3000);
+  }, NOTICE_MS);
 }
 
 onMounted(async () => {
   try {
     const win = getCurrentWindow();
-    isOverlay.value = win.label === "overlay";
-
     await settingsStore.load();
     initLocaleFromSettings(normalizeLocale(settingsStore.settings.locale));
 
@@ -55,10 +47,7 @@ onMounted(async () => {
       await router.replace("/onboarding");
     }
   } catch (error) {
-    notice.value =
-      error instanceof Error
-        ? translateAppError(t, error.message)
-        : t("errors.appStartFailed");
+    notice.value = describeError(t, error, "errors.appStartFailed");
   }
 
   const listeners: Promise<UnlistenFn>[] = [
@@ -66,10 +55,7 @@ onMounted(async () => {
       showNotice(event.payload);
     }),
     listen<string | AppErrorPayload>("capture-warning", (event) => {
-      showWarning(event.payload);
-    }),
-    listen("editor-opened", () => {
-      notice.value = null;
+      showNotice(event.payload);
     }),
     listen<string>("system-capture-drift", (event) => {
       if (event.payload) {
@@ -103,7 +89,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :class="isOverlay ? 'min-h-full bg-transparent' : 'h-full text-fg'">
+  <div class="h-full text-fg">
     <Transition
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="-translate-y-2 opacity-0"
@@ -111,7 +97,7 @@ onUnmounted(() => {
       leave-to-class="opacity-0"
     >
       <div
-        v-if="notice && !isOverlay"
+        v-if="notice && showsNotices"
         class="fixed left-1/2 top-3 z-50 flex max-w-[min(480px,calc(100vw-32px))] -translate-x-1/2 items-start gap-2.5 rounded-xl border border-sep bg-elev px-3.5 py-2.5 text-body text-fg shadow-popover"
         role="alert"
       >

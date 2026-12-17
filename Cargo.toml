@@ -7,7 +7,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.9.0"
+version = "0.9.1"
 edition = "2021"
 license = "MIT"
 authors = ["Better Screenshoot"]
@@ -23,3 +23,10 @@ xcap = "0.9"
 [profile.release]
 lto = "thin"
 codegen-units = 8
+
+# Frame capture, stitching and GIF encoding are unusable unoptimised, even in dev.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.capture-core]
+opt-level = 2

@@ -137,7 +137,13 @@ fn probe_real_capture(app: &AppHandle) -> bool {
 
 #[cfg(not(target_os = "macos"))]
 fn probe_real_capture(_app: &AppHandle) -> bool {
-    false
+    true
+}
+
+/// Whether captures will show anything. macOS does not fail without permission: it
+/// returns the wallpaper with no windows, which looks like a broken app.
+pub fn capture_allowed(app: &AppHandle) -> bool {
+    macos_screen_capture_granted() || probe_real_capture(app)
 }
 
 #[tauri::command]

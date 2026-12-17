@@ -27,10 +27,6 @@ impl AppErrorPayload {
         self
     }
 
-    pub fn to_emit_value(&self) -> Self {
-        self.clone()
-    }
-
     pub fn to_invoke_error(&self) -> String {
         serde_json::to_string(self).unwrap_or_else(|_| self.code.clone())
     }

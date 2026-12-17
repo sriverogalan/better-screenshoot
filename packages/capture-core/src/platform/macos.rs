@@ -4,9 +4,15 @@ use std::time::{Duration, Instant};
 
 use dispatch2::DispatchQueue;
 use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication};
-use objc2_core_foundation::{CFBoolean, CFDictionary, CFNumber, CFNumberType, CFString};
+use objc2_core_foundation::{
+    CFArray, CFBoolean, CFDictionary, CFNumber, CFNumberType, CFString, CGPoint, CGRect, CGSize,
+};
+#[allow(deprecated)]
 use objc2_core_graphics::{
-    CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo, CGWindowListOption,
+    CGDataProvider, CGDisplayBounds, CGImage, CGRectMakeWithDictionaryRepresentation,
+    CGWindowImageOption, CGWindowLevelForKey, CGWindowLevelKey, CGWindowListCopyWindowInfo,
+    CGWindowListCreate, CGWindowListCreateImage, CGWindowListCreateImageFromArray,
+    CGWindowListOption,
 };
 use xcap::{Monitor, Window};
 
@@ -81,7 +87,11 @@ fn cf_dict_value(dict: &CFDictionary, key: &str) -> Option<*const c_void> {
         let cf_key = CFString::from_str(key);
         let key_ref = cf_key.as_ref() as *const CFString;
         let value = dict.value(key_ref.cast());
-        if value.is_null() { None } else { Some(value) }
+        if value.is_null() {
+            None
+        } else {
+            Some(value)
+        }
     }
 }
 
@@ -121,10 +131,12 @@ fn cf_dict_rect(dict: &CFDictionary) -> Option<(i32, i32, u32, u32)> {
 /// Unlike xcap's `Window::all()` (which always passes `OptionOnScreenOnly`), this can
 /// see windows on other desktops so they aren't silently missing from the picker.
 fn list_raw_windows() -> Vec<RawWindow> {
+    list_windows_with(CGWindowListOption::ExcludeDesktopElements)
+}
+
+fn list_windows_with(options: CGWindowListOption) -> Vec<RawWindow> {
     unsafe {
-        let Some(cf_array) =
-            CGWindowListCopyWindowInfo(CGWindowListOption::ExcludeDesktopElements, 0)
-        else {
+        let Some(cf_array) = CGWindowListCopyWindowInfo(options, 0) else {
             return Vec::new();
         };
 
@@ -162,6 +174,18 @@ fn list_raw_windows() -> Vec<RawWindow> {
 
         result
     }
+}
+
+/// The app whose window is in front, ignoring this one.
+pub fn frontmost_app_pid() -> Option<u32> {
+    let own_pid = std::process::id();
+    // On-screen windows are listed front to back.
+    list_windows_with(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+    )
+    .into_iter()
+    .find(|window| is_capturable_raw_window(window, own_pid))
+    .map(|window| window.pid)
 }
 
 fn is_capturable_raw_window(window: &RawWindow, own_pid: u32) -> bool {
@@ -321,19 +345,98 @@ impl CaptureProvider for MacOSProvider {
         encode_png(image)
     }
 
-    fn capture_region(&self, display_id: u32, region: Region) -> CaptureResult<CaptureImage> {
+    fn capture_region_rgba(
+        &self,
+        display_id: u32,
+        region: Region,
+    ) -> CaptureResult<image::RgbaImage> {
         if !region.validate() {
             return Err(CaptureError::InvalidRegion {
                 message: "width and height must be greater than zero".into(),
             });
         }
-        let monitor = Self::find_monitor(display_id)?;
+        let bounds = CGDisplayBounds(display_id);
+        if bounds.size.width < 1.0 {
+            return Err(CaptureError::DisplayNotFound(display_id));
+        }
         let (x, y, width, height) = region_to_u32(region)?;
-        let image = monitor
-            .capture_region(x, y, width, height)
-            .map_err(|e| CaptureError::CaptureFailed(e.to_string()))?;
-        encode_png(image)
+        // A selection dragged to the very edge can round one point past it.
+        let width = (width as f64).min(bounds.size.width - x as f64);
+        let height = (height as f64).min(bounds.size.height - y as f64);
+        if width < 1.0 || height < 1.0 {
+            return Err(CaptureError::InvalidRegion {
+                message: "the region is outside the display".into(),
+            });
+        }
+        let rect = CGRect::new(
+            CGPoint::new(bounds.origin.x + x as f64, bounds.origin.y + y as f64),
+            CGSize::new(width, height),
+        );
+        #[allow(deprecated)]
+        let image = CGWindowListCreateImage(
+            rect,
+            CGWindowListOption::OptionOnScreenOnly,
+            0,
+            CGWindowImageOption::Default,
+        );
+        rgba_from_cg_image(image.as_deref())
     }
+
+    /// Composes the display from every window on it except the ones that hold the desktop
+    /// icons and the mouse pointer, which the window server lists as one more. Nothing on the user's desktop is touched.
+    fn capture_display_without_icons(&self, display_id: u32) -> CaptureResult<CaptureImage> {
+        let windows = CGWindowListCreate(CGWindowListOption::OptionOnScreenOnly, 0)
+            .ok_or_else(|| CaptureError::CaptureFailed("no window list".into()))?;
+        let left_out = [
+            CGWindowLevelKey::DesktopIconWindowLevelKey,
+            CGWindowLevelKey::CursorWindowLevelKey,
+        ]
+        .map(|key| CGWindowLevelForKey(key));
+        let left_out: Vec<u32> = list_windows_with(CGWindowListOption::OptionOnScreenOnly)
+            .into_iter()
+            .filter(|window| left_out.contains(&window.layer))
+            .map(|window| window.id)
+            .collect();
+
+        let mut ids: Vec<*const c_void> = (0..windows.count())
+            .map(|index| unsafe { windows.value_at_index(index) })
+            .filter(|id| !left_out.contains(&(*id as usize as u32)))
+            .collect();
+        let kept =
+            unsafe { CFArray::new(None, ids.as_mut_ptr(), ids.len() as isize, std::ptr::null()) }
+                .ok_or_else(|| CaptureError::CaptureFailed("no window list".into()))?;
+
+        #[allow(deprecated)]
+        let image = unsafe {
+            CGWindowListCreateImageFromArray(
+                CGDisplayBounds(display_id),
+                &kept,
+                CGWindowImageOption::Default,
+            )
+        };
+        encode_png(rgba_from_cg_image(image.as_deref())?)
+    }
+}
+
+/// Copies a `CGImage` in the window server's BGRA layout into an RGBA buffer.
+fn rgba_from_cg_image(image: Option<&CGImage>) -> CaptureResult<image::RgbaImage> {
+    let failed = || CaptureError::CaptureFailed("the window server returned no image".into());
+    let image = image.ok_or_else(failed)?;
+    let width = CGImage::width(Some(image));
+    let height = CGImage::height(Some(image));
+    let stride = CGImage::bytes_per_row(Some(image));
+    let provider = CGImage::data_provider(Some(image)).ok_or_else(failed)?;
+    let data = CGDataProvider::data(Some(&provider))
+        .ok_or_else(failed)?
+        .to_vec();
+
+    let mut pixels = Vec::with_capacity(width * height * 4);
+    for row in data.chunks(stride.max(1)).take(height) {
+        for bgra in row[..width * 4].chunks_exact(4) {
+            pixels.extend_from_slice(&[bgra[2], bgra[1], bgra[0], 255]);
+        }
+    }
+    image::RgbaImage::from_raw(width as u32, height as u32, pixels).ok_or_else(failed)
 }
 
 #[cfg(test)]
@@ -352,6 +455,41 @@ mod tests {
             height,
             on_screen: true,
             layer,
+        }
+    }
+
+    /// Needs a screen and Screen Recording permission: `cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn captures_the_region_that_was_asked_for() {
+        let provider = MacOSProvider::new();
+        for display in provider.list_displays().unwrap() {
+            let full = provider.capture_display_rgba(display.id).unwrap();
+            let scale = full.width() / display.width;
+            let region = Region {
+                x: display.width as i32 / 2,
+                y: display.height as i32 / 2,
+                width: display.width / 2,
+                height: display.height / 2,
+            };
+            let part = provider.capture_region_rgba(display.id, region).unwrap();
+            assert_eq!(part.width(), region.width * scale);
+            let same = part
+                .enumerate_pixels()
+                .filter(|(x, y, pixel)| {
+                    let other =
+                        full.get_pixel(x + region.x as u32 * scale, y + region.y as u32 * scale);
+                    (0..3).all(|c| other[c].abs_diff(pixel[c]) < 8)
+                })
+                .count();
+            let share = same as f64 / (part.width() * part.height()) as f64;
+            assert!(share > 0.95, "display {}: {share}", display.id);
+            if let Ok(dir) = std::env::var("BS_PROBE_DIR") {
+                part.save(format!("{dir}/region-{}.png", display.id))
+                    .unwrap();
+                let clean = provider.capture_display_without_icons(display.id).unwrap();
+                std::fs::write(format!("{dir}/clean-{}.png", display.id), clean.png_bytes).unwrap();
+            }
         }
     }
 

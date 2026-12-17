@@ -12,6 +12,10 @@ export type Tool =
 /** How a hidden region is obscured. */
 export type BlurMode = "pixelate" | "blur";
 
+/**
+ * Sizes are in screen points when they come from the style bar, and in image pixels once
+ * they are part of an annotation.
+ */
 export interface EditorStyle {
   stroke: string;
   strokeWidth: number;
@@ -32,9 +36,10 @@ export interface Annotation {
   strokeWidth: number;
   fontSize: number;
   fill?: string;
-  blurImageDataUrl?: string;
-  /** Set only for `blur`; older captures fall back to pixelate. */
+  /** Set only for `blur`. */
   blurMode?: BlurMode;
+  /** Set only for `blur`: mosaic cell, in image pixels. */
+  blurCell?: number;
   /** Set only for `step`: the badge number shown in the circle. */
   step?: number;
 }
@@ -47,6 +52,7 @@ export interface DisplayLayout {
   offsetY: number;
   displayW: number;
   displayH: number;
+  /** 100 means one image pixel per screen pixel. */
   zoomPercent: number;
   imageWidth: number;
   imageHeight: number;
@@ -79,8 +85,14 @@ export const HEADER_HEIGHT = 52;
 export const MIN_DRAW_SIZE = 4;
 export const HIGHLIGHT_OPACITY = 0.35;
 
-/** Diameter of a numbered step badge, in image pixels. */
-export const STEP_BADGE_SIZE = 32;
+/** Diameter of a numbered step badge, in screen points. */
+export const STEP_BADGE_SIZE = 30;
+/** Text in the canvas and in the box it is typed in must look the same. */
+export const TEXT_FONT_FAMILY = '"Libre Franklin", "Helvetica Neue", sans-serif';
+export const TEXT_FONT_WEIGHT = "600";
+export const TEXT_LINE_HEIGHT = 1.25;
+/** Width of the outline that keeps text readable on any background, over the font size. */
+export const TEXT_HALO_RATIO = 0.16;
 /** A crop smaller than this on either side is treated as a misclick. */
 export const MIN_CROP_SIZE = 24;
 
