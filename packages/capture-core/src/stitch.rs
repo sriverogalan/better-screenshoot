@@ -162,8 +162,8 @@ impl ScrollStitcher {
         let first = self.rows() - committed;
         let blank = unpainted_rows(&self.last_signatures);
         let header = static_rows(self.last_signatures.iter().zip(next), next.len());
-        for row in (header + shift)..committed {
-            if blank[row] {
+        for (row, blank) in blank.iter().enumerate().take(committed).skip(header + shift) {
+            if *blank {
                 let from = (row - shift) * stride;
                 self.pixels[(first + row) * stride..][..stride]
                     .copy_from_slice(&frame.as_raw()[from..from + stride]);
