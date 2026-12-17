@@ -161,7 +161,10 @@
         "latest": "You're on the latest version.",
         "checkFailed": "Could not check for updates.",
         "captureActive": "Finish the current capture before updating.",
-        "installFailed": "Could not install the update."
+        "installFailed": "Could not install the update.",
+        "installing": "Saving a copy of your data and installing…",
+        "backupFailed": "The update was not installed because your data could not be backed up first. Check that there is free disk space and try again.",
+        "unsafeLocation": "The update was not installed because the app is not running from its normal location. Move Better Screenshoot to the Applications folder, open it from there and try again."
       }
     },
     "pageDescriptions": {
