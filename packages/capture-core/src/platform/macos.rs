@@ -206,17 +206,57 @@ pub fn window_title_evidence() -> WindowTitleEvidence {
     count_window_titles(&list_raw_windows(), std::process::id())
 }
 
+/// Whether the windows of other apps come out as one flat colour, which is what macOS hands
+/// out instead of their content when the permission is missing. `None` without windows.
+///
+/// Looks at single windows, so this app's own windows on top do not count, and leaves out
+/// their edges, where the rounded corners are.
+pub fn windows_look_blank() -> Option<bool> {
+    const EDGE: f64 = 30.0;
+    const WINDOWS: usize = 3;
+    let own_pid = std::process::id();
+    let mut windows: Vec<RawWindow> = list_windows_with(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+    )
+    .into_iter()
+    .filter(|window| is_ordinary_window(window, own_pid))
+    .filter(|window| window.width >= 200 && window.height >= 200)
+    .collect();
+    windows.sort_by_key(|window| std::cmp::Reverse(window.width as u64 * window.height as u64));
+    if windows.is_empty() {
+        return None;
+    }
+    Some(windows.iter().take(WINDOWS).all(|window| {
+        let inside = CGRect::new(
+            CGPoint::new(window.x as f64 + EDGE, window.y as f64 + EDGE),
+            CGSize::new(
+                window.width as f64 - EDGE * 2.0,
+                window.height as f64 - EDGE * 2.0,
+            ),
+        );
+        #[allow(deprecated)]
+        let image = CGWindowListCreateImage(
+            inside,
+            CGWindowListOption::OptionIncludingWindow,
+            window.id,
+            CGWindowImageOption::NominalResolution,
+        );
+        rgba_from_cg_image(image.as_deref()).map_or(true, |image| is_flat(&image))
+    }))
+}
+
+fn is_flat(image: &image::RgbaImage) -> bool {
+    let mut pixels = image.as_raw().chunks_exact(4);
+    let first = pixels.next();
+    pixels.all(|pixel| Some(pixel) == first)
+}
+
 /// Leaves out system processes: some of their windows keep a title without permission.
 /// Unlike `is_capturable_raw_window`, having no title never excludes a window here.
 fn count_window_titles(windows: &[RawWindow], own_pid: u32) -> WindowTitleEvidence {
-    let ordinary = windows.iter().filter(|window| {
-        window.pid != own_pid
-            && window.layer == 0
-            && !window.app_name.is_empty()
-            && !SYSTEM_UI_OWNERS.contains(&window.app_name.as_str())
-            && window.width >= MIN_CAPTURABLE_WINDOW_SIZE
-            && window.height >= MIN_CAPTURABLE_WINDOW_SIZE
-    });
+    let ordinary = windows
+        .iter()
+        .filter(|window| is_ordinary_window(window, own_pid));
     let mut evidence = WindowTitleEvidence {
         windows: 0,
         titled: 0,
@@ -226,6 +266,15 @@ fn count_window_titles(windows: &[RawWindow], own_pid: u32) -> WindowTitleEviden
         evidence.titled += usize::from(!window.title.trim().is_empty());
     }
     evidence
+}
+
+fn is_ordinary_window(window: &RawWindow, own_pid: u32) -> bool {
+    window.pid != own_pid
+        && window.layer == 0
+        && !window.app_name.is_empty()
+        && !SYSTEM_UI_OWNERS.contains(&window.app_name.as_str())
+        && window.width >= MIN_CAPTURABLE_WINDOW_SIZE
+        && window.height >= MIN_CAPTURABLE_WINDOW_SIZE
 }
 
 fn is_capturable_raw_window(window: &RawWindow, own_pid: u32) -> bool {
