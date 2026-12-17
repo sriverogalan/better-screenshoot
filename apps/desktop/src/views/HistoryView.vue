@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   IconAppWindow,
@@ -13,6 +12,7 @@ import {
   IconFolderOpen,
   IconLayoutBottombar,
   IconLoader2,
+  IconPhotoOff,
   IconPin,
   IconSearch,
   IconStar,
@@ -22,25 +22,23 @@ import {
   IconVideo,
   IconX,
 } from "@tabler/icons-vue";
-import type { CaptureRecord } from "@better-screenshoot/shared-types";
-import type { SavedCapture } from "../lib/tauri";
 import {
-  copyImageToClipboard,
+  captureFileSrc,
+  copyCaptureFile,
   deleteHistoryItem,
   getHistory,
+  isGifPath,
   listTags,
   openCaptureInEditor,
   pinCapture,
-  readCaptureDataUrl,
   setCaptureFavorite,
   setCaptureTags,
+  type HistoryItem,
 } from "../lib/tauri";
 import { useCapturePermissions } from "../composables/useCapturePermissions";
 import { useSettingsStore } from "../stores/settings";
 import { formatHotkey } from "../lib/format-hotkey";
-import { translateAppError } from "../i18n/resolveError";
-import type { AppErrorPayload } from "../i18n/resolveError";
-import PendingCaptureBanner from "../components/PendingCaptureBanner.vue";
+import { describeError } from "../i18n/resolveError";
 import AlertBanner from "../components/ui/AlertBanner.vue";
 import AppButton from "../components/ui/AppButton.vue";
 import AppContextMenu, { type ContextMenuItem } from "../components/ui/AppContextMenu.vue";
@@ -49,15 +47,15 @@ import AppTextField from "../components/ui/AppTextField.vue";
 import PageScaffold from "../components/ui/PageScaffold.vue";
 
 const { t, locale } = useI18n();
-const items = ref<CaptureRecord[]>([]);
+const items = ref<HistoryItem[]>([]);
 const loading = ref(true);
 const openingId = ref<string | null>(null);
 const error = ref<string | null>(null);
-const contextMenu = ref<{ x: number; y: number; item: CaptureRecord } | null>(null);
+const contextMenu = ref<{ x: number; y: number; item: HistoryItem } | null>(null);
 const searchTerm = ref("");
 const favoritesOnly = ref(false);
 const knownTags = ref<string[]>([]);
-const tagEditor = ref<{ item: CaptureRecord; draft: string[]; value: string } | null>(null);
+const tagEditor = ref<{ item: HistoryItem; draft: string[]; value: string } | null>(null);
 
 /** Tags the user already uses that this capture does not have yet. */
 const availableTags = computed(() => {
@@ -115,19 +113,29 @@ const subtitle = computed(() => {
 const contextMenuItems = computed<ContextMenuItem[]>(() => {
   const item = contextMenu.value?.item;
   if (!item) return [];
-  const isGif = item.file_path.toLowerCase().endsWith(".gif");
-  // Recordings are not editable in the PNG editor, so they only offer file actions.
+  const hasFile = item.version > 0;
+  const isGif = isGifPath(item.file_path);
   return [
-    ...(isGif ? [] : [{ id: "open", label: t("history.openInEditor"), icon: IconEdit }]),
-    ...(isGif ? [] : [{ id: "copy", label: t("menubar.copy"), icon: IconCopy }]),
-    { id: "pin", label: t("history.pin"), icon: IconPin },
+    ...(hasFile
+      ? [
+          {
+            id: "open",
+            label: isGif ? t("history.open") : t("history.openInEditor"),
+            icon: IconEdit,
+          },
+          { id: "copy", label: t("menubar.copy"), icon: IconCopy },
+          { id: "pin", label: t("history.pin"), icon: IconPin },
+        ]
+      : []),
     {
       id: "favorite",
       label: item.favorite ? t("history.unfavorite") : t("history.favorite"),
       icon: item.favorite ? IconStarFilled : IconStar,
     },
     { id: "tags", label: t("history.editTags"), icon: IconTag },
-    { id: "reveal", label: t("menubar.revealInFinder"), icon: IconFolderOpen },
+    ...(hasFile
+      ? [{ id: "reveal", label: t("menubar.revealInFinder"), icon: IconFolderOpen }]
+      : []),
     { id: "delete", label: t("history.deleteCapture"), icon: IconTrash, danger: true, separatorBefore: true },
   ];
 });
@@ -150,7 +158,7 @@ function formatTime(value: string) {
 }
 
 const groups = computed(() => {
-  const ordered: Array<{ key: string; label: string; items: CaptureRecord[] }> = [];
+  const ordered: Array<{ key: string; label: string; items: HistoryItem[] }> = [];
   const index = new Map<string, number>();
   for (const item of items.value) {
     const date = new Date(item.created_at);
@@ -168,19 +176,15 @@ const groups = computed(() => {
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** Refreshes the list in place: the spinner is only for the first time. */
 async function load() {
-  loading.value = true;
-  error.value = null;
   try {
     items.value = await getHistory(500, {
       query: searchTerm.value,
       favoritesOnly: favoritesOnly.value,
     });
   } catch (err) {
-    error.value =
-      err instanceof Error
-        ? translateAppError(t, err.message)
-        : t("errors.loadHistoryFailed");
+    error.value = describeError(t, err, "errors.loadHistoryFailed");
   } finally {
     loading.value = false;
   }
@@ -208,35 +212,19 @@ async function remove(id: string) {
   items.value = items.value.filter((item) => item.id !== id);
 }
 
-function previewSrc(path: string) {
-  return convertFileSrc(path);
-}
-
-function isRecording(filePath: string) {
-  return filePath.toLowerCase().endsWith(".gif");
-}
-
 async function openInEditor(id: string) {
-  const record = items.value.find((item) => item.id === id);
-  if (record && isRecording(record.file_path)) {
-    await revealItemInDir(record.file_path);
-    return;
-  }
-
   openingId.value = id;
+  error.value = null;
   try {
     await openCaptureInEditor(id);
   } catch (err) {
-    error.value =
-      err instanceof Error
-        ? translateAppError(t, err.message)
-        : t("errors.openEditorFailed");
+    error.value = describeError(t, err, "errors.openEditorFailed");
   } finally {
     openingId.value = null;
   }
 }
 
-async function toggleFavorite(item: CaptureRecord) {
+async function toggleFavorite(item: HistoryItem) {
   const next = !item.favorite;
   await setCaptureFavorite(item.id, next);
   item.favorite = next;
@@ -246,11 +234,11 @@ async function toggleFavorite(item: CaptureRecord) {
   }
 }
 
-function openContextMenu(event: MouseEvent, item: CaptureRecord) {
+function openContextMenu(event: MouseEvent, item: HistoryItem) {
   contextMenu.value = { x: event.clientX, y: event.clientY, item };
 }
 
-function openTagEditor(item: CaptureRecord) {
+function openTagEditor(item: HistoryItem) {
   tagEditor.value = { item, draft: [...item.tags], value: "" };
 }
 
@@ -280,6 +268,8 @@ function removeDraftTag(tag: string) {
 }
 
 async function saveTags() {
+  // A tag typed without pressing Enter counts too.
+  addTagFromInput();
   const editor = tagEditor.value;
   if (!editor) return;
   await setCaptureTags(editor.item.id, editor.draft);
@@ -288,26 +278,25 @@ async function saveTags() {
   await refreshTags();
 }
 
-async function onContextMenuSelect(id: string) {
+async function runItemAction(action: string, item: HistoryItem) {
+  if (action === "open") await openInEditor(item.id);
+  else if (action === "copy") await copyCaptureFile(item.file_path);
+  else if (action === "pin") await pinCapture(item.file_path);
+  else if (action === "favorite") await toggleFavorite(item);
+  else if (action === "tags") openTagEditor(item);
+  else if (action === "reveal") await revealItemInDir(item.file_path);
+  else if (action === "delete") await remove(item.id);
+}
+
+async function onContextMenuSelect(action: string) {
   const item = contextMenu.value?.item;
   contextMenu.value = null;
   if (!item) return;
-
-  if (id === "open") {
-    await openInEditor(item.id);
-  } else if (id === "copy") {
-    const dataUrl = await readCaptureDataUrl(item.file_path);
-    await copyImageToClipboard(dataUrl.replace(/^data:image\/png;base64,/, ""));
-  } else if (id === "pin") {
-    await pinCapture(item.file_path);
-  } else if (id === "favorite") {
-    await toggleFavorite(item);
-  } else if (id === "tags") {
-    openTagEditor(item);
-  } else if (id === "reveal") {
-    await revealItemInDir(item.file_path);
-  } else if (id === "delete") {
-    await remove(item.id);
+  error.value = null;
+  try {
+    await runItemAction(action, item);
+  } catch (err) {
+    error.value = describeError(t, err, "errors.completeActionFailed");
   }
 }
 
@@ -322,12 +311,6 @@ onMounted(async () => {
     listen("history-changed", () => {
       void load();
     }),
-    listen<SavedCapture>("capture-complete", () => {
-      void load();
-    }),
-    listen<string | AppErrorPayload>("capture-error", (event) => {
-      error.value = translateAppError(t, event.payload);
-    }),
   ]);
 });
 
@@ -340,8 +323,6 @@ onUnmounted(() => {
 <template>
   <PageScaffold :title="t('history.title')" :subtitle="subtitle">
     <div class="flex min-h-full flex-col px-6 pb-10 pt-2">
-      <PendingCaptureBanner />
-
       <AlertBanner v-if="permissionMessage" tone="warning" class="mb-4">
         <p>{{ permissionMessage }}</p>
         <p v-if="devBinaryPath" class="select-text font-mono text-caption text-fg-muted">
@@ -454,7 +435,7 @@ onUnmounted(() => {
                       ? 'outline outline-2 outline-offset-2 outline-sidebar'
                       : undefined
                   "
-                  :disabled="openingId === item.id"
+                  :disabled="openingId === item.id || item.version === 0"
                   :aria-label="
                     t('history.openCaptureInEditor', {
                       width: item.width,
@@ -464,13 +445,28 @@ onUnmounted(() => {
                   @click="openInEditor(item.id)"
                   @contextmenu.prevent="openContextMenu($event, item)"
                 >
+                  <span
+                    v-if="item.version === 0"
+                    class="flex size-full flex-col items-center justify-center gap-1.5 text-fg-muted"
+                  >
+                    <IconPhotoOff class="size-6" stroke-width="1.5" aria-hidden="true" />
+                    <span class="text-caption">{{ t("history.missingFile") }}</span>
+                  </span>
                   <img
-                    :src="previewSrc(item.file_path)"
+                    v-else
+                    :src="captureFileSrc(item.file_path, item.version)"
+            decoding="async"
                     :alt="t('history.captureAlt', { id: item.id })"
                     class="size-full object-cover"
                     draggable="false"
                     loading="lazy"
                   />
+                  <span
+                    v-if="isGifPath(item.file_path)"
+                    class="absolute bottom-2 left-2 rounded bg-ink/80 px-1.5 py-0.5 text-caption font-semibold text-white"
+                  >
+                    GIF
+                  </span>
                   <span
                     v-if="openingId === item.id"
                     class="absolute inset-0 flex items-center justify-center bg-ink/45"

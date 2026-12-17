@@ -179,8 +179,8 @@ impl<'de> Deserialize<'de> for AppSettings {
 pub struct AppState {
     pub provider: Box<dyn CaptureProvider>,
     pub settings: Mutex<AppSettings>,
-    /// JSON serializado de `SavedCapture` para el editor si pierde el evento.
-    pub pending_capture: Mutex<Option<String>>,
+    /// What the editor should open, for when it was not ready to receive the event.
+    pub pending_capture: Mutex<Option<crate::commands::capture::SavedCapture>>,
 }
 
 impl AppState {

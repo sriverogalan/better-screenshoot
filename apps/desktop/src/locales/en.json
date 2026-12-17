@@ -28,7 +28,7 @@
     "customizeShortcuts": "Customize shortcuts in Settings",
     "loadingCaptures": "Loading captures…",
     "empty": "No captures yet.",
-    "emptyHint": "Press one of the shortcuts above to capture. Only captures you save from the editor will appear here.",
+    "emptyHint": "Press one of the shortcuts above to take your first capture.",
     "openCaptureInEditor": "Open {width} by {height} capture in editor",
     "captureAlt": "Capture {id}",
     "deleteCapture": "Delete capture",
@@ -53,7 +53,9 @@
     "saveTags": "Save tags",
     "filterByTag": "Filter by {tag}",
     "noMatches": "No captures match",
-    "noMatchesHint": "Try another word, or clear the search."
+    "noMatchesHint": "Try another word, or clear the search.",
+    "open": "Open",
+    "missingFile": "The file is gone"
   },
   "settings": {
     "title": "Settings",
@@ -176,29 +178,24 @@
       "title": "Capture delay",
       "label": "Wait before capturing",
       "off": "Off",
-      "footer": "The counter disappears just before the frame is taken, so it never appears in the capture."
+      "footer": "For the screen and window captures. It gives you time to open a menu, and the countdown never shows in the image."
     },
     "hideDesktop": {
       "title": "Desktop",
       "label": "Hide desktop icons while capturing",
-      "footer": "Keeps icons out of full-screen shots. macOS only: each capture restarts Finder, which closes any Finder window you have open, and your icons come back right after."
+      "footer": "Leaves the icons out of full-screen captures. Your desktop does not change."
     }
   },
   "overlay": {
     "regionSelector": "Capture region selector",
-    "preparing": "Preparing capture…",
     "hint": "Drag to select · Esc to cancel",
-    "hintScroll": "Pick a region · scroll it while it captures · Esc cancels",
-    "hintGif": "Pick a region to record as a GIF"
+    "hintScroll": "Drag over the part of the page that scrolls · Esc to cancel",
+    "hintGif": "Drag over the area to record · Esc to cancel"
   },
   "editor": {
     "title": "Editor",
-    "dimensions": "{width} × {height} px · {zoom}%",
-    "copyAndDiscard": "Copy and discard",
-    "copyAndSave": "Copy and save",
     "undo": "Undo",
     "redo": "Redo",
-    "shortcutHint": "V select · A arrow · R rect · N step · T text · H highlight · P pen · B hide · C crop",
     "tools": {
       "select": "Select",
       "arrow": "Arrow",
@@ -220,27 +217,37 @@
       "blur": "Blur"
     },
     "loadingImage": "Loading image…",
-    "empty": "Take a capture to start editing.",
     "textPlaceholder": "Type here…",
     "editAnnotationText": "Edit annotation text",
-    "compress": {
-      "label": "Compress",
-      "on": "Compress on — export as JPEG",
-      "off": "Compress off — export as PNG",
-      "sizes": "PNG {png} · JPEG {jpeg}",
-      "estimating": "Estimating sizes…"
-    },
     "copyText": "Copy text",
     "pin": "Pin on screen",
-    "ocrUnsupported": "Text recognition is only available on macOS",
+    "ocrReading": "Reading the text…",
     "ocrEmpty": "No text found in this capture",
     "ocrCopied": "Text copied to the clipboard",
-    "resetCrop": "Reset crop"
-  },
-  "pendingCapture": {
-    "title": "Capture ready but editor did not open",
-    "description": "{width}×{height} — temporarily saved until you edit or discard it.",
-    "openInEditor": "Open in editor"
+    "resetCrop": "Reset crop",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyHint": "Copy the image with your annotations",
+    "save": "Save",
+    "saveHint": "Save to the history and close",
+    "saveAs": "Save as…",
+    "exported": "Image saved",
+    "delete": "Delete",
+    "done": "Done",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomFit": "Fit to window",
+    "gifAlt": "Recorded GIF",
+    "gifSaved": "Saved in your history",
+    "closeDialog": {
+      "title": "Save your changes?",
+      "description": "If you don’t save, what you drew on this capture is lost.",
+      "discard": "Don’t save"
+    },
+    "deleteDialog": {
+      "title": "Delete this capture?",
+      "description": "It leaves the history and its file goes to the Trash."
+    }
   },
   "systemScreenshotDialog": {
     "title": "Replace system captures?",
@@ -311,27 +318,15 @@
     "checkPermissionsFailed": "Could not check permissions",
     "checkCaptureModeFailed": "Could not check capture mode",
     "changeCaptureModeFailed": "Could not change capture mode",
-    "loadPreviewFailed": "Could not load preview",
-    "completeCaptureFailed": "Could not complete capture",
     "completeActionFailed": "Could not complete action",
     "imageLoadFailed": "Error loading image",
     "imageDisplayFailed": "Could not display the image. Check Screen Recording permissions.",
     "imageNotReady": "Image is not ready to export yet",
     "captureFailed": "Capture failed",
-    "captureCancelled": "Capture cancelled",
     "editorNotFound": "Editor window not found",
-    "mainWindowNotFound": "Main window not found",
-    "noMonitorFound": "No monitor found",
-    "displayNotFound": "Display {id} not found",
-    "windowActivationFailed": "Couldn't switch to that window's desktop in time. Switch to it manually and try again.",
     "noDisplaysFound": "No displays found",
-    "invalidPortalPath": "Invalid portal screenshot path",
-    "noPendingCapture": "No pending capture",
     "readImageFailed": "Could not read image",
-    "openEditorHint": "Could not open the editor. Click «Open in editor» in the banner or use the tray menu.",
-    "openEditorPermission": "Could not open the editor. Check that Better Screenshoot has Screen Recording permission.",
     "clipboardCopyFailed": "Could not copy image to clipboard",
-    "storageFailed": "Storage operation failed",
     "homeDirectoryNotFound": "Could not resolve home directory",
     "plistBuddyFailed": "Could not run PlistBuddy",
     "systemShortcutsWriteFailed": "Could not write system shortcuts",
@@ -361,9 +356,9 @@
     "pinFailed": "Could not pin the image",
     "captureAlreadyRunning": "A capture is already running",
     "invalidRegion": "That region is not valid",
-    "scrollNothingCaptured": "Nothing scrolled, so there was nothing to stitch",
     "gifNothingRecorded": "The recording produced no frames",
-    "overlayNotFound": "The region selector is not available"
+    "captureFileMissing": "The file of this capture no longer exists",
+    "autoSaveFailed": "The capture could not be saved to your folder. Use Save as… to keep it."
   },
   "onboarding": {
     "stepWelcome": {
@@ -426,5 +421,15 @@
   },
   "countdown": {
     "waiting": "Capturing in {seconds}"
+  },
+  "recorder": {
+    "gifReady": "Ready to record",
+    "start": "Record",
+    "stop": "Stop",
+    "done": "Done",
+    "finishing": "Saving…",
+    "scrollHint": "Scroll down slowly inside the frame",
+    "scrollProgress": "{height} px captured · keep scrolling",
+    "scrollLost": "Too fast. Scroll back up a little"
   }
 }

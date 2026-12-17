@@ -137,6 +137,58 @@ fn block_center(block: &OcrBlock) -> f64 {
     block.y + block.height / 2.0
 }
 
+/// Tallest strip handed to the recognizer in one go, in pixels.
+///
+/// Vision shrinks its input, so a long scrolling capture read in one go comes back
+/// with no text at all.
+const STRIP_HEIGHT: usize = 2400;
+/// Extra pixels read above and below a strip, so a line on the seam is seen whole.
+const STRIP_MARGIN: usize = 160;
+
+/// A horizontal slice of the image, in pixels from its top.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Strip {
+    /// Rows whose text this strip is responsible for.
+    own_top: usize,
+    own_bottom: usize,
+    /// Rows actually read.
+    top: usize,
+    bottom: usize,
+}
+
+fn strips(height: usize) -> Vec<Strip> {
+    let count = height.div_ceil(STRIP_HEIGHT).max(1);
+    (0..count)
+        .map(|index| {
+            let own_top = height * index / count;
+            let own_bottom = height * (index + 1) / count;
+            Strip {
+                own_top,
+                own_bottom,
+                top: own_top.saturating_sub(STRIP_MARGIN),
+                bottom: (own_bottom + STRIP_MARGIN).min(height),
+            }
+        })
+        .collect()
+}
+
+/// Moves a block from strip coordinates to image coordinates, or drops it when the
+/// neighbouring strip is the one that owns it.
+fn place_block(block: OcrBlock, strip: Strip, height: usize) -> Option<OcrBlock> {
+    let total = height as f64;
+    let strip_height = (strip.bottom - strip.top) as f64;
+    let y = (total - strip.bottom as f64 + block.y * strip_height) / total;
+    let placed = OcrBlock {
+        y,
+        height: block.height * strip_height / total,
+        ..block
+    };
+    let center = (1.0 - block_center(&placed)) * total;
+    let owned = center >= strip.own_top as f64
+        && (center < strip.own_bottom as f64 || strip.own_bottom == height);
+    owned.then_some(placed)
+}
+
 /// Recognizes text in a PNG and returns it in reading order.
 pub fn recognize_png(png: &[u8]) -> CaptureResult<OcrResult> {
     let blocks = platform::recognize_png(png)?;
@@ -153,14 +205,15 @@ pub const fn is_supported() -> bool {
 mod platform {
     use objc2::rc::autoreleasepool;
     use objc2::AnyThread;
-    use objc2_core_foundation::CFData;
+    use objc2_core_foundation::{CFData, CGPoint, CGRect, CGSize};
+    use objc2_core_graphics::CGImage;
     use objc2_foundation::{NSArray, NSDictionary};
     use objc2_image_io::CGImageSource;
     use objc2_vision::{
         VNImageRequestHandler, VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel,
     };
 
-    use super::OcrBlock;
+    use super::{place_block, strips, OcrBlock};
     use crate::error::{CaptureError, CaptureResult};
 
     pub fn recognize_png(png: &[u8]) -> CaptureResult<Vec<OcrBlock>> {
@@ -178,53 +231,79 @@ mod platform {
             let image = unsafe { source.image_at_index(0, None) }
                 .ok_or_else(|| CaptureError::CaptureFailed("could not decode capture".into()))?;
 
-            let options = NSDictionary::new();
-            let handler = unsafe {
-                VNImageRequestHandler::initWithCGImage_options(
-                    VNImageRequestHandler::alloc(),
-                    &image,
-                    &options,
-                )
-            };
-
-            let request = VNRecognizeTextRequest::new();
-            request.setRecognitionLevel(VNRequestTextRecognitionLevel::Accurate);
-            request.setUsesLanguageCorrection(true);
-            request.setAutomaticallyDetectsLanguage(true);
-
-            let as_request: objc2::rc::Retained<VNRequest> =
-                request.clone().into_super().into_super();
-            let requests = NSArray::from_retained_slice(&[as_request]);
-
-            handler
-                .performRequests_error(&requests)
-                .map_err(|error| CaptureError::CaptureFailed(error.to_string()))?;
-
-            let observations = request
-                .results()
-                .ok_or_else(|| CaptureError::CaptureFailed("no text results".into()))?;
-
-            let mut blocks = Vec::new();
-            for observation in observations.iter() {
-                let Some(candidate) = observation.topCandidates(1).iter().next() else {
-                    continue;
-                };
-                let rect = unsafe { observation.boundingBox() };
-                let text = candidate.string().to_string();
-                if text.trim().is_empty() {
-                    continue;
-                }
-                blocks.push(OcrBlock {
-                    text,
-                    x: rect.origin.x,
-                    y: rect.origin.y,
-                    width: rect.size.width,
-                    height: rect.size.height,
-                });
+            let width = CGImage::width(Some(&image));
+            let height = CGImage::height(Some(&image));
+            let strips = strips(height);
+            if strips.len() == 1 {
+                return recognize_image(&image);
             }
 
+            let mut blocks = Vec::new();
+            for strip in strips {
+                let rect = CGRect::new(
+                    CGPoint::new(0.0, strip.top as f64),
+                    CGSize::new(width as f64, (strip.bottom - strip.top) as f64),
+                );
+                let part = CGImage::with_image_in_rect(Some(&image), rect).ok_or_else(|| {
+                    CaptureError::CaptureFailed("could not decode capture".into())
+                })?;
+                let found = autoreleasepool(|_| recognize_image(&part))?;
+                blocks.extend(
+                    found
+                        .into_iter()
+                        .filter_map(|block| place_block(block, strip, height)),
+                );
+            }
             Ok(blocks)
         })
+    }
+
+    fn recognize_image(image: &CGImage) -> CaptureResult<Vec<OcrBlock>> {
+        let options = NSDictionary::new();
+        let handler = unsafe {
+            VNImageRequestHandler::initWithCGImage_options(
+                VNImageRequestHandler::alloc(),
+                image,
+                &options,
+            )
+        };
+
+        let request = VNRecognizeTextRequest::new();
+        request.setRecognitionLevel(VNRequestTextRecognitionLevel::Accurate);
+        request.setUsesLanguageCorrection(true);
+        request.setAutomaticallyDetectsLanguage(true);
+
+        let as_request: objc2::rc::Retained<VNRequest> = request.clone().into_super().into_super();
+        let requests = NSArray::from_retained_slice(&[as_request]);
+
+        handler
+            .performRequests_error(&requests)
+            .map_err(|error| CaptureError::CaptureFailed(error.to_string()))?;
+
+        let observations = request
+            .results()
+            .ok_or_else(|| CaptureError::CaptureFailed("no text results".into()))?;
+
+        let mut blocks = Vec::new();
+        for observation in observations.iter() {
+            let Some(candidate) = observation.topCandidates(1).iter().next() else {
+                continue;
+            };
+            let rect = unsafe { observation.boundingBox() };
+            let text = candidate.string().to_string();
+            if text.trim().is_empty() {
+                continue;
+            }
+            blocks.push(OcrBlock {
+                text,
+                x: rect.origin.x,
+                y: rect.origin.y,
+                width: rect.size.width,
+                height: rect.size.height,
+            });
+        }
+
+        Ok(blocks)
     }
 }
 
@@ -296,6 +375,49 @@ mod tests {
     fn ignores_blank_blocks() {
         let blocks = vec![block("   ", 0.1, 0.5, 0.1, 0.05)];
         assert_eq!(layout_blocks(&blocks), "");
+    }
+
+    #[test]
+    fn a_normal_capture_is_read_in_one_go() {
+        assert_eq!(strips(2234).len(), 1);
+        assert_eq!(strips(0).len(), 1);
+    }
+
+    #[test]
+    fn strips_cover_a_long_capture_without_gaps() {
+        let height = 20_393;
+        let all = strips(height);
+        assert_eq!(all[0].own_top, 0);
+        assert_eq!(all.last().unwrap().own_bottom, height);
+        for pair in all.windows(2) {
+            assert_eq!(pair[0].own_bottom, pair[1].own_top);
+            assert!(pair[0].bottom > pair[1].top);
+        }
+    }
+
+    #[test]
+    fn a_line_on_the_seam_is_kept_exactly_once() {
+        let height = 4_800;
+        let all = strips(height);
+        assert_eq!(all.len(), 2);
+        // The same 40 px line, centred 10 px below the seam, as each strip sees it.
+        let seen = |strip: Strip| {
+            let strip_height = (strip.bottom - strip.top) as f64;
+            let bottom = 2_430.0;
+            block(
+                "seam",
+                0.1,
+                (strip.bottom as f64 - bottom) / strip_height,
+                0.5,
+                40.0 / strip_height,
+            )
+        };
+        let kept: Vec<_> = all
+            .iter()
+            .filter_map(|strip| place_block(seen(*strip), *strip, height))
+            .collect();
+        assert_eq!(kept.len(), 1);
+        assert!((block_center(&kept[0]) - (1.0 - 2_410.0 / 4_800.0)).abs() < 1e-9);
     }
 
     #[test]

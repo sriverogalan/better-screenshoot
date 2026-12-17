@@ -7,7 +7,7 @@ This build is **not** signed with an Apple Developer certificate. Install via Ho
 ### Option 1: Homebrew (recommended)
 
 ```sh
-brew install --cask sriverogalan/better-screenshoot/better-screenshoot
+brew install --cask sriverogalan/tap/better-screenshoot
 ```
 
 Open **Better Screenshoot** from Launchpad or Spotlight.
@@ -15,7 +15,7 @@ Allow **Screen Recording** (and **Accessibility** for global shortcuts) when pro
 
 ### Option 2: Direct download (DMG)
 
-1. Download the `.dmg` for your Mac — Apple Silicon (`*_aarch64.dmg`) or Intel (`*_x64.dmg`).
+1. Download the `.dmg` — **Apple Silicon only** (`*_aarch64.dmg`). There is no Intel build yet; the Homebrew cask stops with a clear message on Intel Macs.
 2. Open the `.dmg` and drag **Better Screenshoot** to **Applications**.
 3. If macOS says **"Better Screenshoot is damaged and can't be opened"**, run once in Terminal:
 
@@ -30,12 +30,12 @@ Allow **Screen Recording** (and **Accessibility** for global shortcuts) when pro
 **Opción 1 — Homebrew (recomendado):**
 
 ```sh
-brew install --cask sriverogalan/better-screenshoot/better-screenshoot
+brew install --cask sriverogalan/tap/better-screenshoot
 ```
 
 **Opción 2 — Descarga directa:**
 
-1. Descarga el `.dmg` — Apple Silicon (`*_aarch64.dmg`) o Intel (`*_x64.dmg`).
+1. Descarga el `.dmg` — **solo Apple Silicon** (`*_aarch64.dmg`). Todavía no hay build para Intel; el cask de Homebrew se detiene con un mensaje claro en Macs Intel.
 2. Abre el `.dmg` y arrastra **Better Screenshoot** a **Aplicaciones**.
 3. Si macOS muestra **"Better Screenshoot está dañado y no se puede abrir"**, ejecuta una vez en Terminal:
 

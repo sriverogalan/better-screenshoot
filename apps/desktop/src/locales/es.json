@@ -28,7 +28,7 @@
     "customizeShortcuts": "Personalizar atajos en Ajustes",
     "loadingCaptures": "Cargando capturas…",
     "empty": "Aún no hay capturas.",
-    "emptyHint": "Pulsa uno de los atajos de arriba para capturar. Solo las capturas que guardes desde el editor aparecerán aquí.",
+    "emptyHint": "Pulsa uno de los atajos de arriba para hacer tu primera captura.",
     "openCaptureInEditor": "Abrir captura de {width} por {height} en el editor",
     "captureAlt": "Captura {id}",
     "deleteCapture": "Eliminar captura",
@@ -53,7 +53,9 @@
     "saveTags": "Guardar etiquetas",
     "filterByTag": "Filtrar por {tag}",
     "noMatches": "Ninguna captura coincide",
-    "noMatchesHint": "Prueba otra palabra o borra la búsqueda."
+    "noMatchesHint": "Prueba otra palabra o borra la búsqueda.",
+    "open": "Abrir",
+    "missingFile": "El archivo ya no está"
   },
   "settings": {
     "title": "Ajustes",
@@ -176,29 +178,24 @@
       "title": "Retardo de captura",
       "label": "Esperar antes de capturar",
       "off": "No",
-      "footer": "El contador desaparece justo antes de tomar la imagen, así que nunca sale en la captura."
+      "footer": "Para capturar la pantalla o una ventana. Te da tiempo a abrir un menú, y el contador nunca sale en la imagen."
     },
     "hideDesktop": {
       "title": "Escritorio",
       "label": "Ocultar los iconos del escritorio al capturar",
-      "footer": "Así los iconos no salen en las capturas de pantalla completa. Solo en macOS: cada captura reinicia Finder, lo que cierra las ventanas del Finder que tengas abiertas; los iconos vuelven justo después."
+      "footer": "Deja los iconos fuera de las capturas de pantalla completa. Tu escritorio no cambia."
     }
   },
   "overlay": {
     "regionSelector": "Selector de región de captura",
-    "preparing": "Preparando captura…",
     "hint": "Arrastra para seleccionar · Esc para cancelar",
-    "hintScroll": "Elige una región · desplázala mientras captura · Esc cancela",
-    "hintGif": "Elige la región que quieres grabar como GIF"
+    "hintScroll": "Arrastra sobre la parte de la página que se desplaza · Esc para cancelar",
+    "hintGif": "Arrastra sobre la zona que quieres grabar · Esc para cancelar"
   },
   "editor": {
     "title": "Editor",
-    "dimensions": "{width} × {height} px · {zoom}%",
-    "copyAndDiscard": "Copiar y descartar",
-    "copyAndSave": "Copiar y guardar",
     "undo": "Deshacer",
     "redo": "Rehacer",
-    "shortcutHint": "V seleccionar · A flecha · R rectángulo · N paso · T texto · H resaltar · P lápiz · B ocultar · C recortar",
     "tools": {
       "select": "Seleccionar",
       "arrow": "Flecha",
@@ -220,27 +217,37 @@
       "blur": "Desenfocar"
     },
     "loadingImage": "Cargando imagen…",
-    "empty": "Haz una captura para empezar a editar.",
     "textPlaceholder": "Escribe aquí…",
     "editAnnotationText": "Editar texto de la anotación",
-    "compress": {
-      "label": "Comprimir",
-      "on": "Compresión activa — exportar como JPEG",
-      "off": "Compresión desactivada — exportar como PNG",
-      "sizes": "PNG {png} · JPEG {jpeg}",
-      "estimating": "Calculando tamaños…"
-    },
     "copyText": "Copiar texto",
     "pin": "Fijar en pantalla",
-    "ocrUnsupported": "El reconocimiento de texto solo está disponible en macOS",
+    "ocrReading": "Leyendo el texto…",
     "ocrEmpty": "No se encontró texto en esta captura",
     "ocrCopied": "Texto copiado al portapapeles",
-    "resetCrop": "Quitar recorte"
-  },
-  "pendingCapture": {
-    "title": "Captura lista pero el editor no se abrió",
-    "description": "{width}×{height} — guardada temporalmente hasta que la edites o la descartes.",
-    "openInEditor": "Abrir en el editor"
+    "resetCrop": "Quitar recorte",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyHint": "Copiar la imagen con tus anotaciones",
+    "save": "Guardar",
+    "saveHint": "Guardar en el historial y cerrar",
+    "saveAs": "Guardar como…",
+    "exported": "Imagen guardada",
+    "delete": "Eliminar",
+    "done": "Listo",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "zoomFit": "Ajustar a la ventana",
+    "gifAlt": "GIF grabado",
+    "gifSaved": "Guardado en tu historial",
+    "closeDialog": {
+      "title": "¿Guardar los cambios?",
+      "description": "Si no los guardas, se perderá lo que has dibujado en esta captura.",
+      "discard": "No guardar"
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar esta captura?",
+      "description": "Saldrá del historial y su archivo irá a la Papelera."
+    }
   },
   "systemScreenshotDialog": {
     "title": "¿Reemplazar capturas del sistema?",
@@ -311,27 +318,15 @@
     "checkPermissionsFailed": "No se pudieron comprobar los permisos",
     "checkCaptureModeFailed": "No se pudo comprobar el modo de captura",
     "changeCaptureModeFailed": "No se pudo cambiar el modo de captura",
-    "loadPreviewFailed": "No se pudo cargar la vista previa",
-    "completeCaptureFailed": "No se pudo completar la captura",
     "completeActionFailed": "No se pudo completar la acción",
     "imageLoadFailed": "Error al cargar la imagen",
     "imageDisplayFailed": "No se pudo mostrar la imagen. Comprueba los permisos de Grabación de pantalla.",
     "imageNotReady": "La imagen aún no está lista para exportar",
     "captureFailed": "La captura falló",
-    "captureCancelled": "Captura cancelada",
     "editorNotFound": "Ventana del editor no encontrada",
-    "mainWindowNotFound": "Ventana principal no encontrada",
-    "noMonitorFound": "No se encontró ningún monitor",
-    "displayNotFound": "Pantalla {id} no encontrada",
-    "windowActivationFailed": "No se pudo cambiar a tiempo al escritorio de esa ventana. Cambia a él manualmente e inténtalo de nuevo.",
     "noDisplaysFound": "No se encontraron pantallas",
-    "invalidPortalPath": "Ruta de captura del portal no válida",
-    "noPendingCapture": "No hay ninguna captura pendiente",
     "readImageFailed": "No se pudo leer la imagen",
-    "openEditorHint": "No se pudo abrir el editor. Haz clic en «Abrir en el editor» en el banner o usa el menú de la bandeja.",
-    "openEditorPermission": "No se pudo abrir el editor. Comprueba que Better Screenshoot tiene permiso de Grabación de pantalla.",
     "clipboardCopyFailed": "No se pudo copiar la imagen al portapapeles",
-    "storageFailed": "Error en la operación de almacenamiento",
     "homeDirectoryNotFound": "No se pudo resolver el directorio home",
     "plistBuddyFailed": "No se pudo ejecutar PlistBuddy",
     "systemShortcutsWriteFailed": "No se pudieron escribir los atajos del sistema",
@@ -361,9 +356,9 @@
     "pinFailed": "No se pudo fijar la imagen",
     "captureAlreadyRunning": "Ya hay una captura en curso",
     "invalidRegion": "Esa región no es válida",
-    "scrollNothingCaptured": "No hubo desplazamiento, así que no había nada que unir",
     "gifNothingRecorded": "La grabación no produjo fotogramas",
-    "overlayNotFound": "El selector de región no está disponible"
+    "captureFileMissing": "El archivo de esta captura ya no existe",
+    "autoSaveFailed": "No se pudo guardar la captura en tu carpeta. Usa Guardar como… para conservarla."
   },
   "onboarding": {
     "stepWelcome": {
@@ -426,5 +421,15 @@
   },
   "countdown": {
     "waiting": "Capturando en {seconds}"
+  },
+  "recorder": {
+    "gifReady": "Listo para grabar",
+    "start": "Grabar",
+    "stop": "Detener",
+    "done": "Listo",
+    "finishing": "Guardando…",
+    "scrollHint": "Baja despacio por la página del marco",
+    "scrollProgress": "{height} px capturados · sigue bajando",
+    "scrollLost": "Demasiado rápido. Sube un poco"
   }
 }

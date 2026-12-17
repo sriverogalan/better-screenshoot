@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { IconPhoto } from "@tabler/icons-vue";
 import type {
+  KonvaLayer,
   KonvaNode,
-  KonvaStageRef,
-  KonvaTransformerRef,
+  KonvaStage,
+  KonvaTransformer,
 } from "../../lib/editor/konva";
 import type {
   Annotation,
@@ -15,11 +15,20 @@ import type {
   Tool,
 } from "../../lib/editor/types";
 import {
-  getHighlightOpacity,
-  getSourcePointer,
+  HIGHLIGHT_OPACITY,
+  TEXT_FONT_FAMILY,
+  TEXT_FONT_WEIGHT,
+  TEXT_HALO_RATIO,
+  TEXT_LINE_HEIGHT,
+} from "../../lib/editor/types";
+import { createObscuredRegion } from "../../lib/editor/blur";
+import {
+  isLightColor,
   normalizeRect,
+  textHaloColor,
+  type PointerPosition,
 } from "../../lib/editor/utils";
-import type { PointerPosition } from "../../lib/editor/utils";
+import type { CanvasMouseEvent } from "../../composables/useAnnotationEditing";
 
 const { t } = useI18n();
 
@@ -32,265 +41,237 @@ const props = defineProps<{
   activeTool: Tool;
   selectedId: string | null;
   textEditor: TextEditorState | null;
-  hasCapture: boolean;
   imageLoadError: string | null;
 }>();
 
 const emit = defineEmits<{
-  stageMouseDown: [event: { target: KonvaNode }];
-  stageMouseMove: [event: { target: KonvaNode }];
-  stageMouseUp: [];
-  imagePointerDown: [pos: PointerPosition];
-  selectAnnotation: [id: string | null];
+  press: [event: CanvasMouseEvent];
+  click: [event: CanvasMouseEvent];
+  select: [id: string];
   dragEnd: [id: string, node: KonvaNode];
   transformEnd: [id: string, node: KonvaNode];
   openTextEditor: [id: string];
+  moveArrowEnd: [id: string, end: 0 | 1, at: PointerPosition, done: boolean];
 }>();
 
-const stageRef = ref<KonvaStageRef | null>(null);
-const annotationLayerRef = ref<{ getNode: () => AnnotationLayerNode | null } | null>(
-  null,
-);
-const transformerRef = ref<KonvaTransformerRef | null>(null);
+/** Extra area around thin shapes that still counts as clicking on them, in points. */
+const HIT_MARGIN = 14;
 
-type AnnotationLayerNode = {
-  toDataURL: (config: {
-    pixelRatio: number;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }) => string;
-  batchDraw: () => void;
-};
+const stageRef = ref<{ getStage: () => KonvaStage } | null>(null);
+const layerRef = ref<{ getNode: () => KonvaLayer } | null>(null);
+const transformerRef = ref<{ getNode: () => KonvaTransformer } | null>(null);
+const hoveringShape = ref(false);
 
-const blurImages = ref<Map<string, HTMLImageElement>>(new Map());
-/** Bumps when a blur mosaic finishes loading so Konva re-renders the image node. */
-const blurImageVersion = ref(0);
-
-const stageCursor = computed(() => {
-  switch (props.activeTool) {
-    case "select":
-      return "default";
-    case "text":
-      return "text";
-    case "crop":
-      return "crosshair";
-    default:
-      return "crosshair";
-  }
+const cursor = computed(() => {
+  if (props.activeTool === "text") return "text";
+  if (props.activeTool !== "select") return "crosshair";
+  return hoveringShape.value ? "move" : "default";
 });
 
-/**
- * Annotations live in full-image coordinates. After a crop, the group shifts so the kept
- * area sits where the visible image is, which keeps geometry stable across re-crops.
- */
-const groupOrigin = computed(() => ({
+/** Annotations live in full-image pixels; this group puts them over the visible area. */
+const groupConfig = computed(() => ({
   x: props.layout.offsetX - props.layout.sourceX * props.layout.scale,
   y: props.layout.offsetY - props.layout.sourceY * props.layout.scale,
+  scaleX: props.layout.scale,
+  scaleY: props.layout.scale,
 }));
 
-/**
- * The preview `<img>` shows the whole capture, scaled and shifted inside the cropped frame.
- * Scaling it to the frame size instead would squash the image whenever a crop is active.
- */
-const previewImageStyle = computed(() => {
-  const natural = props.konvaImage;
-  const fullWidth = (natural?.naturalWidth || props.layout.sourceX + props.layout.imageWidth) *
-    props.layout.scale;
-  const fullHeight = (natural?.naturalHeight || props.layout.sourceY + props.layout.imageHeight) *
-    props.layout.scale;
+/** What falls outside a crop is not part of the image any more. */
+const clipConfig = computed(() => ({
+  clipX: props.layout.sourceX,
+  clipY: props.layout.sourceY,
+  clipWidth: props.layout.imageWidth,
+  clipHeight: props.layout.imageHeight,
+}));
+
+/** The whole capture, shifted inside the frame so only the cropped area shows. */
+const imageStyle = computed(() => {
+  const { scale, sourceX, sourceY } = props.layout;
   return {
-    width: `${fullWidth}px`,
-    height: `${fullHeight}px`,
-    transform: `translate(${-props.layout.sourceX * props.layout.scale}px, ${-props.layout.sourceY * props.layout.scale}px)`,
-    transformOrigin: "top left",
+    width: `${(props.konvaImage?.naturalWidth ?? 0) * scale}px`,
+    height: `${(props.konvaImage?.naturalHeight ?? 0) * scale}px`,
+    transform: `translate(${-sourceX * scale}px, ${-sourceY * scale}px)`,
   };
 });
 
-const arrows = computed(() =>
-  props.annotations.filter((item) => item.tool === "arrow"),
-);
-const rects = computed(() =>
-  props.annotations.filter((item) => item.tool === "rect"),
-);
-const highlights = computed(() =>
-  props.annotations.filter((item) => item.tool === "highlight"),
-);
-const pens = computed(() =>
-  props.annotations.filter((item) => item.tool === "pen"),
-);
-const texts = computed(() =>
-  props.annotations.filter((item) => item.tool === "text"),
-);
-const blurs = computed(() =>
-  props.annotations.filter((item) => item.tool === "blur"),
-);
-const steps = computed(() =>
-  props.annotations.filter((item) => item.tool === "step"),
+/** Hidden areas go under everything else, in the order they were drawn. */
+const ordered = computed(() => [
+  ...props.annotations.filter((item) => item.tool === "blur"),
+  ...props.annotations.filter((item) => item.tool !== "blur"),
+]);
+
+const selected = computed(() =>
+  props.annotations.find((item) => item.id === props.selectedId),
 );
 
-function isDraggable(id: string) {
-  return props.activeTool === "select" && props.textEditor?.annotationId !== id;
-}
-
-function shapeListening() {
-  return true;
-}
-
-const imageHitListening = computed(() => props.activeTool !== "select");
-
-function onImageHitMouseDown(event: { target: KonvaNode }) {
-  const stage = event.target.getStage();
-  const pointer = stage.getPointerPosition();
-  if (!pointer) return;
-
-  // Full-image coordinates: text placed after a crop must land where the click was.
-  const pos = getSourcePointer(pointer.x, pointer.y, props.layout);
-  if (!pos) return;
-
-  emit("imagePointerDown", pos);
-}
-
-function cacheBlurImage(id: string, dataUrl: string): HTMLImageElement {
-  const existing = blurImages.value.get(id);
-  if (existing?.dataset.dataUrl === dataUrl) return existing;
-
-  const img = new Image();
-  img.dataset.dataUrl = dataUrl;
-  img.onload = () => {
-    blurImageVersion.value += 1;
+const cropDraftStyle = computed(() => {
+  if (props.draft?.tool !== "crop") return null;
+  const { x, y, width, height } = props.draft;
+  const rect = normalizeRect(x, y, width, height);
+  const { scale } = props.layout;
+  return {
+    left: `${groupConfig.value.x + rect.x * scale}px`,
+    top: `${groupConfig.value.y + rect.y * scale}px`,
+    width: `${rect.width * scale}px`,
+    height: `${rect.height * scale}px`,
   };
-  img.src = dataUrl;
-  blurImages.value.set(id, img);
-  if (img.complete) {
-    blurImageVersion.value += 1;
-  }
-  return img;
+});
+
+// ── Shapes ─────────────────────────────────────────────────────────────────────
+
+function common(item: Annotation) {
+  return {
+    id: item.id,
+    name: item.id,
+    draggable: props.activeTool === "select" && props.textEditor?.annotationId !== item.id,
+    hitStrokeWidth: Math.max(item.strokeWidth, HIT_MARGIN / props.layout.scale),
+  };
 }
 
-function getBlurImage(annotation: Annotation): HTMLImageElement | null {
-  // Depend on version so template re-evaluates after async decode.
-  void blurImageVersion.value;
-  if (!annotation.blurImageDataUrl) return null;
-  return cacheBlurImage(annotation.id, annotation.blurImageDataUrl);
+function box(item: Annotation | DraftAnnotation) {
+  return normalizeRect(item.x, item.y, item.width, item.height);
 }
 
-watch(
-  () => props.annotations.filter((a) => a.tool === "blur"),
-  (blurAnnotations) => {
-    const ids = new Set(blurAnnotations.map((a) => a.id));
-    for (const id of blurImages.value.keys()) {
-      if (!ids.has(id)) blurImages.value.delete(id);
-    }
-    for (const annotation of blurAnnotations) {
-      if (annotation.blurImageDataUrl) {
-        cacheBlurImage(annotation.id, annotation.blurImageDataUrl);
-      }
-    }
-  },
-  { deep: true },
-);
-
-function updateTransformer() {
-  const transformer = transformerRef.value?.getNode() as {
-    nodes: (nodes: KonvaNode[]) => void;
-    resizeEnabled: (value: boolean) => void;
-    rotateEnabled: (value: boolean) => void;
-    enabledAnchors: (anchors: string[]) => void;
-    getLayer: () => { batchDraw: () => void } | null;
-  } | undefined;
-  const stage = stageRef.value?.getStage();
-  if (!transformer || !stage) return;
-
-  if (!props.selectedId) {
-    transformer.nodes([]);
-    transformer.getLayer()?.batchDraw();
-    return;
-  }
-
-  const selected = props.annotations.find((a) => a.id === props.selectedId);
-  const nonResizable = selected?.tool === "pen" || selected?.tool === "step";
-  if (!selected || nonResizable) {
-    transformer.nodes([]);
-    transformer.getLayer()?.batchDraw();
-    return;
-  }
-
-  const node = stage.findOne(`#${props.selectedId}`);
-  if (!node) {
-    transformer.nodes([]);
-    transformer.getLayer()?.batchDraw();
-    return;
-  }
-
-  const resizeEnabled = selected.tool !== "text" && selected.tool !== "step";
-  transformer.resizeEnabled(resizeEnabled);
-  transformer.rotateEnabled(false);
-  transformer.enabledAnchors(
-    resizeEnabled
-      ? [
-          "top-left",
-          "top-right",
-          "bottom-left",
-          "bottom-right",
-          "middle-left",
-          "middle-right",
-          "top-center",
-          "bottom-center",
-        ]
-      : [],
-  );
-
-  transformer.nodes([node]);
-  transformer.getLayer()?.batchDraw();
+function rectConfig(item: Annotation | DraftAnnotation) {
+  return {
+    ...box(item),
+    stroke: item.stroke,
+    strokeWidth: item.strokeWidth,
+    cornerRadius: item.strokeWidth,
+  };
 }
 
-watch(
-  () => [props.selectedId, props.annotations, props.activeTool],
-  () => {
-    requestAnimationFrame(updateTransformer);
-  },
-  { deep: true },
-);
+function highlightConfig(item: Annotation | DraftAnnotation) {
+  return { ...box(item), fill: item.fill ?? item.stroke, opacity: HIGHLIGHT_OPACITY };
+}
+
+function penConfig(item: Annotation | DraftAnnotation) {
+  return {
+    points: item.points,
+    stroke: item.stroke,
+    strokeWidth: item.strokeWidth,
+    tension: 0.4,
+    lineCap: "round",
+    lineJoin: "round",
+  };
+}
+
+function arrowConfig(item: Annotation | DraftAnnotation) {
+  return {
+    points: item.points,
+    stroke: item.stroke,
+    fill: item.stroke,
+    strokeWidth: item.strokeWidth,
+    pointerLength: item.strokeWidth * 3.2,
+    pointerWidth: item.strokeWidth * 3.2,
+    lineCap: "round",
+    lineJoin: "round",
+  };
+}
+
+function textConfig(item: Annotation) {
+  return {
+    x: item.x,
+    y: item.y,
+    text: item.text,
+    fontSize: item.fontSize,
+    fontFamily: TEXT_FONT_FAMILY,
+    fontStyle: TEXT_FONT_WEIGHT,
+    lineHeight: TEXT_LINE_HEIGHT,
+    fill: item.stroke,
+    stroke: textHaloColor(item.stroke),
+    strokeWidth: item.fontSize * TEXT_HALO_RATIO,
+    fillAfterStrokeEnabled: true,
+    lineJoin: "round",
+    // The text box is on top of it while it is being edited.
+    visible: props.textEditor?.annotationId !== item.id,
+  };
+}
+
+const obscured = new Map<string, { key: string; canvas: HTMLCanvasElement | null }>();
+
+/** The hidden version of the area a blur covers now, remade whenever it moves. */
+function blurConfig(item: Annotation) {
+  const rect = box(item);
+  const key = JSON.stringify([rect, item.blurMode, item.blurCell, props.imagePreviewSrc]);
+  let entry = obscured.get(item.id);
+  if (entry?.key !== key && props.konvaImage) {
+    const { x, y, width, height } = rect;
+    entry = {
+      key,
+      canvas: createObscuredRegion(
+        props.konvaImage,
+        x,
+        y,
+        width,
+        height,
+        item.blurMode,
+        item.blurCell,
+      ),
+    };
+    obscured.set(item.id, entry);
+  }
+  return { ...rect, image: entry?.canvas ?? undefined };
+}
 
 watch(
   () => props.imagePreviewSrc,
-  (src) => {
-    if (!src) return;
-    requestAnimationFrame(() => {
-      const layer = annotationLayerRef.value?.getNode();
-      layer?.batchDraw();
-    });
-  },
+  () => obscured.clear(),
 );
 
-function onShapeClick(id: string, event: { cancelBubble: boolean }) {
-  if (props.activeTool !== "select") return;
-  event.cancelBubble = true;
-  emit("selectAnnotation", id);
+// ── Selection handles ──────────────────────────────────────────────────────────
+
+const resizable = computed(
+  () => !!selected.value && ["rect", "highlight", "blur"].includes(selected.value.tool),
+);
+
+async function updateTransformer() {
+  await nextTick();
+  const transformer = transformerRef.value?.getNode();
+  if (!transformer) return;
+  const node =
+    selected.value && selected.value.tool !== "arrow"
+      ? stageRef.value?.getStage().findOne(`#${selected.value.id}`)
+      : null;
+  transformer.nodes(node ? [node] : []);
 }
 
-function getStage() {
-  return stageRef.value?.getStage() ?? null;
+watch(() => [props.selectedId, props.annotations.length], updateTransformer);
+
+/** Turns the stretch into a real size, so the stroke keeps its width while resizing. */
+function onTransform(node: KonvaNode) {
+  node.width(Math.max(node.width() * node.scaleX(), 1));
+  node.height(Math.max(node.height() * node.scaleY(), 1));
+  node.scaleX(1);
+  node.scaleY(1);
 }
 
-function getAnnotationLayer() {
-  return annotationLayerRef.value?.getNode() ?? null;
+function handlePosition(node: KonvaNode): PointerPosition {
+  return { x: node.x(), y: node.y() };
 }
+
+function onShapePress(id: string, event: CanvasMouseEvent) {
+  if (props.activeTool === "select" && event.evt.button === 0) emit("select", id);
+}
+
+const fontReady = shallowRef(false);
+onMounted(async () => {
+  // Canvas text does not redraw by itself when its font arrives.
+  await document.fonts?.load(`${TEXT_FONT_WEIGHT} 20px ${TEXT_FONT_FAMILY}`).catch(() => []);
+  fontReady.value = true;
+  layerRef.value?.getNode().batchDraw();
+});
 
 defineExpose({
-  getStage,
-  getAnnotationLayer,
-  stageRef,
+  getAnnotationLayer: () => layerRef.value?.getNode() ?? null,
 });
 </script>
 
 <template>
-  <div class="editor-canvas relative h-full min-h-0 overflow-hidden">
+  <div class="relative h-full min-h-0 overflow-hidden bg-content" :style="{ cursor }">
     <div
       v-if="imagePreviewSrc"
-      class="pointer-events-none absolute overflow-hidden rounded-[3px] shadow-[0_0_0_.5px_var(--editor-frame),0_12px_40px_rgba(0,0,0,0.3),0_2px_6px_rgba(0,0,0,0.15)]"
+      class="canvas-frame pointer-events-none absolute overflow-hidden"
       :style="{
         left: `${layout.offsetX}px`,
         top: `${layout.offsetY}px`,
@@ -299,8 +280,8 @@ defineExpose({
       }"
     >
       <img
-        class="select-none object-fill"
-        :style="previewImageStyle"
+        class="max-w-none origin-top-left select-none"
+        :style="imageStyle"
         :src="imagePreviewSrc"
         draggable="false"
         alt=""
@@ -308,256 +289,125 @@ defineExpose({
     </div>
 
     <v-stage
-      v-if="imagePreviewSrc && layout.stageWidth > 0"
+      v-if="imagePreviewSrc"
       ref="stageRef"
       class="absolute inset-0"
-      :style="{ cursor: stageCursor }"
-      :config="{
-        width: layout.stageWidth,
-        height: layout.stageHeight,
-      }"
-      @mousedown="emit('stageMouseDown', $event)"
-      @mousemove="emit('stageMouseMove', $event)"
-      @mouseup="emit('stageMouseUp')"
+      :config="{ width: layout.stageWidth, height: layout.stageHeight }"
+      @mousedown="emit('press', $event)"
+      @click="emit('click', $event)"
     >
-      <v-layer ref="annotationLayerRef">
-        <v-group
-          :config="{
-            x: groupOrigin.x,
-            y: groupOrigin.y,
-            scaleX: layout.scale,
-            scaleY: layout.scale,
-          }"
-        >
-          <v-rect
-            :config="{
-              x: layout.sourceX,
-              y: layout.sourceY,
-              width: layout.imageWidth,
-              height: layout.imageHeight,
-              fill: 'transparent',
-              listening: imageHitListening,
-            }"
-            @mousedown="onImageHitMouseDown"
-          />
-
-          <v-image
-            v-for="item in blurs"
-            :key="item.id"
-            :config="{
-              id: item.id,
-              name: item.id,
-              image: getBlurImage(item),
-              x: normalizeRect(item.x, item.y, item.width, item.height).x,
-              y: normalizeRect(item.x, item.y, item.width, item.height).y,
-              width: normalizeRect(item.x, item.y, item.width, item.height).width,
-              height: normalizeRect(item.x, item.y, item.width, item.height).height,
-              draggable: isDraggable(item.id),
-              listening: shapeListening(),
-            }"
-            @click="onShapeClick(item.id, $event)"
-            @dragend="emit('dragEnd', item.id, $event.target)"
-            @transformend="emit('transformEnd', item.id, $event.target)"
-          />
-
-          <v-rect
-            v-for="item in highlights"
-            :key="item.id"
-            :config="{
-              id: item.id,
-              name: item.id,
-              x: normalizeRect(item.x, item.y, item.width, item.height).x,
-              y: normalizeRect(item.x, item.y, item.width, item.height).y,
-              width: normalizeRect(item.x, item.y, item.width, item.height).width,
-              height: normalizeRect(item.x, item.y, item.width, item.height).height,
-              fill: item.fill ?? item.stroke,
-              opacity: getHighlightOpacity(),
-              stroke: item.stroke,
-              strokeWidth: 1,
-              draggable: isDraggable(item.id),
-              listening: shapeListening(),
-            }"
-            @click="onShapeClick(item.id, $event)"
-            @dragend="emit('dragEnd', item.id, $event.target)"
-            @transformend="emit('transformEnd', item.id, $event.target)"
-          />
-
-          <v-line
-            v-for="item in pens"
-            :key="item.id"
-            :config="{
-              id: item.id,
-              name: item.id,
-              points: item.points,
-              stroke: item.stroke,
-              strokeWidth: item.strokeWidth,
-              tension: 0.5,
-              lineCap: 'round',
-              lineJoin: 'round',
-              draggable: isDraggable(item.id),
-              listening: shapeListening(),
-            }"
-            @click="onShapeClick(item.id, $event)"
-            @dragend="emit('dragEnd', item.id, $event.target)"
-          />
-
-          <v-arrow
-            v-for="item in arrows"
-            :key="item.id"
-            :config="{
-              id: item.id,
-              name: item.id,
-              points: item.points,
-              stroke: item.stroke,
-              strokeWidth: item.strokeWidth,
-              pointerLength: 10,
-              pointerWidth: 10,
-              draggable: isDraggable(item.id),
-              listening: shapeListening(),
-            }"
-            @click="onShapeClick(item.id, $event)"
-            @dragend="emit('dragEnd', item.id, $event.target)"
-            @transformend="emit('transformEnd', item.id, $event.target)"
-          />
-
-          <v-rect
-            v-for="item in rects"
-            :key="item.id"
-            :config="{
-              id: item.id,
-              name: item.id,
-              x: normalizeRect(item.x, item.y, item.width, item.height).x,
-              y: normalizeRect(item.x, item.y, item.width, item.height).y,
-              width: normalizeRect(item.x, item.y, item.width, item.height).width,
-              height: normalizeRect(item.x, item.y, item.width, item.height).height,
-              stroke: item.stroke,
-              strokeWidth: item.strokeWidth,
-              draggable: isDraggable(item.id),
-              listening: shapeListening(),
-            }"
-            @click="onShapeClick(item.id, $event)"
-            @dragend="emit('dragEnd', item.id, $event.target)"
-            @transformend="emit('transformEnd', item.id, $event.target)"
-          />
-
-          <v-group
-            v-for="item in steps"
-            :key="item.id"
-            :config="{
-              id: item.id,
-              name: item.id,
-              x: item.x,
-              y: item.y,
-              draggable: isDraggable(item.id),
-              listening: shapeListening(),
-            }"
-            @click="onShapeClick(item.id, $event)"
-            @dragend="emit('dragEnd', item.id, $event.target)"
-          >
-            <v-circle
-              :config="{
-                x: 0,
-                y: 0,
-                radius: item.width / 2,
-                fill: item.fill ?? item.stroke,
-                stroke: '#FFFFFF',
-                strokeWidth: Math.max(1.5, item.width * 0.06),
-                shadowColor: '#000000',
-                shadowBlur: 6,
-                shadowOpacity: 0.35,
-                shadowOffset: { x: 0, y: 1 },
-              }"
+      <v-layer ref="layerRef">
+        <v-group :config="{ ...groupConfig, ...clipConfig }">
+          <template v-for="item in ordered" :key="item.id">
+            <v-image
+              v-if="item.tool === 'blur'"
+              :config="{ ...common(item), ...blurConfig(item) }"
+              @mousedown="onShapePress(item.id, $event)"
+              @mouseenter="hoveringShape = true"
+              @mouseleave="hoveringShape = false"
+              @dragend="emit('dragEnd', item.id, $event.target)"
+              @transform="onTransform($event.target)"
+              @transformend="emit('transformEnd', item.id, $event.target)"
+            />
+            <v-rect
+              v-else-if="item.tool === 'highlight'"
+              :config="{ ...common(item), ...highlightConfig(item) }"
+              @mousedown="onShapePress(item.id, $event)"
+              @mouseenter="hoveringShape = true"
+              @mouseleave="hoveringShape = false"
+              @dragend="emit('dragEnd', item.id, $event.target)"
+              @transform="onTransform($event.target)"
+              @transformend="emit('transformEnd', item.id, $event.target)"
+            />
+            <v-rect
+              v-else-if="item.tool === 'rect'"
+              :config="{ ...common(item), ...rectConfig(item) }"
+              @mousedown="onShapePress(item.id, $event)"
+              @mouseenter="hoveringShape = true"
+              @mouseleave="hoveringShape = false"
+              @dragend="emit('dragEnd', item.id, $event.target)"
+              @transform="onTransform($event.target)"
+              @transformend="emit('transformEnd', item.id, $event.target)"
+            />
+            <v-line
+              v-else-if="item.tool === 'pen'"
+              :config="{ ...common(item), ...penConfig(item) }"
+              @mousedown="onShapePress(item.id, $event)"
+              @mouseenter="hoveringShape = true"
+              @mouseleave="hoveringShape = false"
+              @dragend="emit('dragEnd', item.id, $event.target)"
+            />
+            <v-arrow
+              v-else-if="item.tool === 'arrow'"
+              :config="{ ...common(item), ...arrowConfig(item) }"
+              @mousedown="onShapePress(item.id, $event)"
+              @mouseenter="hoveringShape = true"
+              @mouseleave="hoveringShape = false"
+              @dragend="emit('dragEnd', item.id, $event.target)"
             />
             <v-text
-              :config="{
-                x: -item.width / 2,
-                y: -item.width / 2,
-                width: item.width,
-                height: item.width,
-                text: String(item.step ?? 1),
-                fontSize: item.width * 0.52,
-                fontStyle: 'bold',
-                fill: '#FFFFFF',
-                align: 'center',
-                verticalAlign: 'middle',
-                listening: false,
-              }"
+              v-else-if="item.tool === 'text'"
+              :config="{ ...common(item), ...textConfig(item) }"
+              @mousedown="onShapePress(item.id, $event)"
+              @mouseenter="hoveringShape = true"
+              @mouseleave="hoveringShape = false"
+              @dblclick="emit('openTextEditor', item.id)"
+              @dragend="emit('dragEnd', item.id, $event.target)"
             />
-          </v-group>
+            <v-group
+              v-else-if="item.tool === 'step'"
+              :config="{ ...common(item), x: item.x, y: item.y }"
+              @mousedown="onShapePress(item.id, $event)"
+              @mouseenter="hoveringShape = true"
+              @mouseleave="hoveringShape = false"
+              @dragend="emit('dragEnd', item.id, $event.target)"
+            >
+              <v-circle
+                :config="{
+                  radius: item.width / 2,
+                  fill: item.fill ?? item.stroke,
+                  stroke: textHaloColor(item.fill ?? item.stroke),
+                  strokeWidth: item.width * 0.07,
+                }"
+              />
+              <v-text
+                :config="{
+                  x: -item.width / 2,
+                  y: -item.width / 2,
+                  width: item.width,
+                  height: item.width * 1.04,
+                  text: String(item.step ?? 1),
+                  fontFamily: TEXT_FONT_FAMILY,
+                  fontSize: item.width * 0.54,
+                  fontStyle: '700',
+                  fill: isLightColor(item.fill ?? item.stroke) ? '#14181C' : '#FFFFFF',
+                  align: 'center',
+                  verticalAlign: 'middle',
+                  listening: false,
+                }"
+              />
+            </v-group>
+          </template>
 
-          <v-text
-            v-for="item in texts"
-            :key="item.id"
-            :config="{
-              id: item.id,
-              name: item.id,
-              x: item.x,
-              y: item.y,
-              text: item.text || ' ',
-              fontSize: item.fontSize,
-              fill: item.stroke,
-              visible: textEditor?.annotationId !== item.id,
-              shadowColor: '#000000',
-              shadowBlur: 6,
-              shadowOffset: { x: 1, y: 1 },
-              shadowOpacity: 0.85,
-              draggable: isDraggable(item.id),
-              listening: shapeListening(),
-            }"
-            @click="onShapeClick(item.id, $event)"
-            @dblclick="emit('openTextEditor', item.id)"
-            @dragend="emit('dragEnd', item.id, $event.target)"
-          />
-
-          <v-arrow
-            v-if="draft?.tool === 'arrow'"
-            :config="{
-              points: draft.points,
-              stroke: draft.stroke,
-              strokeWidth: draft.strokeWidth,
-              pointerLength: 10,
-              pointerWidth: 10,
-            }"
-          />
+          <v-arrow v-if="draft?.tool === 'arrow'" :config="arrowConfig(draft)" />
+          <v-line v-else-if="draft?.tool === 'pen'" :config="penConfig(draft)" />
+          <v-rect v-else-if="draft?.tool === 'rect'" :config="rectConfig(draft)" />
+          <v-rect v-else-if="draft?.tool === 'highlight'" :config="highlightConfig(draft)" />
           <v-rect
-            v-if="
-              draft &&
-              (draft.tool === 'rect' ||
-                draft.tool === 'highlight' ||
-                draft.tool === 'blur' ||
-                draft.tool === 'crop')
-            "
+            v-else-if="draft?.tool === 'blur'"
             :config="{
-              x: normalizeRect(draft.x, draft.y, draft.width, draft.height).x,
-              y: normalizeRect(draft.x, draft.y, draft.width, draft.height).y,
-              width: normalizeRect(draft.x, draft.y, draft.width, draft.height).width,
-              height: normalizeRect(draft.x, draft.y, draft.width, draft.height).height,
-              stroke: draft.stroke,
-              strokeWidth: draft.strokeWidth,
-              fill:
-                draft.tool === 'highlight'
-                  ? draft.fill ?? draft.stroke
-                  : undefined,
-              opacity: draft.tool === 'highlight' ? getHighlightOpacity() : 1,
-              dash:
-                draft.tool === 'blur' || draft.tool === 'crop'
-                  ? [6, 4]
-                  : undefined,
-            }"
-          />
-          <v-line
-            v-if="draft?.tool === 'pen'"
-            :config="{
-              points: draft.points,
-              stroke: draft.stroke,
-              strokeWidth: draft.strokeWidth,
-              tension: 0.5,
-              lineCap: 'round',
-              lineJoin: 'round',
+              ...box(draft),
+              fill: 'rgba(20, 24, 28, 0.35)',
+              stroke: '#E8B931',
+              strokeWidth: 1.5 / layout.scale,
+              dash: [6 / layout.scale, 4 / layout.scale],
             }"
           />
         </v-group>
+      </v-layer>
 
+      <!-- Handles go in their own layer: the other one is exported as it is. -->
+      <v-layer>
         <v-transformer
           ref="transformerRef"
           :config="{
@@ -565,14 +415,48 @@ defineExpose({
             borderStrokeWidth: 1.5,
             anchorStroke: '#1F4E79',
             anchorFill: '#FFFFFF',
-            anchorSize: 8,
-            anchorCornerRadius: 2,
+            anchorSize: 10,
+            anchorCornerRadius: 5,
+            resizeEnabled: resizable,
             rotateEnabled: false,
-            padding: 2,
+            keepRatio: false,
+            flipEnabled: false,
+            ignoreStroke: true,
+            padding: 3,
           }"
         />
+        <v-group v-if="selected?.tool === 'arrow'" :config="groupConfig">
+          <v-circle
+            v-for="end in [0, 1] as const"
+            :key="end"
+            :config="{
+              x: selected.points[end * 2],
+              y: selected.points[end * 2 + 1],
+              radius: 6 / layout.scale,
+              fill: '#FFFFFF',
+              stroke: '#1F4E79',
+              strokeWidth: 1.5 / layout.scale,
+              hitStrokeWidth: HIT_MARGIN / layout.scale,
+              name: 'arrow-end',
+              draggable: true,
+            }"
+            @dragmove="
+              emit('moveArrowEnd', selected.id, end, handlePosition($event.target), false)
+            "
+            @dragend="
+              emit('moveArrowEnd', selected.id, end, handlePosition($event.target), true)
+            "
+          />
+        </v-group>
       </v-layer>
     </v-stage>
+
+    <div
+      v-if="cropDraftStyle"
+      class="pointer-events-none absolute outline outline-2 outline-[#E8B931]"
+      style="box-shadow: 0 0 0 9999px rgb(20 24 28 / 0.55)"
+      :style="cropDraftStyle"
+    />
 
     <p
       v-if="imageLoadError"
@@ -582,7 +466,7 @@ defineExpose({
       {{ imageLoadError }}
     </p>
     <div
-      v-else-if="!imagePreviewSrc && hasCapture"
+      v-else-if="!imagePreviewSrc"
       class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-fg-muted"
     >
       <span
@@ -591,29 +475,13 @@ defineExpose({
       />
       <p class="text-body">{{ t("editor.loadingImage") }}</p>
     </div>
-    <div
-      v-else-if="!hasCapture"
-      class="absolute inset-0 flex flex-col items-center justify-center gap-1 px-6 text-center"
-    >
-      <IconPhoto class="size-10 text-fg-tertiary" stroke-width="1.25" aria-hidden="true" />
-      <p class="mt-2 text-title3 font-semibold text-fg">{{ t("editor.empty") }}</p>
-    </div>
   </div>
 </template>
 
 <style scoped>
-.editor-canvas {
-  --editor-frame: rgb(20 24 28 / 0.28);
-  background-color: var(--color-content);
-}
-
-:global(html.theme-light) .editor-canvas {
-  --editor-frame: rgb(20 24 28 / 0.16);
-}
-
-@media (prefers-color-scheme: light) {
-  :global(html.theme-auto) .editor-canvas {
-    --editor-frame: rgb(20 24 28 / 0.16);
-  }
+.canvas-frame {
+  box-shadow:
+    0 0 0 0.5px var(--color-sep),
+    0 10px 30px rgb(8 16 28 / 0.28);
 }
 </style>

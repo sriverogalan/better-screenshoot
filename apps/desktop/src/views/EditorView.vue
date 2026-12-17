@@ -1,1020 +1,501 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { emit } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useRoute, useRouter } from "vue-router";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import EditorCanvas from "../components/editor/EditorCanvas.vue";
 import EditorStyleBar from "../components/editor/EditorStyleBar.vue";
 import EditorToolbar from "../components/editor/EditorToolbar.vue";
 import EditorToolRail from "../components/editor/EditorToolRail.vue";
 import TextAnnotationEditor from "../components/editor/TextAnnotationEditor.vue";
+import AppButton from "../components/ui/AppButton.vue";
+import AppDialog from "../components/ui/AppDialog.vue";
+import { useAnnotationEditing } from "../composables/useAnnotationEditing";
 import { useEditorHistory } from "../composables/useEditorHistory";
 import { useEditorLayout } from "../composables/useEditorLayout";
-import { useEditorEvents } from "../composables/useEditorEvents";
 import { useEditorLifecycle } from "../composables/useEditorLifecycle";
 import { useEditorShortcuts } from "../composables/useEditorShortcuts";
-import { createObscuredRegionDataUrl } from "../lib/editor/blur";
-import { isCaptureSessionReady } from "../lib/editor/capture-session";
-import type { KonvaNode } from "../lib/editor/konva";
-import type {
-  BlurMode,
-  DraftAnnotation,
-  EditorStyle,
-  TextEditorState,
-  Tool,
-} from "../lib/editor/types";
-import { DEFAULT_EDITOR_STYLE, STEP_BADGE_SIZE } from "../lib/editor/types";
+import { describeError } from "../i18n/resolveError";
+import { canvasToPng, composeCapture } from "../lib/editor-export";
+import { useSettingsStore } from "../stores/settings";
 import {
-  appendTextAnnotation,
-  createTextEditorState,
-  updateTextEditorState,
-} from "../lib/editor/text-editor";
-import {
-  applyAnnotationDragEnd,
-  clampRectToImage,
-  createAnnotation,
-  isAnnotationTooSmall,
-  isCropLargeEnough,
-  nextStepNumber,
-  normalizeRect,
-  offsetPoints,
-  renumberSteps,
-  scaleArrowPoints,
-  type PointerPosition,
-} from "../lib/editor/utils";
-import { useCaptureStore } from "../stores/capture";
-import { commitPendingText, compositeCaptureExport } from "../lib/editor-export";
-import type { SavedCapture } from "../lib/tauri";
-import {
-  exitCaptureEditor,
-  isCaptureSurfaceLabel,
-} from "../lib/editor-window";
-import {
-  clearPendingCapture,
-  copyImageToClipboard,
+  captureFileSrc,
+  closeEditorWindow,
+  copyCaptureFile,
+  copyEditedImage,
   copyTextToClipboard,
   discardCapture,
-  encodePngToJpeg,
-  estimateImageSizes,
+  exportEditedImage,
   extractText,
+  isGifPath,
   ocrSupported,
+  pinCapture,
   pinCaptureData,
-  saveImageToDisk,
+  saveEditedImage,
   takePendingCapture,
+  type SavedCapture,
 } from "../lib/tauri";
 
+const ZOOM_STEP = 1.25;
+
 const { t } = useI18n();
-const captureStore = useCaptureStore();
-const route = useRoute();
-const router = useRouter();
+const settingsStore = useSettingsStore();
+
+const capture = ref<SavedCapture | null>(null);
 const canvasHost = ref<HTMLElement | null>(null);
 const canvasRef = ref<InstanceType<typeof EditorCanvas> | null>(null);
 
-const activeTool = ref<Tool>("arrow");
-const editorStyle = ref<EditorStyle>({ ...DEFAULT_EDITOR_STYLE });
-const selectedId = ref<string | null>(null);
-const drawing = ref(false);
-const draft = ref<DraftAnnotation | null>(null);
-const textEditor = ref<TextEditorState | null>(null);
-const actionBusy = ref(false);
-const actionError = ref<string | null>(null);
-const textBusy = ref(false);
-const ocrAvailable = ref(true);
-const editorNotice = ref<string | null>(null);
-let noticeTimer: ReturnType<typeof setTimeout> | null = null;
-const compressExport = ref(false);
-const exportPngBytes = ref<number | null>(null);
-const exportJpegBytes = ref<number | null>(null);
-const sizesBusy = ref(false);
-let sizesEstimateTimer: ReturnType<typeof setTimeout> | null = null;
-let sizesEstimateToken = 0;
+const busy = ref(false);
+const error = ref<string | null>(null);
+const notice = ref<string | null>(null);
+const copied = ref(false);
+const dialog = ref<"close" | "delete" | null>(null);
+const ocrAvailable = ref(false);
+const isMac = /Mac/i.test(navigator.userAgent);
 
-const FULLSCREEN_LAYOUT_DELAY_MS = 150;
-
-function isEphemeralCapturePath(filePath: string): boolean {
-  return /[/\\]captures[/\\]capture-/.test(filePath);
-}
-
-// ── Composables (ORDER MATTERS) ───────────────────────────────────────────────
-const {
-  annotations,
-  crop,
-  history,
-  canUndo,
-  canRedo,
-  pushHistory,
-  undo,
-  redo,
-  resetHistory,
-  initHistory,
-} = useEditorHistory();
-
-// 1. Lifecycle first — produces imageNatural (scheduleMeasureHost is captured by closure; safe
-//    because onLoaded fires asynchronously, after measureHost is assigned below)
-const lifecycle = useEditorLifecycle({ onLoaded: () => scheduleMeasureHost() });
+const history = useEditorHistory();
+const { annotations, crop, canUndo, canRedo } = history;
+const lifecycle = useEditorLifecycle();
 const { konvaImage, imagePreviewSrc, imageNatural, imageLoadError } = lifecycle;
-
-// 2. Layout second — consumes imageNatural and the current crop
-const { displayLayout, sourceRect, measureHost } = useEditorLayout(
+const view = useEditorLayout(canvasHost, imageNatural, crop);
+const { displayLayout, sourceRect } = view;
+const editing = useAnnotationEditing({
   canvasHost,
-  imageNatural,
-  computed(() => captureStore.current?.width),
-  computed(() => captureStore.current?.height),
-  crop,
-);
-
-function scheduleMeasureHost() {
-  measureHost();
-  requestAnimationFrame(() => {
-    measureHost();
-    requestAnimationFrame(measureHost);
-  });
-  window.setTimeout(measureHost, FULLSCREEN_LAYOUT_DELAY_MS);
-}
-
-// 3. Events third — consumes measureHost from layout
-const events = useEditorEvents({
-  canvasHost,
-  measureHost,
-  onCaptureComplete: (capture) => void applyIncomingCapture(capture),
-  onEditorPresented: () => scheduleMeasureHost(),
+  layout: displayLayout,
+  imagePixelsPerPoint: view.imagePixelsPerPoint,
+  history,
 });
+const { activeTool, editorStyle, selectedId, selectedTool, draft, textEditor, editedText } =
+  editing;
 
-const editingAnnotation = computed(() =>
-  textEditor.value
-    ? annotations.value.find((item) => item.id === textEditor.value?.annotationId)
-    : undefined,
+const isGif = computed(() => !!capture.value && isGifPath(capture.value.file_path));
+const gifSrc = computed(() =>
+  capture.value && isGif.value ? captureFileSrc(capture.value.file_path) : "",
+);
+/** There is something on the image that its file does not have. */
+const isEdited = computed(() => annotations.value.length > 0 || crop.value !== null);
+const isDirty = computed(
+  () => !isGif.value && (history.hasUnsavedEdits.value || !!textEditor.value?.value.trim()),
 );
 
-const selectedAnnotationTool = computed(() => {
-  if (!selectedId.value) return null;
-  return annotations.value.find((item) => item.id === selectedId.value)?.tool ?? null;
-});
+// ── Opening and closing ──────────────────────────────────────────────────────
 
-watch(
-  () => captureStore.current,
-  (capture) => {
-    void lifecycle.loadCapture(capture);
-  },
-  { immediate: true },
-);
+async function loadPending() {
+  const next = await takePendingCapture();
+  if (!next) return;
 
-function findAnnotation(id: string) {
-  return annotations.value.find((item) => item.id === id);
-}
-
-function applyStyleToSelection() {
-  if (!selectedId.value) return;
-  const annotation = findAnnotation(selectedId.value);
-  if (!annotation) return;
-
-  annotation.stroke = editorStyle.value.stroke;
-  annotation.strokeWidth = editorStyle.value.strokeWidth;
-  if (annotation.tool === "text") {
-    annotation.fontSize = editorStyle.value.fontSize;
+  const current = capture.value;
+  if (current && isDirty.value) {
+    // Opened again from the library while it was being edited: carry on.
+    if (current.id === next.id) return;
+    // Another capture takes the window. What was drawn on this one is kept.
+    try {
+      await saveEditedImage(current.id, await renderPng());
+    } catch (err) {
+      error.value = describeError(t, err, "errors.completeActionFailed");
+    }
   }
-  if (annotation.tool === "highlight") {
-    annotation.fill = editorStyle.value.stroke;
+
+  reset();
+  capture.value = next;
+  if (!isGifPath(next.file_path)) await lifecycle.loadCapture(next);
+}
+
+function reset() {
+  editing.resetInteraction();
+  history.initHistory();
+  view.resetView();
+  error.value = null;
+  notice.value = null;
+  copied.value = false;
+  dialog.value = null;
+}
+
+async function close() {
+  await closeEditorWindow();
+  reset();
+  capture.value = null;
+  await lifecycle.loadCapture(null);
+}
+
+/** A close asked for in the middle of an action, honoured once it ends. */
+let closeWhenIdle = false;
+
+function requestClose() {
+  if (busy.value) {
+    closeWhenIdle = true;
+    return;
   }
-  if (annotation.tool === "step") {
-    annotation.fill = editorStyle.value.stroke;
+  if (isDirty.value) {
+    editing.commitTextEdit();
+    dialog.value = "close";
+    return;
   }
-  pushHistory();
+  void close();
 }
 
-function onStyleStroke(value: string) {
-  editorStyle.value.stroke = value;
-  applyStyleToSelection();
-}
+// ── Actions ──────────────────────────────────────────────────────────────────
 
-function onStyleStrokeWidth(value: number) {
-  editorStyle.value.strokeWidth = value;
-  applyStyleToSelection();
-}
-
-function onStyleFontSize(value: number) {
-  editorStyle.value.fontSize = value;
-  applyStyleToSelection();
-}
-
-function onStyleBlurMode(value: BlurMode) {
-  editorStyle.value.blurMode = value;
-}
-
-function setTool(tool: Tool) {
-  activeTool.value = tool;
-  if (tool !== "select") {
-    selectedId.value = null;
+async function run(action: () => Promise<void>, fallbackKey = "errors.completeActionFailed") {
+  if (busy.value || !capture.value) return;
+  if (!isGif.value && !konvaImage.value) return;
+  busy.value = true;
+  error.value = null;
+  try {
+    await action();
+  } catch (err) {
+    notice.value = null;
+    error.value = describeError(t, err, fallbackKey);
+  } finally {
+    busy.value = false;
+    const shouldClose = closeWhenIdle && !error.value && capture.value !== null;
+    closeWhenIdle = false;
+    if (shouldClose) requestClose();
   }
 }
 
-async function openTextEditor(annotationId: string) {
-  const annotation = findAnnotation(annotationId);
-  if (!annotation || annotation.tool !== "text") return;
-
-  textEditor.value = createTextEditorState(annotationId, annotation.text);
-}
-
-async function placeTextAt(pos: PointerPosition) {
-  const { annotations: nextAnnotations, annotation } = appendTextAnnotation(
-    annotations.value,
-    pos,
-    editorStyle.value,
-  );
-  annotations.value = nextAnnotations;
+/** The capture with everything drawn on it, at its own resolution. */
+async function renderPng(): Promise<Uint8Array> {
+  editing.commitTextEdit();
+  editing.finishDraft();
   await nextTick();
-  await openTextEditor(annotation.id);
-}
-
-function onTextEditorUpdate(value: string) {
-  textEditor.value = updateTextEditorState(textEditor.value, value);
-}
-
-async function onImagePointerDown(pos: PointerPosition) {
-  if (textEditor.value) return;
-  if (activeTool.value !== "text") return;
-  await placeTextAt(pos);
-}
-
-function cancelTextEdit() {
-  const editor = textEditor.value;
-  if (!editor) return;
-
-  const annotation = findAnnotation(editor.annotationId);
-  if (annotation && annotation.text.trim() === "") {
-    annotations.value = annotations.value.filter(
-      (item) => item.id !== editor.annotationId,
-    );
-  }
-
-  textEditor.value = null;
-}
-
-function commitTextEdit() {
-  const editor = textEditor.value;
-  if (!editor) return;
-
-  const result = commitPendingText(editor, annotations.value);
-  annotations.value = result.lines;
-  if (result.historyChanged) {
-    pushHistory();
-  }
-
-  textEditor.value = null;
-}
-
-function deleteSelected() {
-  if (textEditor.value) return;
-  if (!selectedId.value) return;
-
-  annotations.value = renumberSteps(
-    annotations.value.filter((item) => item.id !== selectedId.value),
+  const layer = canvasRef.value?.getAnnotationLayer();
+  if (!konvaImage.value || !layer) throw new Error(t("errors.imageNotReady"));
+  return canvasToPng(
+    composeCapture(konvaImage.value, layer, displayLayout.value, sourceRect.value),
   );
-  selectedId.value = null;
-  pushHistory();
 }
 
-function createDraftAt(pos: { x: number; y: number }): DraftAnnotation {
-  const base = {
-    points: [] as number[],
-    x: pos.x,
-    y: pos.y,
-    width: 0,
-    height: 0,
-    stroke: editorStyle.value.stroke,
-    strokeWidth: editorStyle.value.strokeWidth,
-    fontSize: editorStyle.value.fontSize,
-    fill: editorStyle.value.stroke,
-  };
-
-  if (activeTool.value === "arrow") {
-    return {
-      ...base,
-      tool: "arrow",
-      points: [pos.x, pos.y, pos.x, pos.y],
-    };
-  }
-
-  if (activeTool.value === "pen") {
-    return {
-      ...base,
-      tool: "pen",
-      points: [pos.x, pos.y],
-    };
-  }
-
-  return {
-    ...base,
-    tool: activeTool.value as DraftAnnotation["tool"],
-  };
-}
-
-/** Drops a numbered badge, centred on the click. Steps are placed, not dragged out. */
-function placeStep(pos: PointerPosition) {
-  const size = STEP_BADGE_SIZE;
-  annotations.value.push(
-    createAnnotation(
-      {
-        tool: "step",
-        x: pos.x,
-        y: pos.y,
-        width: size,
-        height: size,
-        step: nextStepNumber(annotations.value),
-      },
-      editorStyle.value,
-    ),
-  );
-  pushHistory();
-}
-
-function onStageMouseDown(event: { target: KonvaNode }) {
-  if (textEditor.value) return;
-
-  if (activeTool.value === "text" && event.target.getClassName() === "Text") {
-    const annotationId = event.target.name();
-    if (annotationId) {
-      void openTextEditor(annotationId);
-      return;
-    }
-  }
-
-  if (activeTool.value === "select") {
-    const className = event.target.getClassName();
-    const isShape = !["Stage", "Layer", "Group", "Image"].includes(className);
-    if (!isShape) {
-      selectedId.value = null;
-    }
-    return;
-  }
-
-  if (activeTool.value === "text") return;
-
-  const pos = usePointerFromEvent(event.target);
-  if (!pos) return;
-
-  if (activeTool.value === "step") {
-    placeStep(pos);
-    return;
-  }
-
-  drawing.value = true;
-  draft.value = createDraftAt(pos);
-}
-
-function usePointerFromEvent(target: KonvaNode) {
-  const stage = target.getStage();
-  const pointer = stage.getPointerPosition();
-  if (!pointer) return null;
-  const layout = displayLayout.value;
-  const x = (pointer.x - layout.offsetX) / layout.scale;
-  const y = (pointer.y - layout.offsetY) / layout.scale;
-  if (x < 0 || y < 0 || x > layout.imageWidth || y > layout.imageHeight) {
-    return null;
-  }
-  // Annotations are stored in full-image space; a crop only changes what is visible.
-  return { x: x + layout.sourceX, y: y + layout.sourceY };
-}
-
-function onStageMouseMove(event: { target: KonvaNode }) {
-  if (!drawing.value || !draft.value) return;
-  const pos = usePointerFromEvent(event.target);
-  if (!pos) return;
-
-  if (draft.value.tool === "arrow") {
-    draft.value.points = [
-      draft.value.points[0],
-      draft.value.points[1],
-      pos.x,
-      pos.y,
-    ];
-  } else if (draft.value.tool === "pen") {
-    draft.value.points = [...draft.value.points, pos.x, pos.y];
-  } else if (
-    draft.value.tool === "rect" ||
-    draft.value.tool === "highlight" ||
-    draft.value.tool === "blur" ||
-    draft.value.tool === "crop"
-  ) {
-    draft.value.width = pos.x - draft.value.x;
-    draft.value.height = pos.y - draft.value.y;
-  }
-}
-
-async function finalizeActiveDraft(): Promise<boolean> {
-  if (!draft.value) return false;
-
-  const currentDraft = draft.value;
-  drawing.value = false;
-  draft.value = null;
-
-  if (isAnnotationTooSmall(currentDraft)) return false;
-
-  if (currentDraft.tool === "crop") {
-    return applyCrop(currentDraft);
-  }
-
-  if (currentDraft.tool === "blur" && konvaImage.value) {
-    const dataUrl = await createObscuredRegionDataUrl(
-      konvaImage.value,
-      currentDraft.x,
-      currentDraft.y,
-      currentDraft.width,
-      currentDraft.height,
-      editorStyle.value.blurMode,
-    );
-    if (!dataUrl) return false;
-
-    const rect = normalizeRect(
-      currentDraft.x,
-      currentDraft.y,
-      currentDraft.width,
-      currentDraft.height,
-    );
-    annotations.value.push(
-      createAnnotation(
-        {
-          tool: "blur",
-          x: rect.x,
-          y: rect.y,
-          width: rect.width,
-          height: rect.height,
-          blurImageDataUrl: dataUrl,
-          blurMode: editorStyle.value.blurMode,
-        },
-        editorStyle.value,
-      ),
-    );
-    pushHistory();
-    return true;
-  }
-
-  if (
-    currentDraft.tool === "rect" ||
-    currentDraft.tool === "highlight"
-  ) {
-    const rect = normalizeRect(
-      currentDraft.x,
-      currentDraft.y,
-      currentDraft.width,
-      currentDraft.height,
-    );
-    annotations.value.push(
-      createAnnotation(
-        {
-          ...currentDraft,
-          x: rect.x,
-          y: rect.y,
-          width: rect.width,
-          height: rect.height,
-        },
-        editorStyle.value,
-      ),
-    );
-  } else {
-    annotations.value.push(
-      createAnnotation(currentDraft, editorStyle.value),
-    );
-  }
-  pushHistory();
-  return true;
-}
-
-async function onStageMouseUp() {
-  if (!drawing.value || !draft.value) return;
-  await finalizeActiveDraft();
+function flashCopied() {
+  copied.value = true;
+  window.setTimeout(() => (copied.value = false), 1800);
 }
 
 /**
- * Applies a crop over whatever is currently visible.
- *
- * The draft rectangle is in full-image coordinates, so a crop on top of an earlier crop
- * compounds correctly instead of resetting to the original frame.
+ * A capture just taken is kept as it was copied or pinned. One from the library only
+ * changes when the user says so.
  */
-function applyCrop(draftRect: {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}): boolean {
-  const rect = normalizeRect(draftRect.x, draftRect.y, draftRect.width, draftRect.height);
-  const clamped = clampRectToImage(rect, imageNatural.value.width || rect.x + rect.width, imageNatural.value.height || rect.y + rect.height);
-  if (!isCropLargeEnough(clamped)) return false;
-
-  crop.value = {
-    x: Math.round(clamped.x),
-    y: Math.round(clamped.y),
-    width: Math.round(clamped.width),
-    height: Math.round(clamped.height),
-  };
-  // Leave crop mode so the next click draws instead of cropping again.
-  activeTool.value = "select";
-  selectedId.value = null;
-  pushHistory();
-  scheduleMeasureHost();
-  return true;
+async function keepEdits(png: Uint8Array) {
+  const current = capture.value!;
+  if (current.fresh && current.in_library && history.hasUnsavedEdits.value) {
+    await saveEditedImage(current.id, png);
+    history.markClean();
+  }
 }
 
-function resetCrop() {
-  if (!crop.value) return;
-  crop.value = null;
-  pushHistory();
-  scheduleMeasureHost();
-}
-
-async function prepareForExport() {
-  if (textEditor.value) {
-    const result = commitPendingText(textEditor.value, annotations.value);
-    annotations.value = result.lines;
-    if (result.historyChanged) {
-      pushHistory();
+function copy() {
+  return run(async () => {
+    const current = capture.value!;
+    editing.commitTextEdit();
+    if (isGif.value || !isEdited.value) {
+      await copyCaptureFile(current.file_path);
+    } else {
+      const png = await renderPng();
+      await copyEditedImage(png);
+      await keepEdits(png);
+      history.markClean();
     }
-    textEditor.value = null;
-  }
-
-  if (draft.value) {
-    await finalizeActiveDraft();
-  }
-
-  await nextTick();
+    flashCopied();
+  }, "errors.clipboardCopyFailed");
 }
 
-function onDragEnd(id: string, node: KonvaNode) {
-  const annotation = findAnnotation(id);
-  if (!annotation) return;
-
-  const { changed } = applyAnnotationDragEnd(
-    annotation,
-    node.x(),
-    node.y(),
-  );
-  if (!changed) return;
-
-  node.x(0);
-  node.y(0);
-  pushHistory();
-}
-
-function onTransformEnd(id: string, node: KonvaNode) {
-  const annotation = findAnnotation(id);
-  if (!annotation) return;
-
-  const scaleX = node.scaleX();
-  const scaleY = node.scaleY();
-  const nodeX = node.x();
-  const nodeY = node.y();
-
-  if (annotation.tool === "arrow") {
-    annotation.points = scaleArrowPoints(annotation.points, scaleX, scaleY);
-    if (nodeX !== 0 || nodeY !== 0) {
-      annotation.points = offsetPoints(annotation.points, nodeX, nodeY);
-    }
-  } else if (
-    annotation.tool === "rect" ||
-    annotation.tool === "highlight" ||
-    annotation.tool === "blur"
-  ) {
-    annotation.x = nodeX;
-    annotation.y = nodeY;
-    annotation.width = node.width() * scaleX;
-    annotation.height = node.height() * scaleY;
-  }
-
-  node.scaleX(1);
-  node.scaleY(1);
-  node.x(0);
-  node.y(0);
-  if (
-    annotation.tool === "rect" ||
-    annotation.tool === "highlight"
-  ) {
-    const rect = normalizeRect(
-      annotation.x,
-      annotation.y,
-      annotation.width,
-      annotation.height,
-    );
-    annotation.x = rect.x;
-    annotation.y = rect.y;
-    annotation.width = rect.width;
-    annotation.height = rect.height;
-  }
-
-  pushHistory();
-}
-
-function onSelectAnnotation(id: string | null) {
-  selectedId.value = id;
-  if (!id) return;
-
-  const annotation = findAnnotation(id);
-  if (!annotation) return;
-
-  editorStyle.value = {
-    stroke: annotation.stroke,
-    strokeWidth: annotation.strokeWidth,
-    fontSize: annotation.fontSize,
-    blurMode: annotation.blurMode ?? editorStyle.value.blurMode,
-  };
-}
-
-async function exportPngBase64(): Promise<string> {
-  const baseImage = konvaImage.value;
-  const annotationLayer = canvasRef.value?.getAnnotationLayer() ?? null;
-  if (!baseImage || !annotationLayer) {
-    throw new Error(t("errors.imageNotReady"));
-  }
-
-  // `layout.imageWidth` is the visible (possibly cropped) size in image pixels, which is
-  // exactly the native size the export should have.
-  return compositeCaptureExport(
-    baseImage,
-    annotationLayer,
-    displayLayout.value,
-    displayLayout.value.imageWidth,
-    displayLayout.value.imageHeight,
-    sourceRect.value,
-  );
-}
-
-async function refreshExportSizeEstimates() {
-  if (!konvaImage.value || !canvasRef.value?.getAnnotationLayer()) {
-    exportPngBytes.value = null;
-    exportJpegBytes.value = null;
-    return;
-  }
-
-  const token = ++sizesEstimateToken;
-  sizesBusy.value = true;
-  try {
-    await prepareForExport();
-    const png = await exportPngBase64();
-    if (token !== sizesEstimateToken) return;
-    const estimate = await estimateImageSizes(png);
-    if (token !== sizesEstimateToken) return;
-    exportPngBytes.value = estimate.pngBytes;
-    exportJpegBytes.value = estimate.jpegBytes;
-  } catch {
-    if (token !== sizesEstimateToken) return;
-    exportPngBytes.value = null;
-    exportJpegBytes.value = null;
-  } finally {
-    if (token === sizesEstimateToken) {
-      sizesBusy.value = false;
-    }
-  }
-}
-
-function scheduleExportSizeEstimates() {
-  if (sizesEstimateTimer !== null) {
-    clearTimeout(sizesEstimateTimer);
-  }
-  sizesEstimateTimer = setTimeout(() => {
-    sizesEstimateTimer = null;
-    void refreshExportSizeEstimates();
-  }, 450);
-}
-
-function resetInteractionState() {
-  textEditor.value = null;
-  selectedId.value = null;
-  drawing.value = false;
-  draft.value = null;
-  actionError.value = null;
-}
-
-async function applyIncomingCapture(capture: SavedCapture) {
-  const sessionReady = isCaptureSessionReady({
-    currentCaptureId: captureStore.current?.id ?? null,
-    incomingCaptureId: capture.id,
-    imagePreviewReady: !!imagePreviewSrc.value,
-    historyEntries: history.value.length,
-  });
-
-  if (sessionReady) {
-    await clearPendingCapture();
-    scheduleMeasureHost();
-    return;
-  }
-
-  resetInteractionState();
-  resetHistory();
-  captureStore.setCapture(capture);
-  // Load the image explicitly instead of relying on the watcher:
-  // this ensures incoming captures always render.
-  await lifecycle.loadCapture(capture);
-  initHistory();
-  await clearPendingCapture();
-  await nextTick();
-  scheduleMeasureHost();
-}
-
-async function hydratePendingCapture() {
-  const pending = await takePendingCapture();
-  if (pending) {
-    await applyIncomingCapture(pending);
-  }
-}
-
-function isCaptureSurfaceWindow(label: string): boolean {
-  return (
-    isCaptureSurfaceLabel(label) &&
-    (label === "editor" || route.path === "/editor")
-  );
-}
-
-async function closeEditor() {
-  const win = getCurrentWindow();
-  if (win.label === "main") {
-    await router.push("/history");
-  }
-  await exitCaptureEditor(win);
-  await emit("editor-closed");
-  resetInteractionState();
-  resetHistory();
-  captureStore.clear();
-  await clearPendingCapture();
-}
-
-async function runEditorAction(action: "discard" | "save") {
-  if (actionBusy.value || !konvaImage.value) return;
-
-  actionBusy.value = true;
-  actionError.value = null;
-
-  try {
-    await prepareForExport();
-    const png = await exportPngBase64();
-    const payload = compressExport.value
-      ? await encodePngToJpeg(png)
-      : png;
-    await copyImageToClipboard(payload);
-
-    const pending = captureStore.current;
-
-    if (action === "save") {
-      await saveImageToDisk(payload);
-      if (pending?.id && pending.file_path && isEphemeralCapturePath(pending.file_path)) {
-        await discardCapture(pending.id, pending.file_path);
+function save() {
+  dialog.value = null;
+  return run(async () => {
+    const current = capture.value!;
+    editing.commitTextEdit();
+    if (isEdited.value || !current.in_library) {
+      const png = await renderPng();
+      await saveEditedImage(current.id, png);
+      if (current.fresh && isEdited.value && settingsStore.settings.auto_copy) {
+        await copyEditedImage(png);
       }
-    } else if (pending?.id && pending.file_path) {
-      await discardCapture(pending.id, pending.file_path);
     }
+    await close();
+  });
+}
 
-    await closeEditor();
-  } catch (err) {
-    actionError.value =
-      err instanceof Error ? err.message : t("errors.completeActionFailed");
-  } finally {
-    actionBusy.value = false;
+function saveAs() {
+  return run(async () => {
+    if (await exportEditedImage(await renderPng())) {
+      history.markClean();
+      notify(t("editor.exported"));
+    }
+  });
+}
+
+function remove() {
+  if (capture.value?.fresh || dialog.value === "delete") {
+    dialog.value = null;
+    void discard();
+  } else {
+    dialog.value = "delete";
   }
 }
 
-function handleCopyAndDiscard() {
-  void runEditorAction("discard");
-}
-
-function handleCopyAndSave() {
-  void runEditorAction("save");
-}
-
-function showEditorNotice(message: string) {
-  if (noticeTimer !== null) {
-    clearTimeout(noticeTimer);
-  }
-  editorNotice.value = message;
-  noticeTimer = setTimeout(() => {
-    editorNotice.value = null;
-    noticeTimer = null;
-  }, 4000);
-}
-
-async function handleCopyText() {
-  if (textBusy.value || actionBusy.value || !konvaImage.value) return;
-
-  textBusy.value = true;
-  actionError.value = null;
+async function discard() {
+  // Not through `run`: an image that failed to load can still be deleted.
+  const current = capture.value;
+  if (!current) return;
   try {
-    await prepareForExport();
-    const png = await exportPngBase64();
-    const result = await extractText(png);
+    await discardCapture(current.id, current.file_path);
+    await close();
+  } catch (err) {
+    error.value = describeError(t, err, "errors.completeActionFailed");
+  }
+}
 
-    if (!result.supported) {
-      showEditorNotice(t("editor.ocrUnsupported"));
-      return;
-    }
+function copyText() {
+  return run(async () => {
+    // A long scrolling capture takes a few seconds.
+    notify(t("editor.ocrReading"), null);
+    const result = await extractText(await renderPng());
     if (!result.text.trim()) {
-      showEditorNotice(t("editor.ocrEmpty"));
+      notify(t("editor.ocrEmpty"));
       return;
     }
-
     await copyTextToClipboard(result.text);
-    showEditorNotice(t("editor.ocrCopied"));
-  } catch (err) {
-    actionError.value =
-      err instanceof Error ? err.message : t("errors.textRecognitionFailed");
-  } finally {
-    textBusy.value = false;
+    notify(t("editor.ocrCopied"));
+  }, "errors.textRecognitionFailed");
+}
+
+function pin() {
+  return run(async () => {
+    editing.commitTextEdit();
+    if (isEdited.value) {
+      const png = await renderPng();
+      await pinCaptureData(png);
+      await keepEdits(png);
+    } else {
+      await pinCapture(capture.value!.file_path);
+    }
+    // The pinned image is what the user wants to see now.
+    if (!isDirty.value) await close();
+  }, "errors.pinFailed");
+}
+
+function reveal() {
+  if (capture.value) void revealItemInDir(capture.value.file_path);
+}
+
+let noticeTimer: number | undefined;
+function notify(message: string, duration: number | null = 4000) {
+  window.clearTimeout(noticeTimer);
+  notice.value = message;
+  if (duration !== null) {
+    noticeTimer = window.setTimeout(() => (notice.value = null), duration);
   }
 }
 
-async function handlePin() {
-  if (actionBusy.value || !konvaImage.value) return;
-
-  actionBusy.value = true;
-  actionError.value = null;
-  try {
-    await prepareForExport();
-    const png = await exportPngBase64();
-    await pinCaptureData(png);
-    // The pinned image is its own always-on-top window, so the editor can step aside.
-    await closeEditor();
-  } catch (err) {
-    actionError.value =
-      err instanceof Error ? err.message : t("errors.pinFailed");
-  } finally {
-    actionBusy.value = false;
-  }
+function undo() {
+  editing.resetInteraction();
+  history.undo();
 }
 
-function handleUndo() {
-  if (undo()) {
-    textEditor.value = null;
-    selectedId.value = null;
-    // Undo can restore or remove a crop, which changes the visible area.
-    scheduleMeasureHost();
-  }
+function redo() {
+  editing.resetInteraction();
+  history.redo();
 }
 
-function handleRedo() {
-  if (redo()) {
-    textEditor.value = null;
-    selectedId.value = null;
-    scheduleMeasureHost();
-  }
+function escape() {
+  if (draft.value) editing.stopDraft();
+  else if (selectedId.value) editing.select(null);
+  else requestClose();
 }
 
 useEditorShortcuts({
-  undo: handleUndo,
-  redo: handleRedo,
-  deleteSelected,
-  deselect: () => {
-    selectedId.value = null;
-    if (textEditor.value) cancelTextEdit();
-  },
-  setTool,
-  isTextEditing: () => textEditor.value !== null,
+  undo,
+  redo,
+  escape,
+  copy: () => void copy(),
+  save: () => void (isGif.value ? close() : save()),
+  saveAs: () => void (isGif.value || saveAs()),
+  deleteSelected: editing.deleteSelected,
+  setTool: editing.setTool,
+  zoomIn: () => view.zoomBy(ZOOM_STEP),
+  zoomOut: () => view.zoomBy(1 / ZOOM_STEP),
+  zoomReset: view.resetView,
+  isBlocked: () => dialog.value !== null || !capture.value,
 });
 
-watch(
-  [
-    () => annotations.value.length,
-    imagePreviewSrc,
-    () => history.value.length,
-    () => crop.value,
-  ],
-  () => {
-    if (imagePreviewSrc.value) {
-      scheduleExportSizeEstimates();
-    }
-  },
-);
+// ── Zoom and scroll ──────────────────────────────────────────────────────────
+
+function hostPoint(event: { clientX: number; clientY: number }) {
+  const box = canvasHost.value!.getBoundingClientRect();
+  return { x: event.clientX - box.left, y: event.clientY - box.top };
+}
+
+function onWheel(event: WheelEvent) {
+  if (event.ctrlKey || event.metaKey) {
+    view.zoomBy(Math.exp(-event.deltaY * 0.01), hostPoint(event));
+  } else {
+    view.panBy(-event.deltaX, -event.deltaY);
+  }
+}
+
+/** Pinching on the trackpad. WebKit reports it with its own events. */
+let pinchStart = 1;
+type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number };
+function onGestureStart(event: Event) {
+  pinchStart = displayLayout.value.scale;
+  event.preventDefault();
+}
+function onGestureChange(event: Event) {
+  const gesture = event as GestureEvent;
+  view.zoomTo(pinchStart * gesture.scale, hostPoint(gesture));
+  event.preventDefault();
+}
+
+let unlisteners: UnlistenFn[] = [];
 
 onMounted(async () => {
-  const win = getCurrentWindow();
-  if (isCaptureSurfaceWindow(win.label)) {
-    await win.onCloseRequested(async (event) => {
-      event.preventDefault();
-      await closeEditor();
-    });
-
-    await hydratePendingCapture();
-
-    await win.onFocusChanged(async ({ payload: focused }) => {
-      if (!focused) return;
-      await hydratePendingCapture();
-      scheduleMeasureHost();
-    });
-  }
-
-  measureHost();
-  await events.setup();
-
-  if (captureStore.current && history.value.length === 0) {
-    initHistory();
-  }
-
-  if (imagePreviewSrc.value) {
-    scheduleExportSizeEstimates();
-  }
-
-  try {
-    ocrAvailable.value = await ocrSupported();
-  } catch {
-    ocrAvailable.value = false;
-  }
+  unlisteners = await Promise.all([
+    listen("editor-load", () => void loadPending()),
+    listen("editor-close-requested", requestClose),
+  ]);
+  // The event may have come before anyone was listening.
+  await loadPending();
+  ocrAvailable.value = await ocrSupported().catch(() => false);
 });
 
 onUnmounted(() => {
-  if (sizesEstimateTimer !== null) {
-    clearTimeout(sizesEstimateTimer);
-    sizesEstimateTimer = null;
-  }
-  if (noticeTimer !== null) {
-    clearTimeout(noticeTimer);
-    noticeTimer = null;
-  }
-  sizesEstimateToken += 1;
-  events.cleanup();
+  window.clearTimeout(noticeTimer);
+  unlisteners.forEach((unlisten) => unlisten());
   lifecycle.cleanup();
 });
 </script>
 
 <template>
   <div class="flex h-full min-h-0 w-full bg-content">
-    <aside class="flex w-[188px] shrink-0 flex-col gap-4 overflow-y-auto bg-sidebar px-2 py-3 text-rail-fg">
+    <aside
+      v-if="!isGif"
+      data-tauri-drag-region
+      class="flex w-[188px] shrink-0 flex-col gap-4 overflow-y-auto bg-sidebar px-2 pb-3 text-rail-fg"
+      :class="isMac ? 'pt-[52px]' : 'pt-3'"
+    >
       <EditorToolRail
         :active-tool="activeTool"
         :can-undo="canUndo"
         :can-redo="canRedo"
-        @update:active-tool="setTool"
-        @undo="handleUndo"
-        @redo="handleRedo"
+        @update:active-tool="editing.setTool"
+        @undo="undo"
+        @redo="redo"
       />
       <EditorStyleBar
         :style="editorStyle"
         :active-tool="activeTool"
-        :selected-tool="selectedAnnotationTool"
-        @update:stroke="onStyleStroke"
-        @update:stroke-width="onStyleStrokeWidth"
-        @update:font-size="onStyleFontSize"
-        @update:blur-mode="onStyleBlurMode"
+        :selected-tool="selectedTool"
+        @update:stroke="editing.setStyle({ stroke: $event })"
+        @update:stroke-width="editing.setStyle({ strokeWidth: $event })"
+        @update:font-size="editing.setStyle({ fontSize: $event })"
+        @update:blur-mode="editing.setStyle({ blurMode: $event })"
       />
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
-    <EditorToolbar
-      :action-busy="actionBusy"
-      :action-error="actionError"
-      :can-export="!!imagePreviewSrc"
-      :image-width="displayLayout.imageWidth"
-      :image-height="displayLayout.imageHeight"
-      :zoom-percent="displayLayout.zoomPercent"
-      :has-capture="!!captureStore.current"
-      :compress="compressExport"
-      :png-bytes="exportPngBytes"
-      :jpeg-bytes="exportJpegBytes"
-      :sizes-busy="sizesBusy"
-      :text-busy="textBusy"
-      :ocr-supported="ocrAvailable"
-      :notice="editorNotice"
-      :is-cropped="crop !== null"
-      @update:compress="compressExport = $event"
-      @copy-and-discard="handleCopyAndDiscard"
-      @copy-and-save="handleCopyAndSave"
-      @copy-text="handleCopyText"
-      @pin="handlePin"
-      @reset-crop="resetCrop"
-    />
-
-    <div ref="canvasHost" class="relative min-h-0 h-full">
-      <EditorCanvas
-        ref="canvasRef"
-        :image-preview-src="imagePreviewSrc"
-        :konva-image="konvaImage"
-        :layout="displayLayout"
-        :annotations="annotations"
-        :draft="draft"
-        :active-tool="activeTool"
-        :selected-id="selectedId"
-        :text-editor="textEditor"
-        :has-capture="!!captureStore.current"
-        :image-load-error="imageLoadError"
-        @stage-mouse-down="onStageMouseDown"
-        @stage-mouse-move="onStageMouseMove"
-        @stage-mouse-up="onStageMouseUp"
-        @image-pointer-down="onImagePointerDown"
-        @select-annotation="onSelectAnnotation"
-        @drag-end="onDragEnd"
-        @transform-end="onTransformEnd"
-        @open-text-editor="openTextEditor"
+      <EditorToolbar
+        :is-gif="isGif"
+        :busy="busy"
+        :ready="isGif || !!imagePreviewSrc"
+        :width="isGif ? (capture?.width ?? 0) : displayLayout.imageWidth"
+        :height="isGif ? (capture?.height ?? 0) : displayLayout.imageHeight"
+        :zoom-percent="displayLayout.zoomPercent"
+        :is-cropped="crop !== null"
+        :ocr-supported="ocrAvailable"
+        :copied="copied"
+        :error="error"
+        :notice="notice"
+        :inset-window-buttons="isGif && isMac"
+        @copy="copy"
+        @save="save"
+        @save-as="saveAs"
+        @copy-text="copyText"
+        @pin="pin"
+        @remove="remove"
+        @reveal="reveal"
+        @close="close"
+        @reset-crop="editing.resetCrop"
+        @zoom-in="view.zoomBy(ZOOM_STEP)"
+        @zoom-out="view.zoomBy(1 / ZOOM_STEP)"
+        @zoom-reset="view.resetView"
       />
 
+      <div v-if="isGif" class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-7">
+        <img
+          :src="gifSrc"
+          :alt="t('editor.gifAlt')"
+          class="min-h-0 max-w-full rounded-[3px] object-contain shadow-popover"
+          draggable="false"
+        />
+        <p v-if="capture?.fresh" class="shrink-0 text-subhead text-fg-muted">
+          {{ t("editor.gifSaved") }}
+        </p>
+      </div>
+
       <div
-        v-if="textEditor && editingAnnotation && imagePreviewSrc"
-        class="pointer-events-none absolute inset-0 z-30"
+        v-else
+        ref="canvasHost"
+        class="relative min-h-0 flex-1 overflow-hidden"
+        @wheel.prevent="onWheel"
+        @gesturestart="onGestureStart"
+        @gesturechange="onGestureChange"
       >
-        <TextAnnotationEditor
-          :editor="textEditor"
-          :annotation="editingAnnotation"
+        <EditorCanvas
+          ref="canvasRef"
+          :image-preview-src="imagePreviewSrc"
+          :konva-image="konvaImage"
           :layout="displayLayout"
-          @update="onTextEditorUpdate"
-          @commit="commitTextEdit"
-          @cancel="cancelTextEdit"
+          :annotations="annotations"
+          :draft="draft"
+          :active-tool="activeTool"
+          :selected-id="selectedId"
+          :text-editor="textEditor"
+          :image-load-error="imageLoadError"
+          @press="editing.onStagePress"
+          @click="editing.onStageClick"
+          @select="editing.select"
+          @drag-end="editing.onDragEnd"
+          @transform-end="editing.onTransformEnd"
+          @open-text-editor="editing.openTextEditor"
+          @move-arrow-end="editing.moveArrowEnd"
+        />
+        <TextAnnotationEditor
+          v-if="textEditor && editedText"
+          :key="textEditor.annotationId"
+          :editor="textEditor"
+          :annotation="editedText"
+          :layout="displayLayout"
+          @update="editing.updateText"
+          @commit="editing.commitTextEdit"
         />
       </div>
     </div>
-    </div>
+
+    <AppDialog
+      :open="dialog === 'close'"
+      :title="t('editor.closeDialog.title')"
+      :description="t('editor.closeDialog.description')"
+      @close="dialog = null"
+    >
+      <template #footer>
+        <AppButton class="mr-auto" @click="close">
+          {{ t("editor.closeDialog.discard") }}
+        </AppButton>
+        <AppButton @click="dialog = null">{{ t("common.cancel") }}</AppButton>
+        <AppButton variant="primary" @click="save">{{ t("editor.save") }}</AppButton>
+      </template>
+    </AppDialog>
+
+    <AppDialog
+      :open="dialog === 'delete'"
+      :title="t('editor.deleteDialog.title')"
+      :description="t('editor.deleteDialog.description')"
+      @close="dialog = null"
+    >
+      <template #footer>
+        <AppButton @click="dialog = null">{{ t("common.cancel") }}</AppButton>
+        <AppButton variant="danger" @click="remove">{{ t("editor.delete") }}</AppButton>
+      </template>
+    </AppDialog>
   </div>
 </template>

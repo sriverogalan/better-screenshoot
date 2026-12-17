@@ -271,12 +271,18 @@ mod tests {
     #[test]
     fn payload_appends_the_url_after_argv() {
         let (mut reader, mut writer) = UnixStream::pair().unwrap();
-        write_payload(&mut writer, &["betterscreenshoot://open-history".to_string()]).unwrap();
+        write_payload(
+            &mut writer,
+            &["betterscreenshoot://open-history".to_string()],
+        )
+        .unwrap();
         drop(writer);
         let mut buf = String::new();
         reader.read_to_string(&mut buf).unwrap();
         let (_cwd, args) = buf.split_once("\0\0").unwrap();
         let args: Vec<&str> = args.split('\0').collect();
-        assert!(args.iter().any(|arg| *arg == "betterscreenshoot://open-history"));
+        assert!(args
+            .iter()
+            .any(|arg| *arg == "betterscreenshoot://open-history"));
     }
 }
