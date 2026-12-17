@@ -230,6 +230,7 @@ fn start_region_tool(app: &AppHandle, tool: &str) {
         return;
     }
     if !crate::commands::permissions::capture_allowed(app) {
+        crate::app_warn!("{tool} not started: no screen recording permission");
         report_capture_error(app, &AppErrorPayload::new("macosPermissionRequired"));
         return;
     }

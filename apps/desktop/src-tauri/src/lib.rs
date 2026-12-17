@@ -103,6 +103,10 @@ pub fn run() {
         }))
         .setup(|app| {
             let handle = app.handle().clone();
+            if let Ok(dir) = app.path().app_log_dir() {
+                app_log::init(dir);
+            }
+            app_trace!("started, version {}", app.package_info().version);
             let state = app.state::<AppState>();
             load_settings(&handle, state.inner())?;
             // A crash during a capture could have left the desktop icons hidden.
