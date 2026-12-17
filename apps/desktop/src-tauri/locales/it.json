@@ -1,5 +1,19 @@
 {
   "tray": {
     "tooltip": "Better Screenshoot"
+  },
+  "startup": {
+    "restoreTitle": "Mancano la cronologia e le impostazioni",
+    "restoreMessage": "Esiste una copia del tuo ultimo aggiornamento. Vuoi ripristinarla o iniziare senza i vecchi dati? Le catture salvate sul disco non sono interessate.",
+    "restoreConfirm": "Ripristina",
+    "restoreDecline": "Inizia senza",
+    "restoreFailedTitle": "Impossibile ripristinare i tuoi dati",
+    "restoreFailedMessage": "Mancano la cronologia e le impostazioni e non è stato possibile recuperare la copia. Si trova ancora nella cartella “Better Screenshoot Backups” in Libreria > Application Support.",
+    "readOnlyTitle": "Better Screenshoot non può salvare i suoi dati",
+    "readOnlyMessage": "macOS non consente all’app di scrivere nella sua cartella dei dati. Puoi continuare a usarla, ma le modifiche alle impostazioni e alla cronologia potrebbero andare perse all’uscita.",
+    "settingsTitle": "Impossibile leggere le impostazioni",
+    "settingsMessage": "Better Screenshoot si è avviato con le impostazioni predefinite. Il vecchio file è stato conservato come “settings.unreadable.json”.",
+    "failedTitle": "Impossibile avviare Better Screenshoot",
+    "failedMessage": "Apri di nuovo l’app. Se il problema persiste, reinstallala: la cronologia e le impostazioni vengono conservate."
   }
 }

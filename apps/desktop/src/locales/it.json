@@ -33,6 +33,9 @@
     "captureAlt": "Cattura {id}",
     "deleteCapture": "Elimina cattura",
     "openMacosPermissions": "Apri autorizzazioni macOS",
+    "repairPermission": "Ripara autorizzazione",
+    "repairWaiting": "In attesa dell'autorizzazione di Registrazione schermo. Attiva Better Screenshoot in Impostazioni di Sistema. Se non si riavvia da solo, riavvialo qui.",
+    "restartApp": "Riavvia Better Screenshoot",
     "devBinary": "Binario di sviluppo: {path}",
     "count": "Nessuna cattura | 1 cattura | {count} catture",
     "openInEditor": "Apri nell'editor",
@@ -103,11 +106,12 @@
     "repairState": "Ripara stato",
     "repairScreenRecordingDescription": "macOS potrebbe conservare una vecchia autorizzazione di Registrazione schermo dopo un aggiornamento.",
     "repairScreenRecordingPermission": "Ripara autorizzazione",
-    "repairScreenRecordingConfirm": "Questa azione reimposterà l'autorizzazione di Registrazione schermo di Better Screenshoot e aprirà le Impostazioni di sistema di macOS. Dovrai riattivare l'autorizzazione.",
-    "repairScreenRecordingStarted": "L'autorizzazione di Registrazione schermo è stata reimpostata. Riattiva Better Screenshoot nelle Impostazioni di sistema di macOS, poi riprova la cattura.",
+    "repairScreenRecordingConfirm": "Questa azione reimposterà l'autorizzazione di Registrazione schermo di Better Screenshoot e macOS la chiederà di nuovo. L'app si riavvia appena la concedi.",
     "capturePermissionImpact": {
       "granted": "La cattura è disponibile.",
       "denied": "L'autorizzazione di Registrazione schermo è necessaria perché le catture funzionino.",
+      "stale": "L'app è stata aggiornata e la vecchia autorizzazione di Registrazione schermo non vale più.",
+      "unconfirmed": "macOS non segnala alcuna autorizzazione e nessun'altra app ha una finestra aperta per confermarlo.",
       "unknown": "Non sono stati rilevati schermi, quindi la disponibilità della cattura non può essere confermata.",
       "repairNeeded": "macOS indica che l'autorizzazione è concessa, ma le catture non riescono ancora a vedere schermi."
     },
@@ -157,7 +161,10 @@
         "latest": "Stai usando la versione più recente.",
         "checkFailed": "Impossibile controllare gli aggiornamenti.",
         "captureActive": "Completa la cattura corrente prima di aggiornare.",
-        "installFailed": "Impossibile installare l'aggiornamento."
+        "installFailed": "Impossibile installare l'aggiornamento.",
+        "installing": "Copia dei dati e installazione in corso…",
+        "backupFailed": "L'aggiornamento non è stato installato perché non è stato possibile fare prima una copia dei tuoi dati. Controlla che ci sia spazio libero sul disco e riprova.",
+        "unsafeLocation": "L'aggiornamento non è stato installato perché l'app non è in esecuzione dalla sua posizione normale. Sposta Better Screenshoot nella cartella Applicazioni, aprila da lì e riprova."
       }
     },
     "pageDescriptions": {
@@ -338,6 +345,8 @@
     "macosShortcutsOnly": "Le scorciatoie di cattura di sistema possono essere configurate solo su macOS",
     "displaysDetected": "{count} schermo/i rilevato/i.",
     "macosPermissionRequired": "macOS non consente la cattura dello schermo. Vai in Impostazioni di sistema → Privacy e sicurezza → Registrazione schermo e attiva Better Screenshoot.",
+    "macosPermissionStale": "Better Screenshoot è stato aggiornato e macOS non applica più l'autorizzazione di Registrazione schermo che aveva, anche se Impostazioni di Sistema la mostra attiva. Riparala per tornare a catturare: macOS chiederà di nuovo l'accesso e l'app si riavvierà.",
+    "macosPermissionUnknown": "Impossibile confermare l'autorizzazione di Registrazione schermo, quindi le catture sono in pausa. Se Better Screenshoot è già attivo in Impostazioni di Sistema, riavvialo.",
     "macosDevBinaryHint": " Se usi `pnpm dev`, autorizza anche il binario in target/debug/better-screenshoot.",
     "noDisplaysDetected": "Nessuno schermo rilevato.",
     "systemCapturesRestored": "Catture di sistema ripristinate.",
