@@ -11,6 +11,7 @@ import { useSettingsStore } from "../../stores/settings";
 import {
   getCaptureStatus,
   getSystemCaptureStatus,
+  openScreenRecordingSettings,
   setSystemCaptureMode,
   type CaptureStatus,
   type SystemCaptureStatus,
@@ -39,7 +40,7 @@ const showReplaceDialog = ref(false);
 const showRepairDialog = ref(false);
 const captureStatus = ref<SystemCaptureStatus | null>(null);
 const capturePermissionStatus = ref<CaptureStatus | null>(null);
-const { repairState, repair } = useCapturePermissionRepair();
+const { repairState, repair, restartApp } = useCapturePermissionRepair();
 const permissionRepairBusy = computed(() => repairState.value !== "idle");
 
 const independentHotkeyPreview = computed(() =>
@@ -149,7 +150,6 @@ async function repairScreenRecordingPermission() {
   showRepairDialog.value = false;
   try {
     await repair();
-    systemSuccess.value = t("history.repairWaiting");
     await loadCapturePermissionStatus();
   } catch (err) {
     systemMessage.value = describeError(
@@ -195,8 +195,22 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="capturePermissionPresentation?.showRepairAction || driftDetected" class="mb-6 space-y-3">
-    <AlertBanner v-if="capturePermissionPresentation?.showRepairAction" tone="warning">
+  <div
+    v-if="
+      repairState === 'waiting' || capturePermissionPresentation?.showRepairAction || driftDetected
+    "
+    class="mb-6 space-y-3"
+  >
+    <AlertBanner v-if="repairState === 'waiting'" tone="info">
+      <p>{{ t("history.repairWaiting") }}</p>
+      <template #actions>
+        <AppButton size="sm" variant="primary" @click="openScreenRecordingSettings">
+          {{ t("onboarding.stepPermission.openSettings") }}
+        </AppButton>
+        <AppButton size="sm" @click="restartApp">{{ t("history.restartApp") }}</AppButton>
+      </template>
+    </AlertBanner>
+    <AlertBanner v-else-if="capturePermissionPresentation?.showRepairAction" tone="warning">
       <p class="font-medium">{{ t("settings.repairScreenRecordingDescription") }}</p>
       <p class="text-subhead text-fg-muted">
         {{ t(capturePermissionPresentation.impactCode) }}

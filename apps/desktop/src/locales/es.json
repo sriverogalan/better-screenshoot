@@ -34,7 +34,7 @@
     "deleteCapture": "Eliminar captura",
     "openMacosPermissions": "Abrir permisos de macOS",
     "repairPermission": "Reparar permiso",
-    "repairWaiting": "Esperando el permiso de Grabación de pantalla. Activa Better Screenshoot en Ajustes del Sistema y se reiniciará solo.",
+    "repairWaiting": "Esperando el permiso de Grabación de pantalla. Activa Better Screenshoot en Ajustes del Sistema. Si no se reinicia solo, reinícialo aquí.",
     "restartApp": "Reiniciar Better Screenshoot",
     "devBinary": "Binario de desarrollo: {path}",
     "count": "Sin capturas | 1 captura | {count} capturas",
