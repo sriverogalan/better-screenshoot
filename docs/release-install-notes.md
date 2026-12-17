@@ -4,6 +4,8 @@ Full guide: https://github.com/sriverogalan/better-screenshoot#get-started
 
 This build is **not** signed with an Apple Developer certificate. Install via Homebrew to avoid macOS security warnings automatically.
 
+**Updating?** If macOS stops applying the Screen Recording permission, Better Screenshoot tells you when it opens. Press **Repair permission** and allow it again.
+
 ### Option 1: Homebrew (recommended)
 
 ```sh
@@ -26,6 +28,8 @@ Allow **Screen Recording** (and **Accessibility** for global shortcuts) when pro
 4. Allow **Screen Recording** (and **Accessibility** for global shortcuts) when prompted.
 
 ### Instalación (español)
+
+**¿Actualizas?** Si macOS deja de aplicar el permiso de Grabación de pantalla, Better Screenshoot te avisa al abrirse. Pulsa **Reparar permiso** y vuelve a permitirlo.
 
 **Opción 1 — Homebrew (recomendado):**
 

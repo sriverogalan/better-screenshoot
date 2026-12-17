@@ -35,26 +35,28 @@ vi.mock("../lib/tauri", () => ({
   listTags: vi.fn(),
   getSettings: vi.fn(),
   updateSettings: vi.fn(),
+  getCaptureStatus: vi.fn(),
+  openScreenRecordingSettings: vi.fn(),
+  requestScreenCapturePermission: vi.fn(),
+  resetScreenCapturePermission: vi.fn(),
 }))
 
-vi.mock("../composables/useCapturePermissions", () => ({
-  useCapturePermissions: () => ({
-    permissionMessage: null,
-    devBinaryPath: null,
-    checkPermissions: vi.fn(),
-    requestPermission: vi.fn(),
-  }),
-}))
+vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }))
 
 import {
+  getCaptureStatus,
   getHistory,
   getSettings,
   listTags,
   openCaptureInEditor,
+  openScreenRecordingSettings,
+  requestScreenCapturePermission,
+  resetScreenCapturePermission,
   setCaptureFavorite,
   type HistoryItem,
 } from "../lib/tauri"
 import { DEFAULT_SETTINGS } from "@better-screenshoot/shared-types"
+import { resetCapturePermissionRepair } from "../composables/useCapturePermissionRepair"
 
 const makeRecord = (id: string, overrides: Partial<HistoryItem> = {}): HistoryItem => ({
   id,
@@ -68,6 +70,15 @@ const makeRecord = (id: string, overrides: Partial<HistoryItem> = {}): HistoryIt
   ...overrides,
 })
 
+function setPermission(messageCode: string, granted = false) {
+  vi.mocked(getCaptureStatus).mockResolvedValue({
+    displays_found: 1,
+    screen_capture_granted: granted,
+    messageCode,
+    dev_binary_path: null,
+  })
+}
+
 describe("HistoryView", () => {
   let wrapper: VueWrapper | null = null
 
@@ -76,9 +87,11 @@ describe("HistoryView", () => {
     vi.clearAllMocks()
     vi.mocked(listTags).mockResolvedValue([])
     vi.mocked(getSettings).mockResolvedValue({ ...DEFAULT_SETTINGS })
+    setPermission("displaysDetected", true)
   })
 
   afterEach(() => {
+    resetCapturePermissionRepair()
     wrapper?.unmount()
     wrapper = null
     vi.useRealTimers()
@@ -239,5 +252,58 @@ describe("HistoryView", () => {
     await flushPromises()
 
     expect(view.text()).toContain(i18n.global.t("errors.captureFileMissing"))
+  })
+
+  describe("permission banner", () => {
+    const button = (view: VueWrapper, key: string) =>
+      view.findAll("button").find((b) => b.text() === i18n.global.t(key))
+
+    beforeEach(() => {
+      vi.mocked(getHistory).mockResolvedValue([])
+    })
+
+    it("stays silent when the permission still works after an update", async () => {
+      const view = await mountView()
+      expect(button(view, "history.repairPermission")).toBeUndefined()
+      expect(button(view, "history.openMacosPermissions")).toBeUndefined()
+      expect(requestScreenCapturePermission).not.toHaveBeenCalled()
+    })
+
+    it("offers the repair as soon as the library opens, and only acts when pressed", async () => {
+      setPermission("macosPermissionStale")
+      const view = await mountView()
+      expect(view.text()).toContain(i18n.global.t("errors.macosPermissionStale"))
+      expect(button(view, "history.openMacosPermissions")).toBeUndefined()
+      expect(resetScreenCapturePermission).not.toHaveBeenCalled()
+
+      await button(view, "history.repairPermission")!.trigger("click")
+      await flushPromises()
+      expect(resetScreenCapturePermission).toHaveBeenCalledTimes(1)
+      expect(requestScreenCapturePermission).toHaveBeenCalledTimes(1)
+      expect(view.text()).toContain(i18n.global.t("history.repairWaiting"))
+      expect(button(view, "history.repairPermission")).toBeUndefined()
+    })
+
+    it("asks normally, without a reset, when the app never had it", async () => {
+      setPermission("macosPermissionRequired")
+      vi.mocked(requestScreenCapturePermission).mockResolvedValue(false)
+      vi.mocked(openScreenRecordingSettings).mockResolvedValue()
+      const view = await mountView()
+      expect(button(view, "history.repairPermission")).toBeUndefined()
+      await button(view, "history.openMacosPermissions")!.trigger("click")
+      await flushPromises()
+      expect(requestScreenCapturePermission).toHaveBeenCalledTimes(1)
+      expect(openScreenRecordingSettings).toHaveBeenCalledTimes(1)
+      expect(resetScreenCapturePermission).not.toHaveBeenCalled()
+    })
+
+    it("goes away when the user comes back with the permission on", async () => {
+      setPermission("macosPermissionRequired")
+      const view = await mountView()
+      setPermission("displaysDetected", true)
+      window.dispatchEvent(new Event("focus"))
+      await flushPromises()
+      expect(button(view, "history.openMacosPermissions")).toBeUndefined()
+    })
   })
 })

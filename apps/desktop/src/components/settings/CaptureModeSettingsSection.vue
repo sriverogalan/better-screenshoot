@@ -12,15 +12,15 @@ import {
   getCaptureStatus,
   getSystemCaptureStatus,
   openScreenRecordingSettings,
-  resetScreenCapturePermission,
   setSystemCaptureMode,
   type CaptureStatus,
   type SystemCaptureStatus,
 } from "../../lib/tauri";
 import { formatHotkey } from "../../lib/format-hotkey";
-import { translateAppError, translateMessageCode } from "../../i18n/resolveError";
+import { describeError, translateAppError, translateMessageCode } from "../../i18n/resolveError";
 import { systemShortcutLabelKey } from "../../lib/system-shortcut-labels";
 import { deriveCapturePermissionPresentation } from "../../lib/permission-presentation";
+import { useCapturePermissionRepair } from "../../composables/useCapturePermissionRepair";
 import SettingsGroup from "../ui/SettingsGroup.vue";
 import SettingsRow from "../ui/SettingsRow.vue";
 import AlertBanner from "../ui/AlertBanner.vue";
@@ -40,7 +40,8 @@ const showReplaceDialog = ref(false);
 const showRepairDialog = ref(false);
 const captureStatus = ref<SystemCaptureStatus | null>(null);
 const capturePermissionStatus = ref<CaptureStatus | null>(null);
-const permissionRepairBusy = ref(false);
+const { repairState, repair, restartApp } = useCapturePermissionRepair();
+const permissionRepairBusy = computed(() => repairState.value !== "idle");
 
 const independentHotkeyPreview = computed(() =>
   [
@@ -144,27 +145,18 @@ async function repairDrift() {
 async function repairScreenRecordingPermission() {
   if (permissionRepairBusy.value) return;
 
-  permissionRepairBusy.value = true;
   systemMessage.value = null;
   systemSuccess.value = null;
   showRepairDialog.value = false;
   try {
-    await resetScreenCapturePermission();
-    try {
-      await openScreenRecordingSettings();
-    } catch {
-      systemMessage.value = t("errors.openSystemSettingsFailed");
-    }
-    systemSuccess.value = t("settings.repairScreenRecordingStarted");
+    await repair();
     await loadCapturePermissionStatus();
-    await loadCaptureStatus();
   } catch (err) {
-    systemMessage.value =
-      err instanceof Error
-        ? translateAppError(t, err.message)
-        : t("errors.repairScreenRecordingPermissionFailed");
-  } finally {
-    permissionRepairBusy.value = false;
+    systemMessage.value = describeError(
+      t,
+      err,
+      "errors.repairScreenRecordingPermissionFailed",
+    );
   }
 }
 
@@ -203,8 +195,22 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="capturePermissionPresentation?.showRepairAction || driftDetected" class="mb-6 space-y-3">
-    <AlertBanner v-if="capturePermissionPresentation?.showRepairAction" tone="warning">
+  <div
+    v-if="
+      repairState === 'waiting' || capturePermissionPresentation?.showRepairAction || driftDetected
+    "
+    class="mb-6 space-y-3"
+  >
+    <AlertBanner v-if="repairState === 'waiting'" tone="info">
+      <p>{{ t("history.repairWaiting") }}</p>
+      <template #actions>
+        <AppButton size="sm" variant="primary" @click="openScreenRecordingSettings">
+          {{ t("onboarding.stepPermission.openSettings") }}
+        </AppButton>
+        <AppButton size="sm" @click="restartApp">{{ t("history.restartApp") }}</AppButton>
+      </template>
+    </AlertBanner>
+    <AlertBanner v-else-if="capturePermissionPresentation?.showRepairAction" tone="warning">
       <p class="font-medium">{{ t("settings.repairScreenRecordingDescription") }}</p>
       <p class="text-subhead text-fg-muted">
         {{ t(capturePermissionPresentation.impactCode) }}
