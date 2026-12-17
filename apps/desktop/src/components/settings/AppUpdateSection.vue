@@ -19,13 +19,14 @@ const {
   downloadedBytes,
   totalBytes,
   updateAvailable,
+  updating,
   loadCurrentVersion,
   checkForUpdates,
   installAvailableUpdate,
 } = useAppUpdater();
 
 const isBusy = computed(
-  () => phase.value === "checking" || phase.value === "downloading",
+  () => phase.value === "checking" || updating.value,
 );
 
 const downloadPercent = computed(() => {
@@ -46,6 +47,10 @@ const statusMessage = computed(() => {
     }
 
     return t("settings.updates.status.downloading");
+  }
+
+  if (phase.value === "installing") {
+    return t("settings.updates.status.installing");
   }
 
   if (statusCode.value) {

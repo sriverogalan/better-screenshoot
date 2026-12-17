@@ -1,5 +1,19 @@
 {
   "tray": {
     "tooltip": "Better Screenshoot"
+  },
+  "startup": {
+    "restoreTitle": "Seu histórico e suas configurações sumiram",
+    "restoreMessage": "Existe uma cópia da sua última atualização. Quer restaurá-la ou começar sem os dados antigos? As capturas salvas no disco não são afetadas.",
+    "restoreConfirm": "Restaurar",
+    "restoreDecline": "Começar sem ela",
+    "restoreFailedTitle": "Não foi possível restaurar seus dados",
+    "restoreFailedMessage": "Seu histórico e suas configurações sumiram e não foi possível recuperar a cópia. Ela continua na pasta “Better Screenshoot Backups”, em Biblioteca > Application Support.",
+    "readOnlyTitle": "O Better Screenshoot não consegue salvar seus dados",
+    "readOnlyMessage": "O macOS não permite que o app grave na própria pasta de dados. Você pode continuar usando o app, mas as mudanças nas configurações e no histórico podem ser perdidas ao sair.",
+    "settingsTitle": "Não foi possível ler suas configurações",
+    "settingsMessage": "O Better Screenshoot abriu com as configurações padrão. O arquivo antigo foi guardado como “settings.unreadable.json”.",
+    "failedTitle": "Não foi possível abrir o Better Screenshoot",
+    "failedMessage": "Abra o app novamente. Se continuar acontecendo, reinstale-o: o histórico e as configurações são mantidos."
   }
 }

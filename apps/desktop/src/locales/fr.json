@@ -161,7 +161,10 @@
         "latest": "Vous utilisez la dernière version.",
         "checkFailed": "Impossible de rechercher des mises à jour.",
         "captureActive": "Terminez la capture en cours avant de mettre à jour.",
-        "installFailed": "Impossible d'installer la mise à jour."
+        "installFailed": "Impossible d'installer la mise à jour.",
+        "installing": "Copie de vos données et installation…",
+        "backupFailed": "La mise à jour n'a pas été installée, car vos données n'ont pas pu être sauvegardées avant. Vérifiez qu'il reste de l'espace sur le disque et réessayez.",
+        "unsafeLocation": "La mise à jour n'a pas été installée, car l'app ne s'exécute pas depuis son emplacement habituel. Déplacez Better Screenshoot dans le dossier Applications, ouvrez l'app depuis ce dossier et réessayez."
       }
     },
     "pageDescriptions": {

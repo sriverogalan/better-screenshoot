@@ -135,6 +135,9 @@ macOS kept the permission for the previous version. Open the library and press *
 **Global shortcuts do not respond**  
 System Settings → Privacy & Security → Accessibility → add Better Screenshoot.
 
+**Where your history and settings are**  
+In `~/Library/Application Support/com.betterscreenshoot.app`. Before each in-app update the app copies them to `~/Library/Application Support/Better Screenshoot Backups` and keeps the last three copies. If the data goes missing in an update, the next start restores it; if it goes missing later, the app asks first. To remove everything, delete both folders.
+
 ---
 
 ## For developers
@@ -145,6 +148,8 @@ System Settings → Privacy & Security → Accessibility → add Better Screensh
 pnpm install
 pnpm dev
 ```
+
+Do not swap files inside an installed app or keep a copy of the program in the data folder. For a program outside `Name.app/Contents/MacOS`, the updater replaces the whole folder it is in.
 
 ```
 apps/desktop/          # Tauri + Vue app
