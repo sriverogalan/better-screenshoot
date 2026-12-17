@@ -6,10 +6,10 @@ pub fn activate_app_for_window(app: &AppHandle) {
     {
         use tauri::ActivationPolicy;
 
-        if let Err(_error) = app.set_activation_policy(ActivationPolicy::Regular) {
+        if let Err(error) = app.set_activation_policy(ActivationPolicy::Regular) {
             crate::app_trace!("set_activation_policy failed: {error}");
         }
-        if let Err(_error) = app.set_dock_visibility(true) {
+        if let Err(error) = app.set_dock_visibility(true) {
             crate::app_trace!("set_dock_visibility failed: {error}");
         }
     }
@@ -32,7 +32,7 @@ pub fn deactivate_app_to_accessory(app: &AppHandle) {
             return;
         }
 
-        if let Err(_error) = app.set_activation_policy(ActivationPolicy::Accessory) {
+        if let Err(error) = app.set_activation_policy(ActivationPolicy::Accessory) {
             crate::app_trace!("set_activation_policy(accessory) failed: {error}");
         }
     }

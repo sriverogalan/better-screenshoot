@@ -251,8 +251,7 @@ async fn capture_region(app: AppHandle, display_id: u32, region: Region) -> Resu
     if !session.is_owner() {
         return Err(app_error("captureAlreadyRunning"));
     }
-    // Let the overlay leave the screen first.
-    tokio::time::sleep(Duration::from_millis(90)).await;
+    crate::region_selector::wait_until_gone(&app).await?;
     let worker = app.clone();
     let image = tauri::async_runtime::spawn_blocking(move || {
         worker
