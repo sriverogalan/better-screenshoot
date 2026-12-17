@@ -48,6 +48,7 @@ const hint = computed(() => {
   return t("overlay.hint");
 });
 
+/** Without a state nothing is painted, so an overlay on its way out dims nothing. */
 function reset(next: RegionSelectorState | null) {
   state.value = next;
   start.value = null;
@@ -128,7 +129,7 @@ onUnmounted(() => {
 <template>
   <div
     class="fixed inset-0 cursor-crosshair select-none overflow-hidden"
-    :class="selection ? undefined : 'bg-black/30'"
+    :class="state && !selection ? 'bg-black/30' : undefined"
     role="application"
     :aria-label="t('overlay.regionSelector')"
     @pointerdown="onPointerDown"
