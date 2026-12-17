@@ -3,7 +3,6 @@ import { mount, flushPromises, type VueWrapper } from "@vue/test-utils"
 import { createPinia } from "pinia"
 import { i18n } from "../i18n/index"
 import HistoryView from "./HistoryView.vue"
-import type { CaptureRecord } from "@better-screenshoot/shared-types"
 
 vi.mock("vue-router", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -24,11 +23,12 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
 }))
 
 vi.mock("../lib/tauri", () => ({
+  captureFileSrc: (path: string, version: number) => `asset://${path}?v=${version}`,
+  isGifPath: (path: string) => path.endsWith(".gif"),
   getHistory: vi.fn(),
   deleteHistoryItem: vi.fn(),
   openCaptureInEditor: vi.fn(),
-  readCaptureDataUrl: vi.fn(),
-  copyImageToClipboard: vi.fn(),
+  copyCaptureFile: vi.fn(),
   pinCapture: vi.fn(),
   setCaptureFavorite: vi.fn(),
   setCaptureTags: vi.fn(),
@@ -46,10 +46,17 @@ vi.mock("../composables/useCapturePermissions", () => ({
   }),
 }))
 
-import { getHistory, getSettings, listTags, setCaptureFavorite } from "../lib/tauri"
+import {
+  getHistory,
+  getSettings,
+  listTags,
+  openCaptureInEditor,
+  setCaptureFavorite,
+  type HistoryItem,
+} from "../lib/tauri"
 import { DEFAULT_SETTINGS } from "@better-screenshoot/shared-types"
 
-const makeRecord = (id: string, overrides: Partial<CaptureRecord> = {}): CaptureRecord => ({
+const makeRecord = (id: string, overrides: Partial<HistoryItem> = {}): HistoryItem => ({
   id,
   file_path: `/tmp/${id}.png`,
   width: 1920,
@@ -57,6 +64,7 @@ const makeRecord = (id: string, overrides: Partial<CaptureRecord> = {}): Capture
   created_at: "2026-01-01T10:00:00Z",
   tags: [],
   favorite: false,
+  version: 1,
   ...overrides,
 })
 
@@ -200,5 +208,36 @@ describe("HistoryView", () => {
 
     expect(setCaptureFavorite).toHaveBeenCalledWith("a", false)
     expect(getHistory).toHaveBeenCalledWith(500, { query: "", favoritesOnly: true })
+  })
+
+  it("opens a recording in the app like any other capture", async () => {
+    vi.mocked(getHistory).mockResolvedValue([makeRecord("a", { file_path: "/tmp/a.gif" })])
+    const view = await mountView()
+
+    expect(view.text()).toContain("GIF")
+    await view.find(".carbon-sheet__top").trigger("click")
+
+    expect(openCaptureInEditor).toHaveBeenCalledWith("a")
+  })
+
+  it("says so when the file of a capture is gone", async () => {
+    vi.mocked(getHistory).mockResolvedValue([makeRecord("a", { version: 0 })])
+
+    const view = await mountView()
+
+    expect(view.text()).toContain(i18n.global.t("history.missingFile"))
+    expect(view.find("img").exists()).toBe(false)
+  })
+
+  it("shows why a capture could not be opened", async () => {
+    vi.mocked(getHistory).mockResolvedValue([makeRecord("a")])
+    // Tauri rejects with a string, not with an Error.
+    vi.mocked(openCaptureInEditor).mockRejectedValue('{"code":"captureFileMissing"}')
+    const view = await mountView()
+
+    await view.find(".carbon-sheet__top").trigger("click")
+    await flushPromises()
+
+    expect(view.text()).toContain(i18n.global.t("errors.captureFileMissing"))
   })
 })

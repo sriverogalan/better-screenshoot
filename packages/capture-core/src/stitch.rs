@@ -1,242 +1,337 @@
-//! Stitches a sequence of scrolled screenshots into one tall image.
+//! Stitches frames of a scrolling region into one tall image.
 //!
-//! While capturing a long page the app takes one frame per scroll step. Consecutive
-//! frames overlap by an unknown amount, so each new frame is matched against the
-//! bottom of what has been stitched so far: the largest suffix/prefix pair that
-//! matches well is the overlap, and only the rows below it are appended.
+//! Frames come from a user scrolling by hand, so the distance between two frames is
+//! unknown and real pages are messy: blank bands, repeated rows, sticky headers and
+//! footers, a scroll bar that fades in, a blinking caret. Each new frame is compared with
+//! the last *accepted* frame to find how many rows the content moved up:
+//!
+//! * Rows that did not change between both frames at the same position (a sticky header,
+//!   a sticky footer, blank margins) are left out of the comparison.
+//! * Only rows with detail are scored. Blank rows match everywhere, so they prove nothing.
+//! * Columns that never changed (a fixed sidebar) are ignored, and the few worst columns
+//!   are dropped, so a scroll bar cannot spoil a good match.
 
-use image::{GenericImageView, Rgba, RgbaImage};
+use image::{Rgba, RgbaImage};
 
 /// Columns in a row signature. Enough to tell body text apart without being exact.
-const SIGNATURE_COLUMNS: u32 = 64;
-/// Rows sampled when scoring a candidate overlap.
-const SAMPLE_ROWS: usize = 14;
-/// Mean absolute difference (0..=255) under which two rows are considered the same.
-const MATCH_TOLERANCE: f32 = 6.0;
-/// Largest overlap we try, as a fraction of the incoming frame height.
-const MAX_OVERLAP_RATIO: f64 = 0.99;
-/// Smallest overlap we accept, in rows. Anything less means the scroll jumped.
-const MIN_OVERLAP_ROWS: usize = 8;
+const COLUMNS: usize = 64;
+/// Mean difference (0..=255) under which two values are the same content.
+const TOLERANCE: f32 = 3.0;
+/// Difference at which a row counts as changed between two frames.
+const CHANGED: f32 = 1.5;
+/// Contrast a row needs, against itself or its neighbour, to be used as evidence.
+const DETAIL: f32 = 2.0;
+/// Detailed rows needed before a match is believed.
+const MIN_EVIDENCE: usize = 6;
+/// Detailed rows scored per candidate. More than this only costs time.
+const MAX_SAMPLES: usize = 160;
+/// Share of the worst columns ignored per row (scroll bars, carets, small animations).
+const TRIMMED: f32 = 0.12;
+/// Tallest image produced, in pixels. Past this, editors and browsers stop coping.
+pub const MAX_STITCHED_HEIGHT: u32 = 30_000;
+
+type Signature = [f32; COLUMNS];
 
 /// What happened to the frame handed to [`ScrollStitcher::push`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PushOutcome {
-    /// Rows were appended; the value is how many new rows the image grew by.
+    /// Rows were appended; the value is how many rows the content moved.
     Appended(usize),
-    /// The frame adds nothing new (the page did not scroll).
+    /// The frame adds nothing new (the page did not scroll, or scrolled back up).
     Duplicate,
-    /// The frame shares no usable overlap with the stitched image.
+    /// The frame shares no usable overlap with the last one: it scrolled too far at once.
     NoOverlap,
+    /// The image reached [`MAX_STITCHED_HEIGHT`].
+    Full,
 }
 
 /// Incrementally builds a tall image out of overlapping frames.
 pub struct ScrollStitcher {
-    image: RgbaImage,
-    signatures: Vec<Vec<f32>>,
+    width: u32,
+    frame_height: usize,
+    /// Committed rows, RGBA.
+    pixels: Vec<u8>,
+    last: RgbaImage,
+    last_signatures: Vec<Signature>,
+    /// Row of `last` up to which its content is already in `pixels`.
+    committed: usize,
+    advanced: bool,
 }
 
 impl ScrollStitcher {
     pub fn new(first: RgbaImage) -> Self {
-        let signatures = row_signatures(&first);
         Self {
-            image: first,
-            signatures,
+            width: first.width(),
+            frame_height: first.height() as usize,
+            pixels: first.as_raw().clone(),
+            last_signatures: signatures(&first),
+            committed: first.height() as usize,
+            last: first,
+            advanced: false,
         }
-    }
-
-    pub fn image(&self) -> &RgbaImage {
-        &self.image
-    }
-
-    pub fn height(&self) -> u32 {
-        self.image.height()
     }
 
     pub fn width(&self) -> u32 {
-        self.image.width()
+        self.width
     }
 
-    /// Appends the new rows of `frame`, if it shares an overlap with the image.
+    /// Height the finished image would have right now.
+    pub fn height(&self) -> u32 {
+        (self.rows() + self.frame_height - self.committed) as u32
+    }
+
+    /// Whether at least one scroll step was stitched.
+    pub fn has_scrolled(&self) -> bool {
+        self.advanced
+    }
+
+    fn rows(&self) -> usize {
+        self.pixels.len() / self.stride()
+    }
+
+    fn stride(&self) -> usize {
+        self.width as usize * 4
+    }
+
+    /// Appends the new rows of `frame`, if it overlaps the last accepted frame.
     pub fn push(&mut self, frame: &RgbaImage) -> PushOutcome {
-        if frame.width() != self.image.width() || frame.height() == 0 {
+        if frame.width() != self.width || frame.height() as usize != self.frame_height {
             return PushOutcome::NoOverlap;
         }
-
-        if self.is_exact_tail(frame) {
+        if frame.as_raw() == self.last.as_raw() {
             return PushOutcome::Duplicate;
         }
 
-        let signature = row_signatures(frame);
-        let Some(overlap) = find_overlap(&self.signatures, &signature) else {
-            return PushOutcome::NoOverlap;
+        let next = signatures(frame);
+        let shift = match find_shift(&self.last_signatures, &next) {
+            Shift::Down(rows) => rows,
+            Shift::None => return PushOutcome::Duplicate,
+            Shift::Unknown => return PushOutcome::NoOverlap,
         };
-
-        let appended = signature.len() - overlap;
-        if appended == 0 {
-            return PushOutcome::Duplicate;
+        if self.height() as usize + shift > MAX_STITCHED_HEIGHT as usize {
+            return PushOutcome::Full;
         }
 
-        let mut combined = RgbaImage::new(self.image.width(), self.image.height() + appended as u32);
-        image::imageops::overlay(&mut combined, &self.image, 0, 0);
-        let target_y = self.image.height() as i64;
-        image::imageops::overlay(
-            &mut combined,
-            &frame.view(0, overlap as u32, frame.width(), appended as u32).to_image(),
-            0,
-            target_y,
+        let height = self.frame_height;
+        let footer = static_rows(
+            self.last_signatures.iter().rev().zip(next.iter().rev()),
+            height / 2,
         );
 
-        self.signatures
-            .extend(signature.iter().skip(overlap).cloned());
-        self.image = combined;
-        PushOutcome::Appended(appended)
-    }
-
-    /// Pixel-identical repeat of the bottom of the stitched image: the page did not scroll.
-    fn is_exact_tail(&self, frame: &RgbaImage) -> bool {
-        if self.image.height() < frame.height() {
-            return false;
+        // A sticky footer was committed along with the content above it; take it back out.
+        // It is added once, at the bottom, when the image is finished.
+        let content_end = height - footer;
+        if self.committed > content_end {
+            let extra = (self.committed - content_end) * self.stride();
+            self.pixels.truncate(self.pixels.len() - extra);
+            self.committed = content_end;
         }
-        let top = self.image.height() - frame.height();
-        let tail = self
-            .image
-            .view(0, top, self.image.width(), frame.height())
-            .to_image();
-        tail.as_raw() == frame.as_raw()
+
+        // `committed` in the old frame is `committed - shift` in the new one.
+        let from = self.committed.saturating_sub(shift);
+        let stride = self.stride();
+        self.pixels
+            .extend_from_slice(&frame.as_raw()[from * stride..content_end * stride]);
+
+        self.committed = content_end;
+        self.last = frame.clone();
+        self.last_signatures = next;
+        self.advanced = true;
+        PushOutcome::Appended(shift)
+    }
+
+    /// The finished image, including the bottom of the last frame.
+    pub fn into_image(mut self) -> RgbaImage {
+        let start = self.committed * self.stride();
+        self.pixels.extend_from_slice(&self.last.as_raw()[start..]);
+        let height = (self.pixels.len() / self.stride()) as u32;
+        RgbaImage::from_raw(self.width, height, self.pixels)
+            .expect("rows are always appended whole")
     }
 }
 
-/// Stitches `frames` in order. Returns `None` when there is nothing to stitch.
-pub fn stitch_frames(frames: Vec<RgbaImage>) -> Option<RgbaImage> {
-    let mut frames = frames.into_iter();
-    let first = frames.next()?;
-    let mut stitcher = ScrollStitcher::new(first);
-    for frame in frames {
-        stitcher.push(&frame);
-    }
-    Some(stitcher.image)
+enum Shift {
+    Down(usize),
+    None,
+    Unknown,
 }
 
-/// Per-row luminance profile, `SIGNATURE_COLUMNS` buckets wide.
-fn row_signatures(image: &RgbaImage) -> Vec<Vec<f32>> {
-    let width = image.width().max(1);
-    (0..image.height())
-        .map(|y| {
-            (0..SIGNATURE_COLUMNS)
-                .map(|bucket| {
-                    let start = (width as u64 * bucket as u64 / SIGNATURE_COLUMNS as u64) as u32;
-                    let end = (width as u64 * (bucket as u64 + 1) / SIGNATURE_COLUMNS as u64)
-                        .max(start as u64 + 1) as u32;
-                    let end = end.min(width);
-                    let mut sum = 0f32;
-                    let mut count = 0f32;
-                    for x in start..end {
-                        let Rgba([r, g, b, _]) = *image.get_pixel(x, y);
-                        sum += luminance(r, g, b);
-                        count += 1.0;
-                    }
-                    if count > 0.0 {
-                        sum / count
-                    } else {
-                        0.0
-                    }
-                })
-                .collect()
+/// Leading rows that did not change between both frames, up to `limit`.
+fn static_rows<'a>(
+    pairs: impl Iterator<Item = (&'a Signature, &'a Signature)>,
+    limit: usize,
+) -> usize {
+    pairs
+        .take(limit)
+        .take_while(|(a, b)| max_difference(a, b) < CHANGED)
+        .count()
+}
+
+fn max_difference(a: &Signature, b: &Signature) -> f32 {
+    a.iter()
+        .zip(b)
+        .map(|(left, right)| (left - right).abs())
+        .fold(0.0, f32::max)
+}
+
+/// How many rows the content moved up between `old` and `new`.
+fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
+    let height = new.len();
+    let columns: Vec<usize> = (0..COLUMNS)
+        .filter(|&column| {
+            old.iter()
+                .zip(new)
+                .any(|(a, b)| (a[column] - b[column]).abs() >= CHANGED)
+        })
+        .collect();
+    if columns.is_empty() {
+        return Shift::None;
+    }
+
+    let top = static_rows(old.iter().zip(new), height);
+    let bottom = height - static_rows(old.iter().rev().zip(new.iter().rev()), height - top);
+
+    // A caret, a spinner or a hover state changes a sliver of the region. A scroll does not.
+    if bottom.saturating_sub(top) < height / 8 {
+        return Shift::None;
+    }
+
+    let detailed: Vec<usize> = (top..bottom)
+        .filter(|&row| has_detail(new, row, &columns))
+        .collect();
+    if detailed.len() < MIN_EVIDENCE {
+        return Shift::Unknown;
+    }
+
+    let mut keep = columns.len() - (columns.len() as f32 * TRIMMED) as usize;
+    keep = keep.max(1);
+
+    // Staying put must be beaten clearly: a caret or a spinner is not a scroll.
+    let still = score(old, new, 0, &detailed, bottom, &columns, keep);
+    if still.is_some_and(|error| error < 0.5) {
+        return Shift::None;
+    }
+
+    let mut best: Option<(usize, f32)> = None;
+    for shift in 1..bottom.saturating_sub(top) {
+        let Some(error) = score(old, new, shift, &detailed, bottom, &columns, keep) else {
+            continue;
+        };
+        // Strictly better: on repeated content the shortest move that fits wins.
+        if best.map_or(true, |(_, current)| error < current - 0.05) {
+            best = Some((shift, error));
+        }
+    }
+
+    match best {
+        Some((shift, error))
+            if error <= TOLERANCE && still.map_or(true, |still| error < still * 0.6) =>
+        {
+            Shift::Down(shift)
+        }
+        _ => Shift::Unknown,
+    }
+}
+
+/// Mean difference between `new` and `old` moved up by `shift`, over the detailed rows
+/// both frames share. `None` when too few of them overlap to tell.
+fn score(
+    old: &[Signature],
+    new: &[Signature],
+    shift: usize,
+    detailed: &[usize],
+    bottom: usize,
+    columns: &[usize],
+    keep: usize,
+) -> Option<f32> {
+    let shared = detailed.partition_point(|&row| row + shift < bottom);
+    if shared < MIN_EVIDENCE {
+        return None;
+    }
+    let step = shared.div_ceil(MAX_SAMPLES);
+    let mut differences = [0f32; COLUMNS];
+    let mut total = 0f32;
+    let mut rows = 0f32;
+    for &row in detailed[..shared].iter().step_by(step) {
+        let (a, b) = (&old[row + shift], &new[row]);
+        for (slot, &column) in differences.iter_mut().zip(columns) {
+            *slot = (a[column] - b[column]).abs();
+        }
+        let used = &mut differences[..columns.len()];
+        if keep < used.len() {
+            used.select_nth_unstable_by(keep, |left, right| left.total_cmp(right));
+        }
+        total += used[..keep].iter().sum::<f32>() / keep as f32;
+        rows += 1.0;
+    }
+    Some(total / rows)
+}
+
+/// A row is evidence when it has contrast along itself or against the row above it.
+fn has_detail(rows: &[Signature], row: usize, columns: &[usize]) -> bool {
+    let current = &rows[row];
+    let mut low = f32::MAX;
+    let mut high = f32::MIN;
+    let mut vertical = 0f32;
+    for &column in columns {
+        low = low.min(current[column]);
+        high = high.max(current[column]);
+        if row > 0 {
+            vertical = vertical.max((current[column] - rows[row - 1][column]).abs());
+        }
+    }
+    high - low >= DETAIL || vertical >= DETAIL
+}
+
+/// Per-row luminance profile, `COLUMNS` buckets wide.
+fn signatures(image: &RgbaImage) -> Vec<Signature> {
+    let width = image.width() as usize;
+    let mut bucket_of = vec![0usize; width];
+    let mut counts = [0f32; COLUMNS];
+    for (x, slot) in bucket_of.iter_mut().enumerate() {
+        *slot = x * COLUMNS / width.max(1);
+        counts[*slot] += 1.0;
+    }
+    image
+        .rows()
+        .map(|row| {
+            let mut sums = [0f32; COLUMNS];
+            for (x, Rgba([r, g, b, _])) in row.enumerate() {
+                sums[bucket_of[x]] += 0.2126 * *r as f32 + 0.7152 * *g as f32 + 0.0722 * *b as f32;
+            }
+            for (sum, count) in sums.iter_mut().zip(counts) {
+                if count > 0.0 {
+                    *sum /= count;
+                }
+            }
+            sums
         })
         .collect()
-}
-
-fn luminance(r: u8, g: u8, b: u8) -> f32 {
-    0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32
-}
-
-/// Mean absolute difference between the last `count` rows of `stitched` and the first
-/// `count` rows of `frame`, sampling up to `SAMPLE_ROWS` rows.
-fn overlap_error(stitched: &[Vec<f32>], frame: &[Vec<f32>], count: usize) -> f32 {
-    if count == 0 || count > stitched.len() || count > frame.len() {
-        return f32::MAX;
-    }
-
-    let samples = count.min(SAMPLE_ROWS);
-    let mut total = 0f32;
-    let mut sampled = 0f32;
-
-    for sample in 0..samples {
-        // Spread the samples across the candidate overlap, always including both ends.
-        let offset = if samples == 1 {
-            0
-        } else {
-            sample * (count - 1) / (samples - 1)
-        };
-        let a = &stitched[stitched.len() - count + offset];
-        let b = &frame[offset];
-        let row_error: f32 = a
-            .iter()
-            .zip(b.iter())
-            .map(|(left, right)| (left - right).abs())
-            .sum::<f32>()
-            / a.len() as f32;
-        total += row_error;
-        sampled += 1.0;
-    }
-
-    total / sampled
-}
-
-/// Finds the overlap whose rows match, requiring it to be unambiguous: when several
-/// offsets look equally good (uniform backgrounds, repeated patterns) no overlap is
-/// returned, because guessing would append content at the wrong place.
-fn find_overlap(stitched: &[Vec<f32>], frame: &[Vec<f32>]) -> Option<usize> {
-    let max_overlap = ((frame.len() as f64 * MAX_OVERLAP_RATIO) as usize)
-        .min(stitched.len())
-        .min(frame.len());
-    let min_overlap = MIN_OVERLAP_ROWS.min(max_overlap);
-    if max_overlap < min_overlap {
-        return None;
-    }
-
-    let errors: Vec<(usize, f32)> = (min_overlap..=max_overlap)
-        .map(|count| (count, overlap_error(stitched, frame, count)))
-        .collect();
-
-    let (best_count, best_error) = *errors
-        .iter()
-        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
-
-    if best_error > MATCH_TOLERANCE {
-        return None;
-    }
-
-    // Another offset that matches nearly as well means this one is a guess, not a match.
-    let rival = errors
-        .iter()
-        .filter(|(count, _)| count.abs_diff(best_count) > 2)
-        .map(|(_, error)| *error)
-        .fold(f32::MAX, f32::min);
-    if rival <= 1.0 {
-        return None;
-    }
-
-    Some(best_count)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use image::GenericImageView;
 
-    /// Tall test image where every row is a distinct solid color, so a match is unambiguous.
-    fn tall_image(width: u32, height: u32) -> RgbaImage {
-        RgbaImage::from_fn(width, height, |_x, y| {
-            let mut hash = y.wrapping_mul(2_654_435_761);
-            hash ^= hash >> 13;
-            hash = hash.wrapping_mul(1_274_126_177);
-            hash ^= hash >> 16;
-            Rgba([
-                (hash & 0xFF) as u8,
-                ((hash >> 8) & 0xFF) as u8,
-                ((hash >> 16) & 0xFF) as u8,
-                255,
-            ])
+    fn hash(value: u32) -> u32 {
+        let mut hash = value.wrapping_mul(2_654_435_761);
+        hash ^= hash >> 13;
+        hash = hash.wrapping_mul(1_274_126_177);
+        hash ^ (hash >> 16)
+    }
+
+    /// A page the way real ones look: lines of "text" separated by blank bands.
+    fn page(width: u32, height: u32) -> RgbaImage {
+        RgbaImage::from_fn(width, height, |x, y| {
+            let line = y / 24;
+            let inside = y % 24 < 12 && line % 7 != 3;
+            let ink = inside && hash(line * 977 + x / 3) % 3 == 0 && hash(line) % 200 + 60 > x;
+            if ink {
+                Rgba([30, 30, 34, 255])
+            } else {
+                Rgba([255, 255, 255, 255])
+            }
         })
     }
 
@@ -244,80 +339,126 @@ mod tests {
         image.view(0, top, image.width(), height).to_image()
     }
 
-    #[test]
-    fn stitches_frames_back_into_the_original_image() {
-        let original = tall_image(40, 300);
-        let frames = vec![
-            slice(&original, 0, 120),
-            slice(&original, 80, 120),
-            slice(&original, 160, 140),
-        ];
+    fn stitch(frames: &[RgbaImage]) -> RgbaImage {
+        let mut stitcher = ScrollStitcher::new(frames[0].clone());
+        for frame in &frames[1..] {
+            stitcher.push(frame);
+        }
+        stitcher.into_image()
+    }
 
-        let stitched = stitch_frames(frames).expect("stitched");
-        assert_eq!(stitched.width(), original.width());
-        assert_eq!(stitched.height(), original.height());
-        assert!(stitched.as_raw() == original.as_raw());
+    #[test]
+    fn rebuilds_a_page_with_blank_bands() {
+        let original = page(240, 1600);
+        let frames: Vec<_> = [0, 37, 120, 333, 700, 950, 1200]
+            .iter()
+            .map(|top| slice(&original, *top, 400))
+            .collect();
+        assert!(stitch(&frames).as_raw() == original.as_raw());
+    }
+
+    #[test]
+    fn keeps_a_sticky_header_and_footer_once() {
+        let original = page(240, 1400);
+        let frame = |top: u32| {
+            let mut image = slice(&original, top, 400);
+            for y in 0..40 {
+                for x in 0..240 {
+                    image.put_pixel(x, y, Rgba([(x % 200) as u8, 90, 160, 255]));
+                    image.put_pixel(x, 399 - y, Rgba([160, (x % 180) as u8, 20, 255]));
+                }
+            }
+            image
+        };
+        let stitched = stitch(&[frame(0), frame(150), frame(300), frame(520)]);
+
+        assert_eq!(stitched.height(), 920);
+        // Between header and footer, the page is exactly the original one.
+        assert!(slice(&stitched, 40, 840).as_raw() == slice(&original, 40, 840).as_raw());
+        assert!(slice(&stitched, 880, 40).as_raw() == slice(&frame(520), 360, 40).as_raw());
+    }
+
+    #[test]
+    fn a_scroll_bar_does_not_break_the_match() {
+        let original = page(240, 1200);
+        let frame = |top: u32| {
+            let mut image = slice(&original, top, 400);
+            for y in (top / 4)..(top / 4 + 80) {
+                for x in 234..240 {
+                    image.put_pixel(x, y, Rgba([120, 120, 120, 255]));
+                }
+            }
+            image
+        };
+        let mut stitcher = ScrollStitcher::new(frame(0));
+        assert_eq!(stitcher.push(&frame(160)), PushOutcome::Appended(160));
+        assert_eq!(stitcher.push(&frame(400)), PushOutcome::Appended(240));
+        assert_eq!(stitcher.height(), 800);
+    }
+
+    #[test]
+    fn a_fixed_sidebar_does_not_break_the_match() {
+        let original = page(240, 1200);
+        let frame = |top: u32| {
+            let mut image = slice(&original, top, 400);
+            for y in 0..400 {
+                for x in 0..70 {
+                    let value = (hash(y / 9 * 31 + x / 4) % 255) as u8;
+                    image.put_pixel(x, y, Rgba([value, value, value, 255]));
+                }
+            }
+            image
+        };
+        let mut stitcher = ScrollStitcher::new(frame(0));
+        assert_eq!(stitcher.push(&frame(90)), PushOutcome::Appended(90));
     }
 
     #[test]
     fn ignores_a_frame_that_did_not_scroll() {
-        let original = tall_image(40, 200);
-        let first = slice(&original, 0, 100);
-        let mut stitcher = ScrollStitcher::new(first.clone());
-
-        assert_eq!(stitcher.push(&first), PushOutcome::Duplicate);
-        assert_eq!(stitcher.height(), 100);
+        let original = page(240, 800);
+        let mut stitcher = ScrollStitcher::new(slice(&original, 0, 400));
+        assert_eq!(stitcher.push(&slice(&original, 0, 400)), PushOutcome::Duplicate);
+        assert!(!stitcher.has_scrolled());
     }
 
     #[test]
-    fn rejects_a_frame_with_no_overlap() {
-        let original = tall_image(40, 300);
-        let mut stitcher = ScrollStitcher::new(slice(&original, 0, 100));
-
-        // Completely unrelated content.
-        let unrelated = RgbaImage::from_fn(40, 100, |_, y| {
-            let value = 255u8.saturating_sub((y * 2) as u8);
-            Rgba([value, value, value, 255])
-        });
-        assert_eq!(stitcher.push(&unrelated), PushOutcome::NoOverlap);
-        assert_eq!(stitcher.height(), 100);
+    fn a_blinking_caret_is_not_a_scroll() {
+        let original = page(240, 800);
+        let first = slice(&original, 0, 400);
+        let mut blink = first.clone();
+        for y in 100..118 {
+            blink.put_pixel(50, y, Rgba([0, 0, 0, 255]));
+            blink.put_pixel(51, y, Rgba([0, 0, 0, 255]));
+        }
+        let mut stitcher = ScrollStitcher::new(first);
+        assert_eq!(stitcher.push(&blink), PushOutcome::Duplicate);
+        assert_eq!(stitcher.height(), 400);
     }
 
     #[test]
-    fn rejects_frames_of_a_different_width() {
-        let original = tall_image(40, 200);
-        let mut stitcher = ScrollStitcher::new(slice(&original, 0, 100));
-        let narrow = tall_image(30, 100);
-        assert_eq!(stitcher.push(&narrow), PushOutcome::NoOverlap);
+    fn resumes_after_a_jump_once_the_user_scrolls_back() {
+        let original = page(240, 1600);
+        let mut stitcher = ScrollStitcher::new(slice(&original, 0, 400));
+        assert_eq!(stitcher.push(&slice(&original, 900, 400)), PushOutcome::NoOverlap);
+        assert_eq!(
+            stitcher.push(&slice(&original, 200, 400)),
+            PushOutcome::Appended(200)
+        );
+        assert!(stitcher.into_image().as_raw() == slice(&original, 0, 600).as_raw());
     }
 
     #[test]
-    fn appended_rows_are_only_the_new_content() {
-        let original = tall_image(40, 400);
-        let mut stitcher = ScrollStitcher::new(slice(&original, 0, 100));
-        let next = slice(&original, 60, 100);
-
-        assert_eq!(stitcher.push(&next), PushOutcome::Appended(60));
-        assert_eq!(stitcher.height(), 160);
+    fn rejects_frames_of_a_different_size() {
+        let original = page(240, 800);
+        let mut stitcher = ScrollStitcher::new(slice(&original, 0, 400));
+        assert_eq!(stitcher.push(&page(200, 400)), PushOutcome::NoOverlap);
     }
 
     #[test]
-    fn uniform_frames_never_append_at_an_arbitrary_offset() {
-        // Every offset looks equally good here, so the stitcher must not guess.
-        let flat = RgbaImage::from_pixel(40, 100, Rgba([255, 255, 255, 255]));
+    fn uniform_frames_never_append() {
+        let flat = RgbaImage::from_pixel(240, 400, Rgba([255, 255, 255, 255]));
         let mut stitcher = ScrollStitcher::new(flat.clone());
-
         assert_eq!(stitcher.push(&flat), PushOutcome::Duplicate);
-        assert_eq!(stitcher.height(), 100);
-
-        let white_tail = RgbaImage::from_fn(40, 100, |_, y| {
-            if y < 50 {
-                Rgba([255, 255, 255, 255])
-            } else {
-                Rgba([200, 30, 30, 255])
-            }
-        });
-        assert_eq!(stitcher.push(&white_tail), PushOutcome::NoOverlap);
-        assert_eq!(stitcher.height(), 100);
+        assert_eq!(stitcher.into_image().height(), 400);
     }
 }

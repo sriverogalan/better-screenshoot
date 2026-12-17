@@ -13,6 +13,18 @@ pub struct HistoryRecord {
     pub created_at: String,
     pub tags: String,
     pub favorite: bool,
+    /// When the file last changed, in milliseconds. The view adds it to the image URL so
+    /// an edited capture is not served from cache. Zero means the file is gone.
+    pub version: u64,
+}
+
+fn file_version(path: &str) -> u64 {
+    std::fs::metadata(path)
+        .and_then(|metadata| metadata.modified())
+        .ok()
+        .and_then(|modified| modified.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|elapsed| elapsed.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 /// Columns the app expects, in the order `SELECT`s read them.
@@ -84,9 +96,11 @@ where
 }
 
 fn row_to_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryRecord> {
+    let file_path: String = row.get(1)?;
     Ok(HistoryRecord {
         id: row.get(0)?,
-        file_path: row.get(1)?,
+        version: file_version(&file_path),
+        file_path,
         width: row.get(2)?,
         height: row.get(3)?,
         created_at: row.get(4)?,
@@ -149,7 +163,11 @@ pub(crate) fn get_history_with_conn(
         .query_map(
             params![
                 pattern,
-                if filter == HistoryFilter::Favorites { 1 } else { 0 },
+                if filter == HistoryFilter::Favorites {
+                    1
+                } else {
+                    0
+                },
                 limit as i64
             ],
             row_to_record,
@@ -158,6 +176,18 @@ pub(crate) fn get_history_with_conn(
 
     rows.collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())
+}
+
+/// The edited image replaced the file; cropping may have changed its size.
+pub fn update_dimensions(app: &AppHandle, id: &str, width: u32, height: u32) -> Result<(), String> {
+    with_connection(app, |conn| {
+        conn.execute(
+            "UPDATE captures SET width = ?1, height = ?2 WHERE id = ?3",
+            params![width as i64, height as i64, id],
+        )
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+    })
 }
 
 pub async fn insert_record(
@@ -186,9 +216,23 @@ pub async fn get_history(
     } else {
         HistoryFilter::All
     };
-    with_connection(&app, |conn| {
+    let records = with_connection(&app, |conn| {
         get_history_with_conn(conn, limit, query.as_deref(), filter)
-    })
+    })?;
+    allow_previews(&app, &records);
+    Ok(records)
+}
+
+/// The webview may only read images under the home folder. Captures can be anywhere: the
+/// save folder is the user's choice, and it may be on another disk.
+fn allow_previews(app: &AppHandle, records: &[HistoryRecord]) {
+    let scope = app.asset_protocol_scope();
+    for record in records {
+        let path = std::path::Path::new(&record.file_path);
+        if let Some(folder) = path.parent().filter(|_| !scope.is_allowed(path)) {
+            let _ = scope.allow_directory(folder, false);
+        }
+    }
 }
 
 pub fn get_record_by_id(app: &AppHandle, id: &str) -> Result<HistoryRecord, String> {
@@ -204,7 +248,11 @@ pub fn get_record_by_id(app: &AppHandle, id: &str) -> Result<HistoryRecord, Stri
 
 /// Marks or unmarks a capture as a favourite.
 #[tauri::command]
-pub async fn set_capture_favorite(app: AppHandle, id: String, favorite: bool) -> Result<(), String> {
+pub async fn set_capture_favorite(
+    app: AppHandle,
+    id: String,
+    favorite: bool,
+) -> Result<(), String> {
     with_connection(&app, |conn| {
         conn.execute(
             "UPDATE captures SET favorite = ?1 WHERE id = ?2",
@@ -274,6 +322,26 @@ pub async fn list_tags(app: AppHandle) -> Result<Vec<String>, String> {
     })
 }
 
+/// Deleting is one click, so it has to be recoverable: the file goes to the Trash.
+fn move_to_trash(file: &std::path::Path) -> Result<(), String> {
+    if !file.exists() {
+        return Ok(());
+    }
+    #[allow(unused_mut)]
+    let mut trash = trash::TrashContext::default();
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        // The default method scripts Finder, which asks the user for permission.
+        trash.set_delete_method(DeleteMethod::NsFileManager);
+    }
+    // Some volumes have no Trash.
+    trash
+        .delete(file)
+        .or_else(|_| std::fs::remove_file(file))
+        .map_err(|error| error.to_string())
+}
+
 pub fn delete_record_if_exists(app: &AppHandle, id: &str) -> Result<(), String> {
     let file_path = with_connection(app, |conn| {
         let result = conn.query_row(
@@ -294,10 +362,7 @@ pub fn delete_record_if_exists(app: &AppHandle, id: &str) -> Result<(), String> 
     })?;
 
     if let Some(path) = file_path {
-        let file = PathBuf::from(path);
-        if file.exists() {
-            std::fs::remove_file(&file).map_err(|e| e.to_string())?;
-        }
+        move_to_trash(&PathBuf::from(path))?;
     }
 
     Ok(())
@@ -363,7 +428,12 @@ mod tests {
     #[test]
     fn search_matches_the_file_name() {
         let conn = setup_in_memory();
-        seed(&conn, "id1", "/shoots/factura-enero.png", "2026-01-01T00:00:00Z");
+        seed(
+            &conn,
+            "id1",
+            "/shoots/factura-enero.png",
+            "2026-01-01T00:00:00Z",
+        );
         seed(&conn, "id2", "/shoots/otra.png", "2026-01-02T00:00:00Z");
 
         let rows = get_history_with_conn(&conn, 10, Some("factura"), HistoryFilter::All).unwrap();
@@ -423,8 +493,7 @@ mod tests {
         conn.execute("UPDATE captures SET favorite = 1 WHERE id = 'id1'", [])
             .unwrap();
 
-        let favourites =
-            get_history_with_conn(&conn, 10, None, HistoryFilter::Favorites).unwrap();
+        let favourites = get_history_with_conn(&conn, 10, None, HistoryFilter::Favorites).unwrap();
         assert_eq!(favourites.len(), 1);
         assert_eq!(favourites[0].id, "id1");
         assert!(favourites[0].favorite);

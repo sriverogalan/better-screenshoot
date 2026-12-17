@@ -8,6 +8,7 @@ import {
   FONT_SIZES,
   STROKE_WIDTHS,
 } from "../../lib/editor/types";
+import { isLightColor } from "../../lib/editor/utils";
 import AppTooltip from "../ui/AppTooltip.vue";
 
 const props = defineProps<{
@@ -56,20 +57,13 @@ const isVisible = computed(
     showFont.value ||
     showBlurMode.value,
 );
-
-function isLightColor(hex: string) {
-  const value = hex.replace("#", "");
-  if (value.length !== 6) return false;
-  const r = Number.parseInt(value.slice(0, 2), 16);
-  const g = Number.parseInt(value.slice(2, 4), 16);
-  const b = Number.parseInt(value.slice(4, 6), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 > 160;
-}
 </script>
 
 <template>
+  <!-- Keeps the focus where it is: these can be used while typing a text. -->
   <div
     v-if="isVisible"
+    @mousedown.prevent
     class="flex flex-col gap-3 border-t border-white/15 pt-3"
   >
     <div v-if="showColor" class="flex flex-col gap-2">

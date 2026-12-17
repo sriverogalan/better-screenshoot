@@ -1,9 +1,9 @@
 cask "better-screenshoot" do
-  version "0.8.0"
+  version "0.9.0"
 
   on_arm do
     url "https://github.com/sriverogalan/better-screenshoot/releases/download/v#{version}/Better.Screenshoot_#{version}_aarch64.dmg"
-    sha256 "fb8b4287bcf3100037bc6195e06213f575b8b998a7a5b7e48d85e06ec4bef1d3"
+    sha256 "781f13738416d0b88191dee1f978860aee18194fa27aee64dc4846acd7a7d06a"
   end
 
   on_intel do

@@ -4,7 +4,6 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { findNavItem } from "../../lib/navigation";
 import PageScaffold from "../ui/PageScaffold.vue";
-import PendingCaptureBanner from "../PendingCaptureBanner.vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -16,8 +15,6 @@ const title = computed(() => (navItem.value ? t(navItem.value.labelKey) : t("set
 <template>
   <PageScaffold :title="title">
     <div class="mx-auto w-full max-w-[620px] px-6 pb-10 pt-1">
-      <PendingCaptureBanner />
-
       <p
         v-if="navItem?.descriptionKey"
         class="mb-6 max-w-[62ch] text-body text-fg-muted"

@@ -9,6 +9,9 @@ mod windows;
 #[cfg(target_os = "linux")]
 mod linux;
 
+#[cfg(target_os = "macos")]
+pub use macos::frontmost_app_pid;
+
 pub fn create_provider() -> Box<dyn CaptureProvider> {
     #[cfg(target_os = "macos")]
     {

@@ -48,3 +48,14 @@ export function translateMessageCode(
   const translated = t(key, params ?? {});
   return translated === key ? t("errors.generic") : translated;
 }
+
+/** Text for anything a command can throw. Tauri rejects with a plain string, not an Error. */
+export function describeError(
+  t: Composer["t"],
+  error: unknown,
+  fallbackKey: string,
+): string {
+  const raw = error instanceof Error ? error.message : error;
+  if (isAppErrorPayload(raw)) return translateAppError(t, raw);
+  return typeof raw === "string" && raw ? translateAppError(t, raw) : t(fallbackKey);
+}
