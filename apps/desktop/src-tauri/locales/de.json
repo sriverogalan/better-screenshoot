@@ -1,5 +1,19 @@
 {
   "tray": {
     "tooltip": "Better Screenshoot"
+  },
+  "startup": {
+    "restoreTitle": "Ihr Verlauf und Ihre Einstellungen fehlen",
+    "restoreMessage": "Es gibt eine Kopie von Ihrem letzten Update. Möchten Sie sie wiederherstellen oder ohne Ihre alten Daten beginnen? Ihre gespeicherten Screenshots sind nicht betroffen.",
+    "restoreConfirm": "Wiederherstellen",
+    "restoreDecline": "Ohne beginnen",
+    "restoreFailedTitle": "Ihre Daten konnten nicht wiederhergestellt werden",
+    "restoreFailedMessage": "Ihr Verlauf und Ihre Einstellungen fehlen, und die Kopie konnte nicht zurückgespielt werden. Sie liegt weiterhin im Ordner „Better Screenshoot Backups“ unter Library > Application Support.",
+    "readOnlyTitle": "Better Screenshoot kann seine Daten nicht speichern",
+    "readOnlyMessage": "macOS lässt die App nicht in ihren Datenordner schreiben. Sie können sie weiter verwenden, aber Änderungen an Einstellungen und Verlauf gehen beim Beenden möglicherweise verloren.",
+    "settingsTitle": "Ihre Einstellungen konnten nicht gelesen werden",
+    "settingsMessage": "Better Screenshoot wurde mit den Standardeinstellungen gestartet. Ihre alte Datei wurde als „settings.unreadable.json“ aufbewahrt.",
+    "failedTitle": "Better Screenshoot konnte nicht gestartet werden",
+    "failedMessage": "Öffnen Sie die App erneut. Wenn das Problem bleibt, installieren Sie sie neu: Verlauf und Einstellungen bleiben erhalten."
   }
 }

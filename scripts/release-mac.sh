@@ -29,6 +29,9 @@ Examples:
   ./scripts/release-mac.sh v0.2.1 --all-arch --publish
 
 Requires: git checkout on main, pnpm, gh, rustup targets, signing key at .tauri/better-screenshoot.key
+
+Signs with the project's certificate when MACOS_CERTIFICATE and MACOS_CERTIFICATE_PASSWORD
+are set, and ad-hoc otherwise (see docs/signing.md).
 EOF
 }
 
@@ -129,6 +132,29 @@ export CARGO_TARGET_DIR="$ROOT/apps/desktop/src-tauri/target"
 export TAURI_SIGNING_PRIVATE_KEY="$(cat "$KEY_PATH")"
 export CI=true
 
+SIGNING="$ROOT/scripts/macos-signing.sh"
+SIGNING_SHA1=""
+if [[ -n "${MACOS_CERTIFICATE:-}${MACOS_CERTIFICATE_PASSWORD:-}${MACOS_CERTIFICATE_SHA1:-}" ]]; then
+  SIGNING_DIR="$(mktemp -d)"
+  SIGNING_KEYCHAIN="$SIGNING_DIR/signing.keychain-db"
+  trap '"$SIGNING" remove "$SIGNING_KEYCHAIN" >/dev/null 2>&1 || true; rm -rf "$SIGNING_DIR"' EXIT
+  SIGNING_SHA1="$("$SIGNING" import "$SIGNING_KEYCHAIN")"
+  export APPLE_SIGNING_IDENTITY="$SIGNING_SHA1"
+  # The build does not need them any more.
+  unset MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD
+  echo "Signing with certificate $SIGNING_SHA1"
+else
+  cat >&2 <<'WARNING'
+
+  ############################################################################
+  #  WARNING: no signing certificate. This release will be signed ad-hoc and  #
+  #  every user will lose the Screen Recording permission when they update.   #
+  #  Set MACOS_CERTIFICATE and MACOS_CERTIFICATE_PASSWORD: docs/signing.md    #
+  ############################################################################
+
+WARNING
+fi
+
 rm -rf "$STAGING"
 mkdir -p "$STAGING"
 
@@ -153,6 +179,10 @@ for target in "${TARGETS[@]}"; do
   if [[ -z "$tarball" || ! -f "$sig_file" || -z "$dmg_file" ]]; then
     echo "Missing updater or dmg artifacts for $target" >&2
     exit 1
+  fi
+
+  if [[ -n "$SIGNING_SHA1" ]]; then
+    "$SIGNING" verify "$SIGNING_SHA1" "$tarball" "$dmg_file"
   fi
 
   case "$target" in

@@ -12,7 +12,10 @@ pub use gif::{gif_dimensions, GifRecorder};
 pub use ocr::{is_supported as is_ocr_supported, recognize_png, OcrBlock, OcrResult};
 pub use platform::create_provider;
 #[cfg(target_os = "macos")]
-pub use platform::frontmost_app_pid;
+pub use platform::{
+    frontmost_app_pid, last_pixel_layout, window_is_on_screen, window_title_evidence,
+    windows_look_blank, WindowTitleEvidence,
+};
 pub use provider::CaptureProvider;
 pub use stitch::{PushOutcome, ScrollStitcher};
 pub use types::{CaptureImage, DisplayInfo, Region, WindowInfo};

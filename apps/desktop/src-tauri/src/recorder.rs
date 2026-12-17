@@ -33,6 +33,8 @@ const SCROLL_FRAME_INTERVAL: Duration = Duration::from_millis(90);
 const SCROLL_MAX_DURATION: Duration = Duration::from_secs(300);
 /// Frames without overlap before telling the user they scrolled too fast.
 const LOST_AFTER: u32 = 3;
+/// How often the Screen Recording permission is checked again while recording.
+const PERMISSION_INTERVAL: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -128,6 +130,7 @@ pub fn recorder_cancel() {
 pub async fn record(app: AppHandle, kind: Kind, display_id: u32, region: Region) {
     let session = capture_session::CaptureSessionGuard::begin(&app);
     if !session.is_owner() || is_running() {
+        crate::app_warn!("{kind:?} not started: another capture is running");
         return;
     }
 
@@ -152,18 +155,21 @@ pub async fn record(app: AppHandle, kind: Kind, display_id: u32, region: Region)
         },
     });
 
+    crate::app_trace!("{kind:?} of {}x{} points", region.width, region.height);
     let outcome = run(&app, kind, display_id, region, &control).await;
     *active() = None;
     close_windows(&app);
 
     match outcome {
-        Ok(Some(())) => {}
+        Ok(Some(())) => crate::app_trace!("{kind:?} finished"),
         Ok(None) => {
+            crate::app_trace!("{kind:?} cancelled");
             if capture_prep::has_hidden_windows() {
                 capture_prep::restore_hidden_windows(&app);
             }
         }
         Err(error) => {
+            crate::app_warn!("{kind:?} failed: {error}");
             capture_prep::restore_hidden_windows(&app);
             crate::shortcuts::report_capture_error(&app, &parse_invoke_error(&error));
         }
@@ -190,6 +196,18 @@ async fn run(
         .find(|display| display.id == display_id)
         .ok_or_else(|| app_error("noDisplaysFound"))?;
 
+    crate::region_selector::wait_until_gone(app).await?;
+    let checker = app.clone();
+    let allowed = tauri::async_runtime::spawn_blocking(move || {
+        crate::commands::permissions::capture_allowed(&checker)
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+    crate::app_trace!("screen recording permission: {allowed}");
+    if !allowed {
+        return Err(permission_error());
+    }
+
     open_windows(app, &display, region)?;
     native::activate_previous_app(app);
 
@@ -198,7 +216,7 @@ async fn run(
     match kind {
         Kind::Gif => {
             let recorded = tauri::async_runtime::spawn_blocking(move || {
-                record_gif(&worker, &control, &display, region)
+                record_gif(&worker, &control, display, region)
             })
             .await
             .map_err(|error| error.to_string())??;
@@ -223,7 +241,8 @@ async fn run(
         }
         Kind::Scroll => {
             let stitched = tauri::async_runtime::spawn_blocking(move || {
-                record_scroll(&worker, &control, display.id, region)
+                let mut screen = LiveScreen::new(&worker, display, region, false);
+                record_scroll(&mut screen, &control)
             })
             .await
             .map_err(|error| error.to_string())??;
@@ -243,13 +262,129 @@ async fn run(
     Ok(Some(()))
 }
 
-fn grab(app: &AppHandle, display_id: u32, region: Region) -> Result<RgbaImage, String> {
-    // Recordings outlast the limit after which a session counts as abandoned.
-    capture_session::keep_alive();
-    app.state::<AppState>()
-        .provider
-        .capture_region_rgba(display_id, region)
-        .map_err(|error| error.to_string())
+/// What a recording needs from the outside, so the recording itself can be tested.
+trait Screen {
+    fn grab(&mut self) -> Result<RgbaImage, String>;
+    fn allowed(&mut self) -> bool;
+    fn report(&mut self, update: &mut dyn FnMut(&mut Progress));
+}
+
+struct LiveScreen {
+    app: AppHandle,
+    display: DisplayInfo,
+    region: Region,
+    /// Window-server images leave the mouse pointer out.
+    with_pointer: bool,
+    frames: u32,
+    uniform: u32,
+    size: (u32, u32),
+}
+
+impl LiveScreen {
+    fn new(app: &AppHandle, display: DisplayInfo, region: Region, with_pointer: bool) -> Self {
+        Self {
+            app: app.clone(),
+            display,
+            region,
+            with_pointer,
+            frames: 0,
+            uniform: 0,
+            size: (0, 0),
+        }
+    }
+
+    fn note(&mut self, frame: &RgbaImage) {
+        let uniform = is_uniform(frame);
+        self.frames += 1;
+        self.uniform += u32::from(uniform);
+        if self.size != frame.dimensions() {
+            self.size = frame.dimensions();
+            #[cfg(target_os = "macos")]
+            let layout = capture_core::last_pixel_layout();
+            #[cfg(not(target_os = "macos"))]
+            let layout = "";
+            crate::app_trace!(
+                "frame {}: {}x{} {layout}, uniform: {uniform}",
+                self.frames,
+                self.size.0,
+                self.size.1
+            );
+        }
+    }
+}
+
+impl Drop for LiveScreen {
+    fn drop(&mut self) {
+        crate::app_trace!("{} frames, {} of a single colour", self.frames, self.uniform);
+    }
+}
+
+impl Screen for LiveScreen {
+    fn grab(&mut self) -> Result<RgbaImage, String> {
+        // Recordings outlast the limit after which a session counts as abandoned.
+        capture_session::keep_alive();
+        let mut frame = self
+            .app
+            .state::<AppState>()
+            .provider
+            .capture_region_rgba(self.display.id, self.region)
+            .map_err(|error| error.to_string())?;
+        self.note(&frame);
+        if self.with_pointer {
+            draw_pointer(&self.app, &mut frame, &self.display, self.region);
+        }
+        Ok(frame)
+    }
+
+    fn allowed(&mut self) -> bool {
+        capture_session::keep_alive();
+        crate::commands::permissions::capture_allowed(&self.app)
+    }
+
+    fn report(&mut self, update: &mut dyn FnMut(&mut Progress)) {
+        report(&self.app, |progress| update(progress));
+    }
+}
+
+fn is_uniform(frame: &RgbaImage) -> bool {
+    let mut pixels = frame.as_raw().chunks_exact(4);
+    let first = pixels.next();
+    pixels.all(|pixel| Some(pixel) == first)
+}
+
+fn permission_error() -> String {
+    app_error("macosPermissionRequired")
+}
+
+/// Without the permission macOS reports no error: it hands out the wallpaper and nothing
+/// else. The only way to keep that out of a recording is to ask again while it runs.
+struct PermissionWatch {
+    next: Instant,
+}
+
+impl PermissionWatch {
+    fn new() -> Self {
+        Self {
+            next: Instant::now() + PERMISSION_INTERVAL,
+        }
+    }
+
+    fn check(&mut self, screen: &mut impl Screen) -> Result<(), String> {
+        if Instant::now() < self.next {
+            return Ok(());
+        }
+        self.check_now(screen)
+    }
+
+    fn check_now(&mut self, screen: &mut impl Screen) -> Result<(), String> {
+        let allowed = screen.allowed();
+        self.next = Instant::now() + PERMISSION_INTERVAL;
+        if allowed {
+            return Ok(());
+        }
+        crate::app_warn!("the screen recording permission went away");
+        Err(permission_error())
+    }
 }
 
 /// Sleeps until `next`, then schedules the following tick. A slow tick is not caught up.
@@ -262,39 +397,47 @@ fn pace(next: &mut Instant, interval: Duration) {
 }
 
 fn record_scroll(
-    app: &AppHandle,
+    screen: &mut impl Screen,
     control: &Control,
-    display_id: u32,
-    region: Region,
 ) -> Result<Option<RgbaImage>, String> {
-    let first = grab(app, display_id, region)?;
-    let mut stitcher = ScrollStitcher::new(first);
+    let mut stitcher = ScrollStitcher::new(screen.grab()?);
+    let mut permission = PermissionWatch::new();
     let started = Instant::now();
     let mut next = Instant::now();
     let mut misses = 0u32;
+    let mut rejected = 0u32;
 
     loop {
         if control.cancel.load(Ordering::SeqCst) {
             return Ok(None);
         }
+        permission.check(screen)?;
         // One more frame after "Done" picks up the last stretch of a fast scroll.
         let last = control.finish.load(Ordering::SeqCst) || started.elapsed() > SCROLL_MAX_DURATION;
 
-        let outcome = stitcher.push(&grab(app, display_id, region)?);
-        misses = if outcome == PushOutcome::NoOverlap {
-            misses + 1
+        let outcome = stitcher.push(&screen.grab()?);
+        if outcome == PushOutcome::NoOverlap {
+            misses += 1;
+            rejected += 1;
         } else {
-            0
-        };
-        report(app, |progress| {
+            misses = 0;
+        }
+        let done = last || outcome == PushOutcome::Full;
+        screen.report(&mut |progress| {
             progress.elapsed_ms = started.elapsed().as_millis() as u64;
             progress.height = stitcher.height();
             progress.lost = misses >= LOST_AFTER;
-            if last || outcome == PushOutcome::Full {
+            if done {
                 progress.phase = Phase::Finishing;
             }
         });
-        if last || outcome == PushOutcome::Full {
+        if done {
+            permission.check_now(screen)?;
+            crate::app_trace!(
+                "stitched {}x{}, {rejected} frames without overlap",
+                stitcher.width(),
+                stitcher.height()
+            );
             return Ok(Some(stitcher.into_image()));
         }
         pace(&mut next, SCROLL_FRAME_INTERVAL);
@@ -304,20 +447,56 @@ fn record_scroll(
 fn record_gif(
     app: &AppHandle,
     control: &Control,
-    display: &DisplayInfo,
+    display: DisplayInfo,
     region: Region,
 ) -> Result<Option<SavedCapture>, String> {
-    while !control.start.load(Ordering::SeqCst) {
-        if control.cancel.load(Ordering::SeqCst) {
-            return Ok(None);
-        }
-        capture_session::keep_alive();
-        std::thread::sleep(Duration::from_millis(30));
+    let mut screen = LiveScreen::new(app, display, region, true);
+    if !wait_for_start(&mut screen, control)? {
+        return Ok(None);
     }
 
     let (width, height) = gif_dimensions(region.width, region.height);
     let save_directory = crate::shortcuts::setting(app, |settings| settings.save_directory.clone());
     let (path, created_at) = library_file_path(&save_directory, "gif")?;
+    if !write_gif(&mut screen, control, &path, width, height)? {
+        return Ok(None);
+    }
+
+    Ok(Some(SavedCapture {
+        id: uuid::Uuid::new_v4().to_string(),
+        file_path: path.to_string_lossy().into_owned(),
+        width,
+        height,
+        created_at,
+        in_library: true,
+        fresh: true,
+    }))
+}
+
+/// Returns `false` if the user cancelled.
+fn wait_for_start(screen: &mut impl Screen, control: &Control) -> Result<bool, String> {
+    let mut permission = PermissionWatch::new();
+    while !control.start.load(Ordering::SeqCst) {
+        if control.cancel.load(Ordering::SeqCst) {
+            return Ok(false);
+        }
+        permission.check(screen)?;
+        capture_session::keep_alive();
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    permission.check_now(screen)?;
+    Ok(true)
+}
+
+/// Records into `path`. Returns `false` if the user cancelled; then, and on any error,
+/// there is no file.
+fn write_gif(
+    screen: &mut impl Screen,
+    control: &Control,
+    path: &Path,
+    width: u32,
+    height: u32,
+) -> Result<bool, String> {
     // A half-written file must never look like a finished recording.
     let partial = path.with_extension("gif.part");
     let file = std::fs::File::create(&partial).map_err(|error| error.to_string())?;
@@ -340,7 +519,7 @@ fn record_gif(
         gif.finish(end).map_err(|error| error.to_string())
     });
 
-    let captured = capture_gif_frames(app, control, display, region, frames);
+    let captured = capture_gif_frames(screen, control, frames);
     let written = writer
         .join()
         .map_err(|_| app_error("gifNothingRecorded"))
@@ -351,30 +530,21 @@ fn record_gif(
         let _ = std::fs::remove_file(&partial);
     }
     if !captured? {
-        return Ok(None);
+        return Ok(false);
     }
-    written?;
-    std::fs::rename(&partial, &path).map_err(|error| error.to_string())?;
-
-    Ok(Some(SavedCapture {
-        id: uuid::Uuid::new_v4().to_string(),
-        file_path: path.to_string_lossy().into_owned(),
-        width,
-        height,
-        created_at,
-        in_library: true,
-        fresh: true,
-    }))
+    let frames = written?;
+    std::fs::rename(&partial, path).map_err(|error| error.to_string())?;
+    crate::app_trace!("GIF of {width}x{height} with {frames} frames");
+    Ok(true)
 }
 
 /// Returns `false` if the user cancelled.
 fn capture_gif_frames(
-    app: &AppHandle,
+    screen: &mut impl Screen,
     control: &Control,
-    display: &DisplayInfo,
-    region: Region,
     frames: mpsc::SyncSender<(RgbaImage, Duration)>,
 ) -> Result<bool, String> {
+    let mut permission = PermissionWatch::new();
     let started = Instant::now();
     let mut next = Instant::now();
     loop {
@@ -383,7 +553,7 @@ fn capture_gif_frames(
         }
         let at = started.elapsed();
         let done = control.finish.load(Ordering::SeqCst) || at >= GIF_MAX_DURATION;
-        report(app, |progress| {
+        screen.report(&mut |progress| {
             progress.elapsed_ms = at.as_millis() as u64;
             progress.phase = if done {
                 Phase::Finishing
@@ -392,12 +562,12 @@ fn capture_gif_frames(
             };
         });
         if done {
+            permission.check_now(screen)?;
             return Ok(true);
         }
+        permission.check(screen)?;
 
-        let mut frame = grab(app, display.id, region)?;
-        draw_pointer(app, &mut frame, display, region);
-        if frames.send((frame, at)).is_err() {
+        if frames.send((screen.grab()?, at)).is_err() {
             // The writer stopped; its own error is the useful one.
             return Ok(true);
         }
@@ -506,6 +676,8 @@ fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Resul
     let _ = display_geometry::set_window_size(&bar, BAR_SIZE.0, BAR_SIZE.1);
 
     for window in [&frame, &bar] {
+        // Fading out, they would still be there for the next capture.
+        native::disable_window_animation(window);
         native::raise_above_everything(window);
         let _ = window.show();
     }
@@ -536,7 +708,9 @@ fn bar_origin(region: DesktopRect, screen: DesktopRect) -> (f64, f64) {
 fn close_windows(app: &AppHandle) {
     for label in [BAR_LABEL, FRAME_LABEL] {
         if let Some(window) = app.get_webview_window(label) {
-            let _ = window.destroy();
+            if let Err(error) = window.destroy() {
+                crate::app_warn!("the {label} window could not be closed: {error}");
+            }
         }
     }
 }
@@ -589,5 +763,107 @@ mod tests {
     fn a_region_at_the_edge_keeps_the_bar_on_screen() {
         let (x, _) = bar_origin(region(1700.0, 100.0, 28.0, 100.0), SCREEN);
         assert!(x + BAR_SIZE.0 <= SCREEN.width);
+    }
+
+    /// A screen whose permission is taken away after a number of checks.
+    struct FakeScreen {
+        checks_allowed: u32,
+        grabs: u32,
+        /// Presses "Done" at this grab.
+        finish_at: Option<(u32, Arc<Control>)>,
+    }
+
+    impl Screen for FakeScreen {
+        fn grab(&mut self) -> Result<RgbaImage, String> {
+            self.grabs += 1;
+            if let Some((at, control)) = &self.finish_at {
+                if self.grabs >= *at {
+                    control.finish.store(true, Ordering::SeqCst);
+                }
+            }
+            let shade = self.grabs as u8;
+            Ok(RgbaImage::from_fn(40, 30, |x, y| {
+                image::Rgba([x as u8 * 5, y as u8 * 7, shade, 255])
+            }))
+        }
+
+        fn allowed(&mut self) -> bool {
+            if self.checks_allowed == 0 {
+                return false;
+            }
+            self.checks_allowed -= 1;
+            true
+        }
+
+        fn report(&mut self, _: &mut dyn FnMut(&mut Progress)) {}
+    }
+
+    fn losing_permission(checks_allowed: u32) -> FakeScreen {
+        FakeScreen {
+            checks_allowed,
+            grabs: 0,
+            finish_at: None,
+        }
+    }
+
+    fn temp_gif() -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("bs-gif-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir.join("a.gif")
+    }
+
+    fn files_beside(path: &Path) -> usize {
+        std::fs::read_dir(path.parent().unwrap()).unwrap().count()
+    }
+
+    #[test]
+    fn a_gif_stops_and_leaves_no_file_when_the_permission_goes_away() {
+        let path = temp_gif();
+        let result = write_gif(&mut losing_permission(0), &Control::default(), &path, 40, 30);
+        assert_eq!(result, Err(permission_error()));
+        assert_eq!(files_beside(&path), 0);
+    }
+
+    #[test]
+    fn a_permission_lost_just_before_stopping_still_counts() {
+        let control = Arc::new(Control::default());
+        let mut screen = losing_permission(0);
+        screen.finish_at = Some((2, control.clone()));
+        let path = temp_gif();
+        let result = write_gif(&mut screen, &control, &path, 40, 30);
+        assert_eq!(result, Err(permission_error()));
+        assert_eq!(files_beside(&path), 0);
+
+        let control = Arc::new(Control::default());
+        let mut screen = losing_permission(0);
+        screen.finish_at = Some((2, control.clone()));
+        assert_eq!(record_scroll(&mut screen, &control), Err(permission_error()));
+    }
+
+    #[test]
+    fn a_scroll_stops_when_the_permission_goes_away() {
+        let mut screen = losing_permission(1);
+        let result = record_scroll(&mut screen, &Control::default());
+        assert_eq!(result, Err(permission_error()));
+    }
+
+    #[test]
+    fn a_gif_does_not_start_without_permission() {
+        let control = Control::default();
+        control.start.store(true, Ordering::SeqCst);
+        let mut screen = losing_permission(0);
+        assert_eq!(wait_for_start(&mut screen, &control), Err(permission_error()));
+        assert_eq!(screen.grabs, 0);
+    }
+
+    #[test]
+    fn a_gif_with_permission_is_saved() {
+        let control = Arc::new(Control::default());
+        let mut screen = losing_permission(u32::MAX);
+        screen.finish_at = Some((3, control.clone()));
+        let path = temp_gif();
+        assert_eq!(write_gif(&mut screen, &control, &path, 40, 30), Ok(true));
+        assert!(path.exists());
+        assert_eq!(files_beside(&path), 1);
     }
 }

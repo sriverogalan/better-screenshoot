@@ -32,7 +32,9 @@
     "sql:allow-execute",
     "sql:allow-select",
     "sql:allow-close",
-    "updater:default",
+    "updater:allow-check",
+    "updater:allow-download",
+    "updater:allow-install",
     "process:default",
     "drag:default"
   ]

@@ -105,4 +105,18 @@ describe("deriveCapturePermissionPresentation", () => {
       },
     )
   })
+
+  it.each([
+    ["macosPermissionRequired", "denied", "denied"],
+    ["macosPermissionStale", "stale", "stale"],
+    ["macosPermissionUnknown", "unknown", "unconfirmed"],
+  ])("never reads %s as granted just because there are displays", (code, expected, impact) => {
+    const result = deriveCapturePermissionPresentation(
+      status({ displays_found: 2, screen_capture_granted: false, messageCode: code }),
+    )
+    expect(result.status).toBe(expected)
+    expect(result.impactCode).toBe(`settings.capturePermissionImpact.${impact}`)
+    expect(result.showRepairAction).toBe(code === "macosPermissionStale")
+    expect(result.showPermissionRequest).toBe(code !== "macosPermissionStale")
+  })
 })
