@@ -56,7 +56,7 @@ After `gh auth login`:
 Pushing a `v*` tag on `main` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
 
 1. Verifies the tag matches `package.json`
-2. Builds and publishes the GitHub Release (DMG + updater artifacts)
+2. Builds a draft GitHub Release (DMG + updater artifacts), checks its signature, and publishes it. See [signing.md](signing.md).
 3. Dispatches an update to the live Homebrew tap (`sriverogalan/homebrew-tap`)
 4. Opens a `chore/sync-homebrew-cask-<version>` PR to `develop` so the monorepo cask stays aligned
 
@@ -75,6 +75,8 @@ If Actions cannot publish (signing secrets down, runner outage), use the local s
 ```bash
 pnpm release:mac v0.2.0 --all-arch
 ```
+
+To keep the app's identity, set `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD` and `MACOS_CERTIFICATE_SHA1` first (see [signing.md](signing.md)). Without them the build is signed ad-hoc and users lose the Screen Recording permission.
 
 `scripts/release-mac.sh` only runs on `main`, builds and signs on your Mac, and uploads a draft release. You still need to publish the draft and update Homebrew afterwards.
 
