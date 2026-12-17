@@ -4,6 +4,7 @@ mod capture_session;
 mod clipboard;
 mod commands;
 mod countdown;
+mod data_backup;
 mod deep_link;
 mod desktop_cleanup;
 mod display_geometry;
@@ -14,10 +15,12 @@ mod native;
 mod recorder;
 mod region_selector;
 mod shortcuts;
+mod startup_check;
 mod state;
 mod system_capture;
 mod system_shortcuts;
 mod tray;
+mod update_guard;
 mod window_activation;
 mod window_layout;
 
@@ -101,13 +104,24 @@ pub fn run() {
                 wake_instance_listener();
             }
         }))
+        .plugin(startup_check::init())
         .setup(|app| {
+            // An error here would end the app before the user sees anything, so each step
+            // that fails is logged and the rest goes on without it.
             let handle = app.handle().clone();
             let state = app.state::<AppState>();
-            load_settings(&handle, state.inner())?;
+            let settings_loaded = load_settings(&handle, state.inner());
+            if let Err(error) = &settings_loaded {
+                app_warn!("settings could not be read, using the defaults: {error}");
+                if let Ok(path) = state::settings_path(&handle) {
+                    startup_check::keep_unreadable_settings(&path);
+                }
+            }
             // A crash during a capture could have left the desktop icons hidden.
             desktop_cleanup::restore_if_left_hidden(&handle);
-            tray::setup_tray(&handle)?;
+            if let Err(error) = tray::setup_tray(&handle) {
+                app_warn!("no menu bar icon: {error}");
+            }
 
             #[cfg(target_os = "macos")]
             if let Some(menubar) = handle.get_webview_window("menubar") {
@@ -119,11 +133,20 @@ pub fn run() {
                 );
             }
 
-            if let Some(message) = commands::reconcile_system_capture(&handle, state.inner())? {
-                let _ = handle.emit("system-capture-drift", message);
+            // Without the user's settings there is no telling what they chose for macOS.
+            if settings_loaded.is_ok() {
+                match commands::reconcile_system_capture(&handle, state.inner()) {
+                    Ok(Some(message)) => {
+                        let _ = handle.emit("system-capture-drift", message);
+                    }
+                    Ok(None) => {}
+                    Err(error) => app_warn!("system shortcuts were not checked: {error}"),
+                }
             }
 
-            shortcuts::register_hotkeys(&handle)?;
+            if let Err(error) = shortcuts::register_hotkeys(&handle) {
+                app_warn!("no shortcuts: {error}");
+            }
 
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             {
@@ -220,9 +243,13 @@ pub fn run() {
             shortcuts::open_main_route,
             shortcuts::capture_listed_window,
             tray::update_tray_tooltip,
+            update_guard::prepare_update,
         ])
         .build(tauri::generate_context!())
-        .expect("error while running tauri application")
+        .unwrap_or_else(|error| {
+            startup_check::report_failed_start(&error);
+            std::process::exit(1);
+        })
         .run(|app, event| {
             match event {
                 tauri::RunEvent::ExitRequested { api, code, .. } => {

@@ -53,6 +53,17 @@ mod macos {
         });
     }
 
+    /// The number the window server knows a window by. Must run on the main thread.
+    pub fn window_number(window: &WebviewWindow) -> Option<u32> {
+        MainThreadMarker::new()?;
+        let pointer = window.ns_window().ok()?;
+        // SAFETY: as above.
+        let ns_window = unsafe { &*(pointer as *const NSWindow) };
+        u32::try_from(ns_window.windowNumber())
+            .ok()
+            .filter(|number| *number != 0)
+    }
+
     /// Gives the keyboard back to the app the user was in before ours took it.
     pub fn activate_previous_app(app: &AppHandle) {
         let Some(pid) = capture_core::frontmost_app_pid() else {

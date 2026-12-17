@@ -44,6 +44,28 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
+      # Without the certificate the build falls back to the ad-hoc signature in tauri.conf.json.
+      # Not named APPLE_CERTIFICATE: Tauri would try to import it and reject it.
+      - name: Import the signing certificate
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_CERTIFICATE_SHA1: ${{ vars.MACOS_CERTIFICATE_SHA1 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MACOS_CERTIFICATE}${MACOS_CERTIFICATE_PASSWORD}${MACOS_CERTIFICATE_SHA1}" ]; then
+            MESSAGE="No signing certificate: this release is signed ad-hoc and every user will lose the Screen Recording permission when they update. See docs/signing.md."
+            echo "::warning title=Ad-hoc signature::$MESSAGE"
+            echo "> [!WARNING]
+          > $MESSAGE" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          IDENTITY="$(./scripts/macos-signing.sh import "$KEYCHAIN")"
+          echo "SIGNING_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "Signing with certificate $IDENTITY"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,8 +75,30 @@ jobs:
           projectPath: apps/desktop
           tagName: ${{ github.ref_name }}
           releaseName: 'Better Screenshoot ${{ github.ref_name }}'
-          releaseDraft: false
+          # Published below, once the signature is checked.
+          releaseDraft: true
           prerelease: false
+
+      # Checks the files people will download, not the ones left in the build folder.
+      - name: Verify the signature of the release files
+        if: env.APPLE_SIGNING_IDENTITY != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          DIR="$(mktemp -d)"
+          gh release download "${{ github.ref_name }}" --dir "$DIR" --pattern '*.dmg' --pattern '*.app.tar.gz'
+          ls "$DIR"/*.dmg "$DIR"/*.app.tar.gz
+          ./scripts/macos-signing.sh verify "$APPLE_SIGNING_IDENTITY" "$DIR"/*.dmg "$DIR"/*.app.tar.gz
+
+      - name: Remove the signing certificate
+        if: always() && env.SIGNING_KEYCHAIN != ''
+        run: ./scripts/macos-signing.sh remove "$SIGNING_KEYCHAIN"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${{ github.ref_name }}" --draft=false
 
       - name: Update Homebrew tap and sync monorepo cask
         env:
