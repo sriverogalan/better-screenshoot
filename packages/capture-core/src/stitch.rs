@@ -10,6 +10,8 @@
 //! * Only rows with detail are scored. Blank rows match everywhere, so they prove nothing.
 //! * Columns that never changed (a fixed sidebar) are ignored, and the few worst columns
 //!   are dropped, so a scroll bar cannot spoil a good match.
+//! * Browsers show blank bands while they catch up with a scroll. A band that was blank
+//!   does not count against a match, and the rows painted later replace it.
 
 use image::{Rgba, RgbaImage};
 
@@ -27,6 +29,8 @@ const MIN_EVIDENCE: usize = 6;
 const MAX_SAMPLES: usize = 160;
 /// Share of the worst columns ignored per row (scroll bars, carets, small animations).
 const TRIMMED: f32 = 0.12;
+/// Share of the frame a blank run must cover to be taken for content not painted yet.
+const UNPAINTED: usize = 8;
 /// Tallest image produced, in pixels. Past this, editors and browsers stop coping.
 pub const MAX_STITCHED_HEIGHT: u32 = 30_000;
 
@@ -106,6 +110,16 @@ impl ScrollStitcher {
         let shift = match find_shift(&self.last_signatures, &next) {
             Shift::Down(rows) => rows,
             Shift::None => return PushOutcome::Duplicate,
+            Shift::Repainted => {
+                self.repaint(frame, &next, 0, self.committed);
+                self.last = frame.clone();
+                self.last_signatures = next;
+                return PushOutcome::Duplicate;
+            }
+            Shift::Unknown if !self.advanced && never_shown(&self.last_signatures, &next) => {
+                *self = Self::new(frame.clone());
+                return PushOutcome::Duplicate;
+            }
             Shift::Unknown => return PushOutcome::NoOverlap,
         };
         if self.height() as usize + shift > MAX_STITCHED_HEIGHT as usize {
@@ -127,6 +141,8 @@ impl ScrollStitcher {
             self.committed = content_end;
         }
 
+        self.repaint(frame, &next, shift, self.committed);
+
         // `committed` in the old frame is `committed - shift` in the new one.
         let from = self.committed.saturating_sub(shift);
         let stride = self.stride();
@@ -138,6 +154,21 @@ impl ScrollStitcher {
         self.last_signatures = next;
         self.advanced = true;
         PushOutcome::Appended(shift)
+    }
+
+    /// Replaces rows committed while they were blank with what `frame` shows there now.
+    fn repaint(&mut self, frame: &RgbaImage, next: &[Signature], shift: usize, committed: usize) {
+        let stride = self.stride();
+        let first = self.rows() - committed;
+        let blank = unpainted_rows(&self.last_signatures);
+        let header = static_rows(self.last_signatures.iter().zip(next), next.len());
+        for (row, blank) in blank.iter().enumerate().take(committed).skip(header + shift) {
+            if *blank {
+                let from = (row - shift) * stride;
+                self.pixels[(first + row) * stride..][..stride]
+                    .copy_from_slice(&frame.as_raw()[from..from + stride]);
+            }
+        }
     }
 
     /// The finished image, including the bottom of the last frame.
@@ -153,6 +184,8 @@ impl ScrollStitcher {
 enum Shift {
     Down(usize),
     None,
+    /// Nothing moved, but a band that was blank has its content now.
+    Repainted,
     Unknown,
 }
 
@@ -203,6 +236,21 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
         return Shift::Unknown;
     }
 
+    let unpainted = unpainted_rows(old);
+    // Nothing moved and only blank rows changed. The rows that stayed are the proof.
+    let every: Vec<usize> = (0..COLUMNS).collect();
+    let mut anchors = 0;
+    let in_place = (0..height).all(|row| {
+        if unpainted[row] {
+            return true;
+        }
+        anchors += usize::from(has_detail(new, row, &every));
+        max_difference(&old[row], &new[row]) < CHANGED
+    });
+    if in_place && anchors >= MIN_EVIDENCE {
+        return Shift::Repainted;
+    }
+
     let mut keep = columns.len() - (columns.len() as f32 * TRIMMED) as usize;
     keep = keep.max(1);
 
@@ -212,9 +260,41 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
         return Shift::None;
     }
 
+    let nothing = vec![false; height];
+    match best_shift(old, new, &detailed, &nothing, top, bottom, &columns, keep, still) {
+        None if unpainted.contains(&true) => {
+            best_shift(old, new, &detailed, &unpainted, top, bottom, &columns, keep, still)
+        }
+        found => found,
+    }
+    .map_or(Shift::Unknown, Shift::Down)
+}
+
+/// The move that explains `new` best, if any explains it well. Rows of `old` marked in
+/// `skipped` are not compared.
+#[allow(clippy::too_many_arguments)]
+fn best_shift(
+    old: &[Signature],
+    new: &[Signature],
+    detailed: &[usize],
+    skipped: &[bool],
+    top: usize,
+    bottom: usize,
+    columns: &[usize],
+    keep: usize,
+    still: Option<f32>,
+) -> Option<usize> {
     let mut best: Option<(usize, f32)> = None;
+    let mut rows = Vec::with_capacity(detailed.len());
     for shift in 1..bottom.saturating_sub(top) {
-        let Some(error) = score(old, new, shift, &detailed, bottom, &columns, keep) else {
+        rows.clear();
+        rows.extend(
+            detailed
+                .iter()
+                .copied()
+                .filter(|row| row + shift >= bottom || !skipped[row + shift]),
+        );
+        let Some(error) = score(old, new, shift, &rows, bottom, columns, keep) else {
             continue;
         };
         // Strictly better: on repeated content the shortest move that fits wins.
@@ -227,10 +307,59 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
         Some((shift, error))
             if error <= TOLERANCE && still.map_or(true, |still| error < still * 0.6) =>
         {
-            Shift::Down(shift)
+            Some(shift)
         }
-        _ => Shift::Unknown,
+        _ => None,
     }
+}
+
+/// Rows inside a long run without any detail: a band the page had not painted yet, or
+/// one that is blank for good. Either way a later frame is at least as good.
+fn unpainted_rows(rows: &[Signature]) -> Vec<bool> {
+    let shortest = (rows.len() / UNPAINTED).max(1);
+    let every: Vec<usize> = (0..COLUMNS).collect();
+    let flat = |row: usize| {
+        let (low, high) = every.iter().fold((f32::MAX, f32::MIN), |(low, high), &column| {
+            (low.min(rows[row][column]), high.max(rows[row][column]))
+        });
+        high - low < DETAIL
+    };
+    let mut marked = vec![false; rows.len()];
+    let mut start = 0;
+    for row in 0..=rows.len() {
+        let continues = row < rows.len()
+            && flat(row)
+            && (row == start || max_difference(&rows[row - 1], &rows[row]) < DETAIL);
+        if continues {
+            continue;
+        }
+        if row - start >= shortest {
+            marked[start..row].fill(true);
+        }
+        // A flat row of another shade starts a run of its own.
+        start = if row < rows.len() && flat(row) { row } else { row + 1 };
+    }
+    marked
+}
+
+/// Whether the first frame was not the page: blank, or the page seen through a dimmed
+/// overlay. Kept, it would match nothing after it and be the whole result.
+fn never_shown(first: &[Signature], next: &[Signature]) -> bool {
+    let blank = |rows: &[Signature]| unpainted_rows(rows).iter().all(|&row| row);
+    if blank(first) {
+        return !blank(next);
+    }
+    let sum = |rows: &[Signature]| rows.iter().flatten().sum::<f32>();
+    let gain = sum(next) / sum(first).max(1.0);
+    let cells = (first.len() * COLUMNS) as f32;
+    let error = first
+        .iter()
+        .flatten()
+        .zip(next.iter().flatten())
+        .map(|(a, b)| (a * gain - b).abs())
+        .sum::<f32>()
+        / cells;
+    gain > 1.1 && error < CHANGED
 }
 
 /// Mean difference between `new` and `old` moved up by `shift`, over the detailed rows
@@ -460,5 +589,85 @@ mod tests {
         let mut stitcher = ScrollStitcher::new(flat.clone());
         assert_eq!(stitcher.push(&flat), PushOutcome::Duplicate);
         assert_eq!(stitcher.into_image().height(), 400);
+    }
+
+    /// What the selection overlay does to the screen: 30% black over everything.
+    fn dimmed(image: &RgbaImage) -> RgbaImage {
+        let mut dim = image.clone();
+        for pixel in dim.pixels_mut() {
+            for channel in 0..3 {
+                pixel[channel] = (pixel[channel] as f32 * 0.7) as u8;
+            }
+        }
+        dim
+    }
+
+    #[test]
+    fn a_dimmed_first_frame_does_not_become_the_result() {
+        let original = page(240, 1600);
+        let frames = [
+            dimmed(&slice(&original, 0, 400)),
+            slice(&original, 0, 400),
+            slice(&original, 120, 400),
+            slice(&original, 300, 400),
+        ];
+        assert!(stitch(&frames).as_raw() == slice(&original, 0, 700).as_raw());
+    }
+
+    #[test]
+    fn a_blank_first_frame_does_not_become_the_result() {
+        let original = page(240, 1600);
+        let frames = [
+            RgbaImage::from_pixel(240, 400, Rgba([128, 128, 128, 255])),
+            slice(&original, 0, 400),
+            slice(&original, 120, 400),
+        ];
+        assert!(stitch(&frames).as_raw() == slice(&original, 0, 520).as_raw());
+    }
+
+    #[test]
+    fn a_blank_frame_in_the_middle_is_left_out() {
+        let original = page(240, 1600);
+        let frames = [
+            slice(&original, 0, 400),
+            RgbaImage::from_pixel(240, 400, Rgba([128, 128, 128, 255])),
+            slice(&original, 120, 400),
+        ];
+        assert!(stitch(&frames).as_raw() == slice(&original, 0, 520).as_raw());
+    }
+
+    /// The page as a browser shows it while it catches up: the last rows are still grey.
+    fn unpainted_from(image: &RgbaImage, row: u32) -> RgbaImage {
+        let mut image = image.clone();
+        for y in row..image.height() {
+            for x in 0..image.width() {
+                image.put_pixel(x, y, Rgba([200, 200, 200, 255]));
+            }
+        }
+        image
+    }
+
+    #[test]
+    fn content_painted_after_the_scroll_replaces_the_grey_band() {
+        let original = page(240, 1600);
+        let frames = [
+            slice(&original, 0, 400),
+            unpainted_from(&slice(&original, 150, 400), 260),
+            slice(&original, 150, 400),
+            slice(&original, 300, 400),
+        ];
+        assert!(stitch(&frames).as_raw() == slice(&original, 0, 700).as_raw());
+    }
+
+    #[test]
+    fn content_painted_while_still_scrolling_replaces_the_grey_band() {
+        let original = page(240, 1600);
+        let frames = [
+            slice(&original, 0, 400),
+            unpainted_from(&slice(&original, 150, 400), 260),
+            slice(&original, 200, 400),
+            slice(&original, 300, 400),
+        ];
+        assert!(stitch(&frames).as_raw() == slice(&original, 0, 700).as_raw());
     }
 }
