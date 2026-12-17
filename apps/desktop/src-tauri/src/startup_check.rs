@@ -48,7 +48,7 @@ pub fn init() -> TauriPlugin<Wry> {
                 bring_back_lost_data(&data_dir, &root);
                 if let Err(error) = check_writable(&data_dir) {
                     crate::app_warn!("the data folder cannot be written: {error}");
-                    let texts = texts(&locale(&data_dir.join("settings.json")));
+                    let texts = texts(&locale(&data_dir.join(data_backup::SETTINGS)));
                     tell(&texts.read_only_title, &texts.read_only_message);
                 }
             }
@@ -99,7 +99,7 @@ fn bring_back_lost_data(data_dir: &Path, root: &Path) {
 /// Tries it, because permissions do not tell the whole story on macOS.
 fn check_writable(data_dir: &Path) -> std::io::Result<()> {
     fs::create_dir_all(data_dir)?;
-    for name in ["settings.json", data_backup::DATABASE] {
+    for name in [data_backup::SETTINGS, data_backup::DATABASE] {
         let path = data_dir.join(name);
         if path.exists() {
             OpenOptions::new().append(true).open(path)?;

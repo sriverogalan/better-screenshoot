@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 pub const FOLDER: &str = "Better Screenshoot Backups";
 pub const DATABASE: &str = "better-screenshoot.db";
+pub const SETTINGS: &str = "settings.json";
 const MANIFEST: &str = "backup.json";
 const STATE: &str = "state.json";
 /// A copy being written. It only gets its real name once it is complete.
@@ -135,6 +136,10 @@ pub fn decide(data_dir: &Path, root: &Path) -> Decision {
 }
 
 /// Puts the copy back. Files that exist are left as they are, whatever is in them.
+///
+/// With the settings in place only the database was lost, and the other files that are
+/// missing were removed by the app itself. Bringing one back would undo that: the saved
+/// macOS shortcuts, for one, would be applied again.
 pub fn restore(data_dir: &Path, backup: &Backup) -> io::Result<Vec<String>> {
     fs::create_dir_all(data_dir)?;
     // What a lost database left behind would be applied to the restored one and break it.
@@ -147,10 +152,11 @@ pub fn restore(data_dir: &Path, backup: &Backup) -> io::Result<Vec<String>> {
             )?;
         }
     }
+    let everything = is_missing(&data_dir.join(SETTINGS));
     let mut restored = Vec::new();
     for name in read_manifest(&backup.path)?.files {
         let target = data_dir.join(&name);
-        if !is_missing(&target) {
+        if !is_missing(&target) || !(everything || name == DATABASE) {
             continue;
         }
         let temporary = data_dir.join(format!(".{name}.restoring"));
@@ -180,7 +186,7 @@ pub fn decline(root: &Path, backup: &Backup) {
 
 /// The settings saved in a copy, to speak the user's language when theirs are gone.
 pub fn settings_file(backup: &Backup) -> PathBuf {
-    backup.path.join("settings.json")
+    backup.path.join(SETTINGS)
 }
 
 /// Only "not found" counts as missing: a file that cannot be read is still the user's.
@@ -433,6 +439,21 @@ mod tests {
             fs::read_to_string(folders.data.join("settings.json")).unwrap(),
             "mine"
         );
+    }
+
+    #[test]
+    fn losing_only_the_database_brings_back_only_the_database() {
+        let folders = Folders::new();
+        folders.fill(&["a"]);
+        let removed_by_the_app = folders.data.join("system-screenshot-shortcuts-backup.json");
+        fs::write(&removed_by_the_app, "{}").unwrap();
+        folders.backup();
+        let backup = list(&folders.root).remove(0);
+        fs::remove_file(&removed_by_the_app).unwrap();
+        fs::remove_file(folders.data.join(DATABASE)).unwrap();
+
+        assert_eq!(restore(&folders.data, &backup).unwrap(), [DATABASE]);
+        assert!(!removed_by_the_app.exists());
     }
 
     #[test]
