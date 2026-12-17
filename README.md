@@ -129,6 +129,9 @@ Please include when you can: macOS version, number of displays, and whether you 
 **Capture does nothing**  
 System Settings → Privacy & Security → Screen Recording → enable Better Screenshoot. Restart the app if it was already open.
 
+**It asks for Screen Recording again after an update, but System Settings shows it on**  
+macOS kept the permission for the previous version. Open the library and press **Repair permission**: macOS asks once more and the app restarts.
+
 **Global shortcuts do not respond**  
 System Settings → Privacy & Security → Accessibility → add Better Screenshoot.
 
@@ -161,7 +164,7 @@ better-screenshoot-cli open capture-area
 ```
 
 Raycast extension: `packages/better-screenshoot/` — `pnpm raycast:dev`.  
-API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching.md)
+API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching.md) · release signing: [docs/signing.md](docs/signing.md)
 
 ### Publishing a release
 
