@@ -11,10 +11,13 @@ vi.mock("vue-router", () => ({
   }),
 }))
 
+vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }))
+
 vi.mock("../lib/tauri", () => ({
   getCaptureStatus: vi.fn(),
   openScreenRecordingSettings: vi.fn(),
   requestScreenCapturePermission: vi.fn(),
+  resetScreenCapturePermission: vi.fn(),
   setLaunchAtLogin: vi.fn(),
   getSettings: vi.fn(),
   updateSettings: vi.fn(),
@@ -24,12 +27,14 @@ import {
   getCaptureStatus,
   openScreenRecordingSettings,
   requestScreenCapturePermission,
+  resetScreenCapturePermission,
   updateSettings,
 } from "../lib/tauri"
+import { resetCapturePermissionRepair } from "../composables/useCapturePermissionRepair"
 
-const captureStatus = (messageCode: string): CaptureStatus => ({
-  displays_found: 0,
-  screen_capture_granted: false,
+const captureStatus = (messageCode: string, granted = false): CaptureStatus => ({
+  displays_found: 1,
+  screen_capture_granted: granted,
   messageCode,
   dev_binary_path: null,
 })
@@ -43,10 +48,8 @@ function findOpenSettingsButton(wrapper: VueWrapper) {
   return button!
 }
 
-async function mountAtPermissionStep() {
-  vi.mocked(getCaptureStatus).mockResolvedValue(
-    captureStatus("macosPermissionRequired"),
-  )
+async function mountAtPermissionStep(status = captureStatus("macosPermissionRequired")) {
+  vi.mocked(getCaptureStatus).mockResolvedValue(status)
 
   const wrapper = mount(OnboardingView, {
     global: {
@@ -69,6 +72,7 @@ describe("OnboardingView", () => {
   })
 
   afterEach(() => {
+    resetCapturePermissionRepair()
     vi.useRealTimers()
   })
 
@@ -130,6 +134,35 @@ describe("OnboardingView", () => {
 
     expect(getCaptureStatus).toHaveBeenCalledTimes(2)
 
+    wrapper.unmount()
+  })
+
+  const continueButton = (wrapper: VueWrapper) => wrapper.get("footer button")
+
+  it("does not let the user continue because displays exist", async () => {
+    const wrapper = await mountAtPermissionStep(captureStatus("displaysDetected", false))
+    expect(continueButton(wrapper).attributes("disabled")).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it("continues and stops asking macOS once the permission is there", async () => {
+    const wrapper = await mountAtPermissionStep(captureStatus("displaysDetected", true))
+    expect(continueButton(wrapper).attributes("disabled")).toBeUndefined()
+    expect(requestScreenCapturePermission).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(getCaptureStatus).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it("offers the repair when the grant belongs to an earlier version", async () => {
+    const wrapper = await mountAtPermissionStep(captureStatus("macosPermissionStale"))
+    expect(resetScreenCapturePermission).not.toHaveBeenCalled()
+    const button = wrapper.findAll("button").find((b) => b.text() === "Repair permission")!
+    await button.trigger("click")
+    await flushPromises()
+    expect(resetScreenCapturePermission).toHaveBeenCalledTimes(1)
+    expect(requestScreenCapturePermission).toHaveBeenCalledTimes(1)
+    expect(button.attributes("disabled")).toBeDefined()
     wrapper.unmount()
   })
 })

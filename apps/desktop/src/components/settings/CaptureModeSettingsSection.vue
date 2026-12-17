@@ -11,16 +11,15 @@ import { useSettingsStore } from "../../stores/settings";
 import {
   getCaptureStatus,
   getSystemCaptureStatus,
-  openScreenRecordingSettings,
-  resetScreenCapturePermission,
   setSystemCaptureMode,
   type CaptureStatus,
   type SystemCaptureStatus,
 } from "../../lib/tauri";
 import { formatHotkey } from "../../lib/format-hotkey";
-import { translateAppError, translateMessageCode } from "../../i18n/resolveError";
+import { describeError, translateAppError, translateMessageCode } from "../../i18n/resolveError";
 import { systemShortcutLabelKey } from "../../lib/system-shortcut-labels";
 import { deriveCapturePermissionPresentation } from "../../lib/permission-presentation";
+import { useCapturePermissionRepair } from "../../composables/useCapturePermissionRepair";
 import SettingsGroup from "../ui/SettingsGroup.vue";
 import SettingsRow from "../ui/SettingsRow.vue";
 import AlertBanner from "../ui/AlertBanner.vue";
@@ -40,7 +39,8 @@ const showReplaceDialog = ref(false);
 const showRepairDialog = ref(false);
 const captureStatus = ref<SystemCaptureStatus | null>(null);
 const capturePermissionStatus = ref<CaptureStatus | null>(null);
-const permissionRepairBusy = ref(false);
+const { repairState, repair } = useCapturePermissionRepair();
+const permissionRepairBusy = computed(() => repairState.value !== "idle");
 
 const independentHotkeyPreview = computed(() =>
   [
@@ -144,27 +144,19 @@ async function repairDrift() {
 async function repairScreenRecordingPermission() {
   if (permissionRepairBusy.value) return;
 
-  permissionRepairBusy.value = true;
   systemMessage.value = null;
   systemSuccess.value = null;
   showRepairDialog.value = false;
   try {
-    await resetScreenCapturePermission();
-    try {
-      await openScreenRecordingSettings();
-    } catch {
-      systemMessage.value = t("errors.openSystemSettingsFailed");
-    }
-    systemSuccess.value = t("settings.repairScreenRecordingStarted");
+    await repair();
+    systemSuccess.value = t("history.repairWaiting");
     await loadCapturePermissionStatus();
-    await loadCaptureStatus();
   } catch (err) {
-    systemMessage.value =
-      err instanceof Error
-        ? translateAppError(t, err.message)
-        : t("errors.repairScreenRecordingPermissionFailed");
-  } finally {
-    permissionRepairBusy.value = false;
+    systemMessage.value = describeError(
+      t,
+      err,
+      "errors.repairScreenRecordingPermissionFailed",
+    );
   }
 }
 
