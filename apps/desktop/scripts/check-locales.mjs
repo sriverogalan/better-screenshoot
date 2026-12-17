@@ -50,20 +50,20 @@ function compareLocales(baseName, baseKeys, fileName, dir) {
 
 function compareTrayLocales() {
   const base = loadLocale(join(trayLocalesDir, "en.json"));
-  const baseTrayKeys = collectKeys(base.tray).sort();
+  const baseTrayKeys = collectKeys(base).sort();
   const trayFiles = readdirSync(trayLocalesDir).filter((file) => file.endsWith(".json"));
   let ok = true;
 
   for (const file of trayFiles) {
     if (file === "en.json") continue;
     const locale = loadLocale(join(trayLocalesDir, file));
-    const keys = collectKeys(locale.tray).sort();
+    const keys = collectKeys(locale).sort();
     const missing = baseTrayKeys.filter((key) => !keys.includes(key));
     const extra = keys.filter((key) => !baseTrayKeys.includes(key));
     if (missing.length > 0 || extra.length > 0) {
       console.error(`\nTray locale ${file}:`);
-      missing.forEach((key) => console.error(`  missing: tray.${key}`));
-      extra.forEach((key) => console.error(`  extra: tray.${key}`));
+      missing.forEach((key) => console.error(`  missing: ${key}`));
+      extra.forEach((key) => console.error(`  extra: ${key}`));
       ok = false;
     }
   }

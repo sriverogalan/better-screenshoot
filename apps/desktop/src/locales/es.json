@@ -161,7 +161,10 @@
         "latest": "Ya tienes la versión más reciente.",
         "checkFailed": "No se pudieron buscar actualizaciones.",
         "captureActive": "Finaliza la captura actual antes de actualizar.",
-        "installFailed": "No se pudo instalar la actualización."
+        "installFailed": "No se pudo instalar la actualización.",
+        "installing": "Guardando una copia de tus datos e instalando…",
+        "backupFailed": "No se ha instalado la actualización porque no se ha podido hacer antes una copia de tus datos. Comprueba que hay espacio libre en el disco y vuelve a intentarlo.",
+        "unsafeLocation": "No se ha instalado la actualización porque la app no se está ejecutando desde su ubicación normal. Mueve Better Screenshoot a la carpeta Aplicaciones, ábrela desde ahí y vuelve a intentarlo."
       }
     },
     "pageDescriptions": {

@@ -1,5 +1,19 @@
 {
   "tray": {
     "tooltip": "Better Screenshoot"
+  },
+  "startup": {
+    "restoreTitle": "Votre historique et vos réglages ont disparu",
+    "restoreMessage": "Il existe une copie datant de votre dernière mise à jour. Voulez-vous la restaurer ou commencer sans vos anciennes données ? Vos captures enregistrées sur le disque ne sont pas concernées.",
+    "restoreConfirm": "Restaurer",
+    "restoreDecline": "Commencer sans",
+    "restoreFailedTitle": "Vos données n’ont pas pu être restaurées",
+    "restoreFailedMessage": "Votre historique et vos réglages ont disparu et la copie n’a pas pu être remise en place. Elle se trouve toujours dans le dossier « Better Screenshoot Backups », dans Bibliothèque > Application Support.",
+    "readOnlyTitle": "Better Screenshoot ne peut pas enregistrer ses données",
+    "readOnlyMessage": "macOS empêche l’app d’écrire dans son dossier de données. Vous pouvez continuer à l’utiliser, mais les changements de réglages et d’historique risquent d’être perdus en quittant.",
+    "settingsTitle": "Vos réglages n’ont pas pu être lus",
+    "settingsMessage": "Better Screenshoot a démarré avec les réglages par défaut. Votre ancien fichier a été conservé sous le nom « settings.unreadable.json ».",
+    "failedTitle": "Better Screenshoot n’a pas pu démarrer",
+    "failedMessage": "Ouvrez l’app à nouveau. Si le problème persiste, réinstallez-la : votre historique et vos réglages sont conservés."
   }
 }

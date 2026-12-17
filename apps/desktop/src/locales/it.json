@@ -161,7 +161,10 @@
         "latest": "Stai usando la versione più recente.",
         "checkFailed": "Impossibile controllare gli aggiornamenti.",
         "captureActive": "Completa la cattura corrente prima di aggiornare.",
-        "installFailed": "Impossibile installare l'aggiornamento."
+        "installFailed": "Impossibile installare l'aggiornamento.",
+        "installing": "Copia dei dati e installazione in corso…",
+        "backupFailed": "L'aggiornamento non è stato installato perché non è stato possibile fare prima una copia dei tuoi dati. Controlla che ci sia spazio libero sul disco e riprova.",
+        "unsafeLocation": "L'aggiornamento non è stato installato perché l'app non è in esecuzione dalla sua posizione normale. Sposta Better Screenshoot nella cartella Applicazioni, aprila da lì e riprova."
       }
     },
     "pageDescriptions": {

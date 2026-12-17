@@ -3,10 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getVersionMock = vi.fn();
 const checkMock = vi.fn();
 const relaunchMock = vi.fn();
-const downloadAndInstallMock = vi.fn();
+const invokeMock = vi.fn();
+const downloadMock = vi.fn();
+const installMock = vi.fn();
 
 vi.mock("@tauri-apps/api/app", () => ({
   getVersion: () => getVersionMock(),
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (command: string) => invokeMock(command),
 }));
 
 vi.mock("@tauri-apps/plugin-updater", () => ({
@@ -22,7 +28,10 @@ describe("updater", () => {
     getVersionMock.mockReset();
     checkMock.mockReset();
     relaunchMock.mockReset();
-    downloadAndInstallMock.mockReset();
+    for (const mock of [invokeMock, downloadMock, installMock]) {
+      mock.mockReset();
+      mock.mockResolvedValue(undefined);
+    }
     vi.resetModules();
   });
 
@@ -41,28 +50,52 @@ describe("updater", () => {
     expect(checkMock).not.toHaveBeenCalled();
   });
 
-  it("installs updates and relaunches", async () => {
-    downloadAndInstallMock.mockResolvedValue(undefined);
-    relaunchMock.mockResolvedValue(undefined);
+  const update = {
+    version: "0.3.0",
+    body: "Bug fixes",
+    date: "2026-06-12T10:00:00Z",
+    download: downloadMock,
+    install: installMock,
+  };
 
-    const update = {
-      version: "0.3.0",
-      body: "Bug fixes",
-      date: "2026-06-12T10:00:00Z",
-      downloadAndInstall: downloadAndInstallMock,
-    };
-
-    const { downloadAndInstallAppUpdate, summarizeUpdate } = await import("./updater");
-
+  it("summarizes an update", async () => {
+    const { summarizeUpdate } = await import("./updater");
     expect(summarizeUpdate(update as never)).toEqual({
       version: "0.3.0",
       notes: "Bug fixes",
       date: "2026-06-12T10:00:00Z",
     });
+  });
 
-    await downloadAndInstallAppUpdate(update as never);
+  it("saves the data between downloading and installing", async () => {
+    const steps: string[] = [];
+    downloadMock.mockImplementation(async () => void steps.push("download"));
+    invokeMock.mockImplementation(async (command) => void steps.push(command));
+    installMock.mockImplementation(async () => void steps.push("install"));
+    relaunchMock.mockImplementation(async () => void steps.push("relaunch"));
 
-    expect(downloadAndInstallMock).toHaveBeenCalledOnce();
-    expect(relaunchMock).toHaveBeenCalledOnce();
+    const { downloadAndInstallAppUpdate } = await import("./updater");
+    await downloadAndInstallAppUpdate(update as never, undefined, () =>
+      steps.push("downloaded"),
+    );
+
+    expect(steps).toEqual([
+      "download",
+      "downloaded",
+      "prepare_update",
+      "install",
+      "relaunch",
+    ]);
+  });
+
+  it("installs nothing when the preparation is refused", async () => {
+    const refusal = '{"code":"updateBackupFailed"}';
+    invokeMock.mockRejectedValue(refusal);
+
+    const { downloadAndInstallAppUpdate } = await import("./updater");
+    await expect(downloadAndInstallAppUpdate(update as never)).rejects.toBe(refusal);
+
+    expect(installMock).not.toHaveBeenCalled();
+    expect(relaunchMock).not.toHaveBeenCalled();
   });
 });
