@@ -7,9 +7,6 @@ use tauri::{AppHandle, Manager, State};
 use crate::errors::app_error;
 use crate::state::AppState;
 
-#[cfg(target_os = "macos")]
-const APP_BUNDLE_IDENTIFIER: &str = "com.betterscreenshoot.app";
-
 /// Its own file: the frontend saves the whole settings object it loaded earlier, which would
 /// overwrite a value written here in the meantime.
 const GRANT_RECORD_FILE: &str = "screen-recording-grant.json";
@@ -241,7 +238,7 @@ pub fn reset_screen_capture_permission(app: AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let status = std::process::Command::new("tccutil")
-            .args(["reset", "ScreenCapture", APP_BUNDLE_IDENTIFIER])
+            .args(["reset", "ScreenCapture", &app.config().identifier])
             .status()
             .map_err(|_| app_error("repairScreenRecordingPermissionFailed"))?;
         if !status.success() {
