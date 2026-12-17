@@ -188,6 +188,43 @@ pub fn frontmost_app_pid() -> Option<u32> {
     .map(|window| window.pid)
 }
 
+/// What the window list says about the Screen Recording permission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowTitleEvidence {
+    /// Ordinary windows of other apps.
+    pub windows: usize,
+    /// How many of those have a title this process can read.
+    pub titled: usize,
+}
+
+/// macOS hides the titles of other apps' windows from a process without Screen Recording
+/// access. Reading the list does not capture anything or show a prompt.
+pub fn window_title_evidence() -> WindowTitleEvidence {
+    count_window_titles(&list_raw_windows(), std::process::id())
+}
+
+/// Leaves out system processes: some of their windows keep a title without permission.
+/// Unlike `is_capturable_raw_window`, having no title never excludes a window here.
+fn count_window_titles(windows: &[RawWindow], own_pid: u32) -> WindowTitleEvidence {
+    let ordinary = windows.iter().filter(|window| {
+        window.pid != own_pid
+            && window.layer == 0
+            && !window.app_name.is_empty()
+            && !SYSTEM_UI_OWNERS.contains(&window.app_name.as_str())
+            && window.width >= MIN_CAPTURABLE_WINDOW_SIZE
+            && window.height >= MIN_CAPTURABLE_WINDOW_SIZE
+    });
+    let mut evidence = WindowTitleEvidence {
+        windows: 0,
+        titled: 0,
+    };
+    for window in ordinary {
+        evidence.windows += 1;
+        evidence.titled += usize::from(!window.title.trim().is_empty());
+    }
+    evidence
+}
+
 fn is_capturable_raw_window(window: &RawWindow, own_pid: u32) -> bool {
     if window.pid == own_pid {
         return false;
@@ -491,6 +528,35 @@ mod tests {
                 std::fs::write(format!("{dir}/clean-{}.png", display.id), clean.png_bytes).unwrap();
             }
         }
+    }
+
+    #[test]
+    fn title_evidence_counts_windows_of_other_apps_with_and_without_title() {
+        let mut windows = vec![
+            raw("Brave Browser", "", 1440, 900, 0),
+            raw("Notes", "", 800, 600, 0),
+        ];
+        let hidden = count_window_titles(&windows, 1);
+        assert_eq!((hidden.windows, hidden.titled), (2, 0));
+
+        windows[0].title = "YouTube".into();
+        let readable = count_window_titles(&windows, 1);
+        assert_eq!((readable.windows, readable.titled), (2, 1));
+    }
+
+    #[test]
+    fn title_evidence_ignores_windows_that_prove_nothing() {
+        // The window server's own windows keep their titles without permission.
+        let windows = [
+            raw("Window Server", "Menubar", 1440, 24, 24),
+            raw("Dock", "Dock", 1440, 900, 0),
+            raw("Brave Browser", "tooltip", 200, 80, 3),
+            raw("Some App", "helper", 10, 10, 0),
+        ];
+        assert_eq!(count_window_titles(&windows, 1).windows, 0);
+
+        let own = [raw("Better Screenshoot", "Library", 980, 660, 0)];
+        assert_eq!(count_window_titles(&own, 4242).windows, 0);
     }
 
     #[test]
