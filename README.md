@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.9.0-0A84FF?style=flat-square" alt="v0.9.0"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/version-0.9.1-0A84FF?style=flat-square" alt="v0.9.1"></a>
   <a href="#install"><img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat-square" alt="macOS 12+"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Homebrew-cask-0A84FF?style=flat-square" alt="Homebrew"></a>
   <a href="https://github.com/sriverogalan/better-screenshoot/issues/new/choose"><img src="https://img.shields.io/badge/Feedback-open%20an%20issue-success?style=flat-square" alt="Feedback"></a>
@@ -66,7 +66,7 @@ Homebrew does this for you, which is why it is the recommended path.
 
 1. **Install** with Homebrew and open Better Screenshoot (it lives in the menu bar).
 2. **Capture** a region or the full screen from the menu bar panel or with a global shortcut.
-3. **Annotate** in the editor (arrows, shapes, text, highlight, blur), then **Copy and save**.
+3. **Annotate** in the editor (arrows, shapes, text, highlight, blur). **Copy** keeps the editor open, **Save** updates the capture and closes it.
 4. Files land in your save folder under dated subfolders (`YYYY-MM-DD`). Browse them in **History**.
 
 ## Features
@@ -75,15 +75,15 @@ Homebrew does this for you, which is why it is the recommended path.
 |---|---|
 | **Fast capture** | Region, full screen, or a single window from the menu bar or global shortcuts. |
 | **Capture delay** | Wait 3, 5 or 10 seconds before the shot, to capture menus and hover states. |
-| **Clean desktop** | Optionally hide desktop icons while capturing. macOS only; restarts Finder and always restores your setting. |
+| **Clean desktop** | Optionally leave desktop icons out of full screen captures. macOS only; your desktop does not change. |
 | **Copy text (OCR)** | Extract the text from any capture and paste it. Runs on device with macOS Vision. |
-| **Scrolling capture** | Scroll the page while it captures, and get one tall image. |
-| **GIF recording** | Record a short region as a looping GIF for demos and bug reports. |
+| **Scrolling capture** | Select the content, scroll the page, press **Done**, and get one tall image. Fixed headers appear once. |
+| **GIF recording** | Select a region, press **Record**, then **Stop**. Up to one minute, saved to your history. |
 | **Pin on screen** | Float a capture above every window as a reference while you work. |
 | **Instant editor** | Arrows, rectangles, numbered steps, text, highlight, freehand, pixelate or blur, and precise crop. |
 | **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |
 | **History** | Reopen past captures anytime. Search by name, date or tag, keep favourites, and tag what matters. |
-| **Your shortcuts** | Remap hotkeys — optionally replace macOS system captures. |
+| **Your shortcuts** | Remap hotkeys, and optionally replace macOS system captures. |
 
 ## Screenshots
 

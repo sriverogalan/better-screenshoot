@@ -28,7 +28,7 @@
     "customizeShortcuts": "Personnaliser les raccourcis dans Réglages",
     "loadingCaptures": "Chargement des captures…",
     "empty": "Aucune capture pour le moment.",
-    "emptyHint": "Appuyez sur l'un des raccourcis ci-dessus pour capturer. Seules les captures enregistrées depuis l'éditeur apparaîtront ici.",
+    "emptyHint": "Utilisez l’un des raccourcis ci-dessus pour votre première capture.",
     "openCaptureInEditor": "Ouvrir la capture {width} par {height} dans l'éditeur",
     "captureAlt": "Capture {id}",
     "deleteCapture": "Supprimer la capture",
@@ -53,7 +53,9 @@
     "saveTags": "Enregistrer",
     "filterByTag": "Filtrer par {tag}",
     "noMatches": "Aucune capture ne correspond",
-    "noMatchesHint": "Essayez un autre mot ou effacez la recherche."
+    "noMatchesHint": "Essayez un autre mot ou effacez la recherche.",
+    "open": "Ouvrir",
+    "missingFile": "Le fichier a disparu"
   },
   "settings": {
     "title": "Réglages",
@@ -176,29 +178,24 @@
       "title": "Délai de capture",
       "label": "Attendre avant de capturer",
       "off": "Non",
-      "footer": "Le compteur disparaît juste avant la prise de vue, il n'apparaît donc jamais dans la capture."
+      "footer": "Pour les captures d’écran et de fenêtre. Le temps d’ouvrir un menu ; le compte à rebours n’apparaît jamais dans l’image."
     },
     "hideDesktop": {
       "title": "Bureau",
       "label": "Masquer les icônes du bureau pendant la capture",
-      "footer": "Les icônes n'apparaissent pas sur les captures plein écran. macOS uniquement : chaque capture redémarre le Finder, ce qui ferme les fenêtres du Finder ouvertes ; les icônes reviennent juste après."
+      "footer": "Laisse les icônes hors des captures plein écran. Votre bureau ne change pas."
     }
   },
   "overlay": {
     "regionSelector": "Sélecteur de région de capture",
-    "preparing": "Préparation de la capture…",
-    "hint": "Glisser pour sélectionner · Échap pour annuler",
-    "hintScroll": "Choisissez une zone · faites-la défiler pendant la capture · Échap annule",
-    "hintGif": "Choisissez la zone à enregistrer en GIF"
+    "hint": "Faites glisser pour sélectionner · Échap pour annuler",
+    "hintScroll": "Faites glisser sur la partie de la page qui défile · Échap pour annuler",
+    "hintGif": "Faites glisser sur la zone à enregistrer · Échap pour annuler"
   },
   "editor": {
     "title": "Éditeur",
-    "dimensions": "{width} × {height} px · {zoom} %",
-    "copyAndDiscard": "Copier et supprimer",
-    "copyAndSave": "Copier et enregistrer",
     "undo": "Annuler",
     "redo": "Rétablir",
-    "shortcutHint": "V sélection · A flèche · R rectangle · N étape · T texte · H surligner · P crayon · B masquer · C recadrer",
     "tools": {
       "select": "Sélection",
       "arrow": "Flèche",
@@ -220,27 +217,37 @@
       "blur": "Flouter"
     },
     "loadingImage": "Chargement de l'image…",
-    "empty": "Effectuez une capture pour commencer à éditer.",
     "textPlaceholder": "Saisissez ici…",
     "editAnnotationText": "Modifier le texte de l'annotation",
-    "compress": {
-      "label": "Compresser",
-      "on": "Compression activée — exporter en JPEG",
-      "off": "Compression désactivée — exporter en PNG",
-      "sizes": "PNG {png} · JPEG {jpeg}",
-      "estimating": "Estimation des tailles…"
-    },
     "copyText": "Copier le texte",
     "pin": "Épingler à l'écran",
-    "ocrUnsupported": "La reconnaissance de texte n'est disponible que sur macOS",
+    "ocrReading": "Lecture du texte…",
     "ocrEmpty": "Aucun texte trouvé dans cette capture",
     "ocrCopied": "Texte copié dans le presse-papiers",
-    "resetCrop": "Annuler le recadrage"
-  },
-  "pendingCapture": {
-    "title": "Capture prête mais l'éditeur ne s'est pas ouvert",
-    "description": "{width}×{height} — enregistrée temporairement jusqu'à édition ou suppression.",
-    "openInEditor": "Ouvrir dans l'éditeur"
+    "resetCrop": "Annuler le recadrage",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyHint": "Copier l’image avec vos annotations",
+    "save": "Enregistrer",
+    "saveHint": "Enregistrer dans l’historique et fermer",
+    "saveAs": "Enregistrer sous…",
+    "exported": "Image enregistrée",
+    "delete": "Supprimer",
+    "done": "Terminé",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "zoomFit": "Ajuster à la fenêtre",
+    "gifAlt": "GIF enregistré",
+    "gifSaved": "Enregistré dans votre historique",
+    "closeDialog": {
+      "title": "Enregistrer vos modifications ?",
+      "description": "Sinon, ce que vous avez dessiné sur cette capture sera perdu.",
+      "discard": "Ne pas enregistrer"
+    },
+    "deleteDialog": {
+      "title": "Supprimer cette capture ?",
+      "description": "Elle quitte l’historique et son fichier va à la corbeille."
+    }
   },
   "systemScreenshotDialog": {
     "title": "Remplacer les captures système ?",
@@ -311,27 +318,15 @@
     "checkPermissionsFailed": "Impossible de vérifier les autorisations",
     "checkCaptureModeFailed": "Impossible de vérifier le mode de capture",
     "changeCaptureModeFailed": "Impossible de changer le mode de capture",
-    "loadPreviewFailed": "Impossible de charger l'aperçu",
-    "completeCaptureFailed": "Impossible de terminer la capture",
     "completeActionFailed": "Impossible de terminer l'action",
     "imageLoadFailed": "Erreur lors du chargement de l'image",
     "imageDisplayFailed": "Impossible d'afficher l'image. Vérifiez les autorisations d'enregistrement d'écran.",
     "imageNotReady": "L'image n'est pas encore prête à être exportée",
     "captureFailed": "Échec de la capture",
-    "captureCancelled": "Capture annulée",
     "editorNotFound": "Fenêtre de l'éditeur introuvable",
-    "mainWindowNotFound": "Fenêtre principale introuvable",
-    "noMonitorFound": "Aucun écran trouvé",
-    "displayNotFound": "Écran {id} introuvable",
-    "windowActivationFailed": "Impossible de basculer vers le bureau de cette fenêtre à temps. Basculez-y manuellement et réessayez.",
     "noDisplaysFound": "Aucun écran trouvé",
-    "invalidPortalPath": "Chemin de capture du portail invalide",
-    "noPendingCapture": "Aucune capture en attente",
     "readImageFailed": "Impossible de lire l'image",
-    "openEditorHint": "Impossible d'ouvrir l'éditeur. Cliquez sur « Ouvrir dans l'éditeur » dans la bannière ou utilisez le menu de la barre des menus.",
-    "openEditorPermission": "Impossible d'ouvrir l'éditeur. Vérifiez que Better Screenshoot a l'autorisation d'enregistrement d'écran.",
     "clipboardCopyFailed": "Impossible de copier l'image dans le presse-papiers",
-    "storageFailed": "Échec de l'opération de stockage",
     "homeDirectoryNotFound": "Impossible de résoudre le répertoire d'accueil",
     "plistBuddyFailed": "Impossible d'exécuter PlistBuddy",
     "systemShortcutsWriteFailed": "Impossible d'écrire les raccourcis système",
@@ -361,9 +356,9 @@
     "pinFailed": "Impossible d'épingler l'image",
     "captureAlreadyRunning": "Une capture est déjà en cours",
     "invalidRegion": "Cette zone n'est pas valide",
-    "scrollNothingCaptured": "Aucun défilement, il n'y avait donc rien à assembler",
     "gifNothingRecorded": "L'enregistrement n'a produit aucune image",
-    "overlayNotFound": "Le sélecteur de zone n'est pas disponible"
+    "captureFileMissing": "Le fichier de cette capture n’existe plus",
+    "autoSaveFailed": "Impossible d’enregistrer la capture dans votre dossier. Utilisez Enregistrer sous… pour la garder."
   },
   "onboarding": {
     "stepWelcome": {
@@ -426,5 +421,15 @@
   },
   "countdown": {
     "waiting": "Capture dans {seconds}"
+  },
+  "recorder": {
+    "gifReady": "Prêt à enregistrer",
+    "start": "Enregistrer",
+    "stop": "Arrêter",
+    "done": "Terminé",
+    "finishing": "Enregistrement…",
+    "scrollHint": "Faites défiler lentement dans le cadre",
+    "scrollProgress": "{height} px capturés · continuez",
+    "scrollLost": "Trop vite. Remontez un peu"
   }
 }

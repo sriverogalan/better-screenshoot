@@ -16,10 +16,7 @@ const picking = ref(false);
 
 const settings = computed(() => settingsStore.settings);
 
-/**
- * Hiding desktop icons means restarting Finder, which only macOS supports. The row is
- * hidden entirely on other platforms instead of offered and failing.
- */
+/** Only macOS can leave the icons out; elsewhere the row is not offered. */
 const desktopCleanupAvailable = ref(false);
 
 onMounted(async () => {

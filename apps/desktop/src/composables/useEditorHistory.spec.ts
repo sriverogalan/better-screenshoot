@@ -85,10 +85,33 @@ describe("useEditorHistory", () => {
     expect(historyIndex.value).toBe(-1)
   })
 
-  it("initHistory creates the baseline history entry", () => {
-    const { annotations, history, historyIndex, initHistory } = useEditorHistory()
+  it("knows whether there are edits the user has not kept", () => {
+    const { annotations, hasUnsavedEdits, initHistory, markClean, pushHistory, undo, redo } =
+      useEditorHistory()
+    initHistory()
+    expect(hasUnsavedEdits.value).toBe(false)
 
     annotations.value = [{ id: "a1", tool: "arrow" } as any]
+    pushHistory()
+    expect(hasUnsavedEdits.value).toBe(true)
+
+    markClean()
+    expect(hasUnsavedEdits.value).toBe(false)
+    undo()
+    expect(hasUnsavedEdits.value).toBe(true)
+    redo()
+    expect(hasUnsavedEdits.value).toBe(false)
+
+    // Same position in the list, different edit.
+    undo()
+    annotations.value = [{ id: "a2", tool: "rect" } as any]
+    pushHistory()
+    expect(hasUnsavedEdits.value).toBe(true)
+  })
+
+  it("initHistory creates the baseline history entry", () => {
+    const { history, historyIndex, initHistory } = useEditorHistory()
+
     initHistory()
 
     expect(history.value).toHaveLength(1)

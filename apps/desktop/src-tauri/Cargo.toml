@@ -39,9 +39,13 @@ tauri-plugin-updater = "2.10.1"
 tauri-plugin-process = "2.3.1"
 tauri-plugin-autostart = "2"
 tauri-plugin-drag = "2.1.1"
+trash = "5"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ashpd = { version = "0.10", features = ["tokio"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 window-vibrancy = "0.7.1"
+objc2 = "0.6"
+objc2-app-kit = "0.3.2"
+objc2-foundation = "0.3.2"

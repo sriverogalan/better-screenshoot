@@ -28,7 +28,7 @@
     "customizeShortcuts": "Personalizza le scorciatoie in Impostazioni",
     "loadingCaptures": "Caricamento catture…",
     "empty": "Nessuna cattura ancora.",
-    "emptyHint": "Premi una delle scorciatoie sopra per catturare. Solo le catture salvate dall'editor appariranno qui.",
+    "emptyHint": "Premi una delle scorciatoie qui sopra per la prima cattura.",
     "openCaptureInEditor": "Apri cattura {width} per {height} nell'editor",
     "captureAlt": "Cattura {id}",
     "deleteCapture": "Elimina cattura",
@@ -53,7 +53,9 @@
     "saveTags": "Salva i tag",
     "filterByTag": "Filtra per {tag}",
     "noMatches": "Nessuna cattura corrisponde",
-    "noMatchesHint": "Prova un'altra parola o cancella la ricerca."
+    "noMatchesHint": "Prova un'altra parola o cancella la ricerca.",
+    "open": "Apri",
+    "missingFile": "Il file non c’è più"
   },
   "settings": {
     "title": "Impostazioni",
@@ -176,29 +178,24 @@
       "title": "Ritardo di cattura",
       "label": "Attendi prima di catturare",
       "off": "No",
-      "footer": "Il contatore scompare appena prima della cattura, quindi non appare mai nell'immagine."
+      "footer": "Per catturare lo schermo o una finestra. Ti dà il tempo di aprire un menu e il conto alla rovescia non appare mai nell’immagine."
     },
     "hideDesktop": {
       "title": "Scrivania",
       "label": "Nascondi le icone della scrivania durante la cattura",
-      "footer": "Così le icone non finiscono nelle catture a schermo intero. Solo su macOS: ogni cattura riavvia il Finder, chiudendo le finestre del Finder aperte; le icone tornano subito dopo."
+      "footer": "Lascia le icone fuori dalle catture a schermo intero. La tua scrivania non cambia."
     }
   },
   "overlay": {
     "regionSelector": "Selettore regione di cattura",
-    "preparing": "Preparazione cattura…",
     "hint": "Trascina per selezionare · Esc per annullare",
-    "hintScroll": "Scegli una regione · falla scorrere durante la cattura · Esc annulla",
-    "hintGif": "Scegli la regione da registrare come GIF"
+    "hintScroll": "Trascina sulla parte della pagina che scorre · Esc per annullare",
+    "hintGif": "Trascina sull’area da registrare · Esc per annullare"
   },
   "editor": {
     "title": "Editor",
-    "dimensions": "{width} × {height} px · {zoom}%",
-    "copyAndDiscard": "Copia e scarta",
-    "copyAndSave": "Copia e salva",
     "undo": "Annulla",
     "redo": "Ripeti",
-    "shortcutHint": "V seleziona · A freccia · R rettangolo · N passo · T testo · H evidenzia · P matita · B nascondi · C ritaglia",
     "tools": {
       "select": "Seleziona",
       "arrow": "Freccia",
@@ -220,27 +217,37 @@
       "blur": "Sfoca"
     },
     "loadingImage": "Caricamento immagine…",
-    "empty": "Fai una cattura per iniziare a modificare.",
     "textPlaceholder": "Scrivi qui…",
     "editAnnotationText": "Modifica testo annotazione",
-    "compress": {
-      "label": "Comprimi",
-      "on": "Compressione attiva — esporta come JPEG",
-      "off": "Compressione disattivata — esporta come PNG",
-      "sizes": "PNG {png} · JPEG {jpeg}",
-      "estimating": "Stima delle dimensioni…"
-    },
     "copyText": "Copia testo",
     "pin": "Fissa sullo schermo",
-    "ocrUnsupported": "Il riconoscimento del testo è disponibile solo su macOS",
+    "ocrReading": "Lettura del testo…",
     "ocrEmpty": "Nessun testo trovato in questa cattura",
     "ocrCopied": "Testo copiato negli appunti",
-    "resetCrop": "Annulla ritaglio"
-  },
-  "pendingCapture": {
-    "title": "Cattura pronta ma l'editor non si è aperto",
-    "description": "{width}×{height} — salvata temporaneamente finché non la modifichi o la scarti.",
-    "openInEditor": "Apri nell'editor"
+    "resetCrop": "Annulla ritaglio",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyHint": "Copia l’immagine con le tue annotazioni",
+    "save": "Salva",
+    "saveHint": "Salva nella cronologia e chiudi",
+    "saveAs": "Salva con nome…",
+    "exported": "Immagine salvata",
+    "delete": "Elimina",
+    "done": "Fine",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "zoomFit": "Adatta alla finestra",
+    "gifAlt": "GIF registrata",
+    "gifSaved": "Salvata nella tua cronologia",
+    "closeDialog": {
+      "title": "Salvare le modifiche?",
+      "description": "Altrimenti perderai ciò che hai disegnato su questa cattura.",
+      "discard": "Non salvare"
+    },
+    "deleteDialog": {
+      "title": "Eliminare questa cattura?",
+      "description": "Uscirà dalla cronologia e il file andrà nel Cestino."
+    }
   },
   "systemScreenshotDialog": {
     "title": "Sostituire le catture di sistema?",
@@ -311,27 +318,15 @@
     "checkPermissionsFailed": "Impossibile verificare le autorizzazioni",
     "checkCaptureModeFailed": "Impossibile verificare la modalità di cattura",
     "changeCaptureModeFailed": "Impossibile cambiare la modalità di cattura",
-    "loadPreviewFailed": "Impossibile caricare l'anteprima",
-    "completeCaptureFailed": "Impossibile completare la cattura",
     "completeActionFailed": "Impossibile completare l'azione",
     "imageLoadFailed": "Errore nel caricamento dell'immagine",
     "imageDisplayFailed": "Impossibile visualizzare l'immagine. Controlla le autorizzazioni di Registrazione schermo.",
     "imageNotReady": "L'immagine non è ancora pronta per l'esportazione",
     "captureFailed": "Cattura non riuscita",
-    "captureCancelled": "Cattura annullata",
     "editorNotFound": "Finestra dell'editor non trovata",
-    "mainWindowNotFound": "Finestra principale non trovata",
-    "noMonitorFound": "Nessun monitor trovato",
-    "displayNotFound": "Schermo {id} non trovato",
-    "windowActivationFailed": "Impossibile passare in tempo alla scrivania di quella finestra. Passa manualmente e riprova.",
     "noDisplaysFound": "Nessuno schermo trovato",
-    "invalidPortalPath": "Percorso screenshot del portale non valido",
-    "noPendingCapture": "Nessuna cattura in sospeso",
     "readImageFailed": "Impossibile leggere l'immagine",
-    "openEditorHint": "Impossibile aprire l'editor. Fai clic su «Apri nell'editor» nel banner o usa il menu della barra dei menu.",
-    "openEditorPermission": "Impossibile aprire l'editor. Verifica che Better Screenshoot abbia l'autorizzazione di Registrazione schermo.",
     "clipboardCopyFailed": "Impossibile copiare l'immagine negli appunti",
-    "storageFailed": "Operazione di archiviazione non riuscita",
     "homeDirectoryNotFound": "Impossibile risolvere la directory home",
     "plistBuddyFailed": "Impossibile eseguire PlistBuddy",
     "systemShortcutsWriteFailed": "Impossibile scrivere le scorciatoie di sistema",
@@ -361,9 +356,9 @@
     "pinFailed": "Impossibile fissare l'immagine",
     "captureAlreadyRunning": "Una cattura è già in corso",
     "invalidRegion": "La regione non è valida",
-    "scrollNothingCaptured": "Nessuno scorrimento, quindi non c'era nulla da unire",
     "gifNothingRecorded": "La registrazione non ha prodotto fotogrammi",
-    "overlayNotFound": "Il selettore di regione non è disponibile"
+    "captureFileMissing": "Il file di questa cattura non esiste più",
+    "autoSaveFailed": "Impossibile salvare la cattura nella tua cartella. Usa Salva con nome… per conservarla."
   },
   "onboarding": {
     "stepWelcome": {
@@ -426,5 +421,15 @@
   },
   "countdown": {
     "waiting": "Cattura tra {seconds}"
+  },
+  "recorder": {
+    "gifReady": "Pronto a registrare",
+    "start": "Registra",
+    "stop": "Ferma",
+    "done": "Fine",
+    "finishing": "Salvataggio…",
+    "scrollHint": "Scorri lentamente dentro la cornice",
+    "scrollProgress": "{height} px catturati · continua",
+    "scrollLost": "Troppo veloce. Torna un po’ su"
   }
 }

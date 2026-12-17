@@ -1,13 +1,6 @@
+/** The parts of Konva's API the editor uses. */
 export interface KonvaStage {
   findOne: (selector: string) => KonvaNode | null;
-  getPointerPosition: () => { x: number; y: number } | null;
-  toDataURL: (config?: {
-    pixelRatio?: number;
-    x?: number;
-    y?: number;
-    width?: number;
-    height?: number;
-  }) => string;
 }
 
 export interface KonvaNode {
@@ -20,21 +13,19 @@ export interface KonvaNode {
   scaleY: (value?: number) => number;
   width: (value?: number) => number;
   height: (value?: number) => number;
-  points: (value?: number[]) => number[];
 }
 
-export interface KonvaTransformerNode {
+export interface KonvaLayer {
+  batchDraw: () => void;
+  toCanvas: (config: {
+    pixelRatio: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) => HTMLCanvasElement;
+}
+
+export interface KonvaTransformer {
   nodes: (nodes: KonvaNode[]) => void;
-  resizeEnabled: (value: boolean) => void;
-  rotateEnabled: (value: boolean) => void;
-  enabledAnchors: (anchors: string[]) => void;
-  getLayer: () => { batchDraw: () => void } | null;
-}
-
-export interface KonvaTransformerRef {
-  getNode: () => KonvaTransformerNode;
-}
-
-export interface KonvaStageRef {
-  getStage: () => KonvaStage;
 }

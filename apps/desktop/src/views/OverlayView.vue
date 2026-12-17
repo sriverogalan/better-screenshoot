@@ -2,316 +2,162 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import {
-  clearPendingRegionTool,
-  closeRegionSelector,
-  completeAreaCapture,
-  completeRegionTool,
-  pendingRegionTool,
-  requestOverlayPreview,
+  cancelRegionSelector,
+  completeRegionSelection,
+  regionSelectorState,
+  type RegionSelectorState,
 } from "../lib/tauri";
-import type { Region } from "@better-screenshoot/shared-types";
-import { translateAppError } from "../i18n/resolveError";
-import type { AppErrorPayload } from "../i18n/resolveError";
+import { normalizeRect, type PointerPosition } from "../lib/editor/utils";
 
-interface OverlayPreview {
-  preview_path: string;
-  width: number;
-  height: number;
-  source_width: number;
-  source_height: number;
-  display_id: number;
-  scale_factor: number;
-}
-
-type RegionTool = "" | "scroll" | "gif";
+/** A smaller drag is a click that moved a little. */
+const MIN_SIDE = 12;
 
 const { t } = useI18n();
-const preview = ref<OverlayPreview | null>(null);
-const loading = ref(true);
-const error = ref<string | null>(null);
-const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
-const start = ref<{ x: number; y: number } | null>(null);
-const current = ref<{ x: number; y: number } | null>(null);
-const dragging = ref(false);
-const tool = ref<RegionTool>("");
+const state = ref<RegionSelectorState | null>(null);
+const start = ref<PointerPosition | null>(null);
+const end = ref<PointerPosition | null>(null);
 
 const selection = computed(() => {
-  if (!start.value || !current.value) return null;
-  const x = Math.min(start.value.x, current.value.x);
-  const y = Math.min(start.value.y, current.value.y);
-  const width = Math.abs(current.value.x - start.value.x);
-  const height = Math.abs(current.value.y - start.value.y);
-  return { x, y, width, height };
+  if (!start.value || !end.value) return null;
+  const { x, y } = start.value;
+  return normalizeRect(x, y, end.value.x - x, end.value.y - y);
 });
 
-const dimPanels = computed(() => {
-  if (!selection.value) return null;
-  const { x, y, width, height } = selection.value;
-  const vw = viewport.value.width;
-  const vh = viewport.value.height;
-  return {
-    top: { top: 0, left: 0, width: vw, height: y },
-    bottom: { top: y + height, left: 0, width: vw, height: vh - y - height },
-    left: { top: y, left: 0, width: x, height },
-    right: { top: y, left: x + width, width: vw - x - width, height },
-  };
-});
+/** Screen units per CSS pixel: 1 on macOS, the scale factor where screens use pixels. */
+function unitsPerPixel(): number {
+  return state.value ? state.value.display.width / window.innerWidth : 1;
+}
 
-const selectionStyle = computed(() => {
-  if (!selection.value) return {};
-  const { x, y, width, height } = selection.value;
-  return {
-    left: `${x}px`,
-    top: `${y}px`,
-    width: `${width}px`,
-    height: `${height}px`,
-  };
-});
+/** Rows of the window above the top of the screen, there to catch a press on its very edge. */
+function rowsAboveScreen(): number {
+  if (!state.value) return 0;
+  return Math.max(0, window.innerHeight - state.value.display.height / unitsPerPixel());
+}
 
 const sizeLabel = computed(() => {
-  if (!selection.value || !preview.value || selection.value.width < 2) return "";
-  const scaleX = preview.value.source_width / viewport.value.width;
-  const scaleY = preview.value.source_height / viewport.value.height;
-  const w = Math.round(selection.value.width * scaleX);
-  const h = Math.round(selection.value.height * scaleY);
-  return `${w} × ${h}`;
+  if (!selection.value || !state.value) return "";
+  const ratio = window.devicePixelRatio || 1;
+  const { width, height } = selection.value;
+  return `${Math.round(width * ratio)} × ${Math.round(height * ratio)}`;
 });
 
 const hint = computed(() => {
-  if (tool.value === "scroll") return t("overlay.hintScroll");
-  if (tool.value === "gif") return t("overlay.hintGif");
+  if (state.value?.tool === "scroll") return t("overlay.hintScroll");
+  if (state.value?.tool === "gif") return t("overlay.hintGif");
   return t("overlay.hint");
 });
 
-function panelStyle(panel: { top: number; left: number; width: number; height: number }) {
+function reset(next: RegionSelectorState | null) {
+  state.value = next;
+  start.value = null;
+  end.value = null;
+}
+
+function at(event: PointerEvent): PointerPosition {
+  const above = rowsAboveScreen();
   return {
-    top: `${panel.top}px`,
-    left: `${panel.left}px`,
-    width: `${Math.max(panel.width, 0)}px`,
-    height: `${Math.max(panel.height, 0)}px`,
+    x: Math.min(Math.max(event.clientX, 0), window.innerWidth),
+    y: Math.min(Math.max(event.clientY - above, 0), window.innerHeight - above),
   };
-}
-
-function toImageRegion(sel: { x: number; y: number; width: number; height: number }): Region {
-  if (!preview.value) {
-    return { x: 0, y: 0, width: 0, height: 0 };
-  }
-  const scaleX = preview.value.source_width / viewport.value.width;
-  const scaleY = preview.value.source_height / viewport.value.height;
-  return {
-    x: Math.round(sel.x * scaleX),
-    y: Math.round(sel.y * scaleY),
-    width: Math.round(sel.width * scaleX),
-    height: Math.round(sel.height * scaleY),
-  };
-}
-
-function onPreviewImageLoad() {
-  loading.value = false;
-}
-
-function onPreviewImageError() {
-  error.value = t("errors.loadPreviewFailed");
-  loading.value = false;
 }
 
 function onPointerDown(event: PointerEvent) {
-  if (!preview.value || loading.value) return;
-  dragging.value = true;
-  start.value = { x: event.clientX, y: event.clientY };
-  current.value = { x: event.clientX, y: event.clientY };
+  if (event.button !== 0) {
+    cancel();
+    return;
+  }
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  start.value = at(event);
+  end.value = start.value;
 }
 
 function onPointerMove(event: PointerEvent) {
-  if (!dragging.value) return;
-  current.value = { x: event.clientX, y: event.clientY };
+  if (start.value) end.value = at(event);
 }
 
-async function onPointerUp() {
-  if (!dragging.value || !selection.value || !preview.value) {
-    dragging.value = false;
+function onPointerUp(event: PointerEvent) {
+  if (!start.value || !state.value) return;
+  end.value = at(event);
+  const { x, y, width, height } = selection.value!;
+  if (width < MIN_SIDE || height < MIN_SIDE) {
+    start.value = null;
+    end.value = null;
     return;
   }
 
-  dragging.value = false;
-  const { width, height } = selection.value;
-  if (width < 6 || height < 6) {
-    await closeOverlay();
-    return;
-  }
-
-  const region = toImageRegion(selection.value);
-  const displayId = preview.value.display_id;
-
-  try {
-    if (tool.value === "scroll" || tool.value === "gif") {
-      // The tool runs after the overlay leaves the screen, so it can capture clean frames.
-      await closeOverlay({ keepTool: true });
-      await completeRegionTool(displayId, region);
-      return;
-    }
-    await completeAreaCapture(displayId, region);
-  } catch (err) {
-    error.value =
-      err instanceof Error
-        ? translateAppError(t, err.message)
-        : t("errors.completeCaptureFailed");
-  } finally {
-    if (!error.value) {
-      await closeOverlay();
-    }
-  }
+  const units = unitsPerPixel();
+  const { tool, display } = state.value;
+  reset(null);
+  void completeRegionSelection(tool, display.id, {
+    x: Math.round(x * units),
+    y: Math.round(y * units),
+    width: Math.round(width * units),
+    height: Math.round(height * units),
+  });
 }
 
-async function closeOverlay(options: { keepTool?: boolean } = {}) {
-  if (!options.keepTool && tool.value) {
-    await clearPendingRegionTool();
-    tool.value = "";
-  }
-  await closeRegionSelector();
-  preview.value = null;
-  start.value = null;
-  current.value = null;
-  loading.value = true;
-  error.value = null;
+function cancel() {
+  reset(null);
+  void cancelRegionSelector();
 }
 
 function onKeyDown(event: KeyboardEvent) {
-  if (event.key === "Escape") {
-    void closeOverlay();
-  }
+  if (event.key === "Escape") cancel();
 }
 
-function updateViewport() {
-  viewport.value = { width: window.innerWidth, height: window.innerHeight };
-}
-
-let unlisteners: UnlistenFn[] = [];
-let previewInFlight = false;
-
-async function loadPreview() {
-  if (previewInFlight) return;
-  previewInFlight = true;
-  try {
-    await requestOverlayPreview();
-  } catch (err) {
-    error.value =
-      err instanceof Error
-        ? translateAppError(t, err.message)
-        : t("errors.loadPreviewFailed");
-    loading.value = false;
-  } finally {
-    previewInFlight = false;
-  }
-}
+let unlisten: UnlistenFn | undefined;
 
 onMounted(async () => {
   document.documentElement.classList.add("overlay-mode");
-  updateViewport();
-  window.addEventListener("resize", updateViewport);
-
-  unlisteners = await Promise.all([
-    listen("overlay-show", () => {
-      loading.value = true;
-      error.value = null;
-      preview.value = null;
-      start.value = null;
-      current.value = null;
-      dragging.value = false;
-      void loadPreview();
-    }),
-    listen<OverlayPreview>("overlay-preview", async (event) => {
-      preview.value = event.payload;
-      loading.value = true;
-      tool.value = ((await pendingRegionTool()) || "") as RegionTool;
-    }),
-    listen<string | AppErrorPayload>("overlay-error", (event) => {
-      error.value = translateAppError(t, event.payload);
-      loading.value = false;
-    }),
-  ]);
-
-  await getCurrentWindow().setFocus();
-  // Covers a cold webview: `overlay-show` fires before this component ever mounts.
-  void loadPreview();
+  window.addEventListener("keydown", onKeyDown);
+  unlisten = await listen<RegionSelectorState>("overlay-show", (event) => {
+    // It also comes when the mouse moves to another screen.
+    reset(event.payload);
+  });
+  reset(await regionSelectorState());
 });
 
 onUnmounted(() => {
   document.documentElement.classList.remove("overlay-mode");
-  window.removeEventListener("resize", updateViewport);
-  unlisteners.forEach((unlisten) => unlisten());
+  window.removeEventListener("keydown", onKeyDown);
+  unlisten?.();
 });
 </script>
 
 <template>
   <div
-    class="fixed inset-0 cursor-crosshair select-none overflow-hidden bg-transparent"
+    class="fixed inset-0 cursor-crosshair select-none overflow-hidden"
+    :class="selection ? undefined : 'bg-black/30'"
     role="application"
     :aria-label="t('overlay.regionSelector')"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
-    @keydown="onKeyDown"
-    tabindex="0"
+    @contextmenu.prevent
   >
-    <img
-      v-if="preview"
-      :src="convertFileSrc(preview.preview_path)"
-      alt=""
-      class="pointer-events-none absolute inset-0 h-full w-full object-fill"
-      draggable="false"
-      @load="onPreviewImageLoad"
-      @error="onPreviewImageError"
-    />
-
-    <template v-if="selection && dimPanels">
-      <div
-        v-for="(panel, key) in dimPanels"
-        :key="key"
-        class="pointer-events-none absolute bg-black/45"
-        :style="panelStyle(panel)"
-      />
-    </template>
-
     <div
-      v-if="selection && selection.width > 0 && selection.height > 0"
+      v-if="selection"
       class="pointer-events-none absolute outline outline-2 outline-[#E8B931]"
-      :style="selectionStyle"
+      :style="{
+        left: `${selection.x}px`,
+        top: `${selection.y + rowsAboveScreen()}px`,
+        width: `${selection.width}px`,
+        height: `${selection.height}px`,
+        boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.45)',
+      }"
     >
       <span
-        class="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#E8B931] px-2 py-1 text-caption font-semibold tabular-nums text-[#14181C]"
+        class="absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#E8B931] px-2 py-1 text-caption font-semibold tabular-nums text-[#14181C]"
+        :class="selection.y > 36 ? '-top-8' : 'top-2'"
       >
         {{ sizeLabel }}
       </span>
-      <span class="absolute -left-[4px] -top-[4px] size-2 bg-[#E8B931]" />
-      <span class="absolute -right-[4px] -top-[4px] size-2 bg-[#E8B931]" />
-      <span class="absolute -bottom-[4px] -left-[4px] size-2 bg-[#E8B931]" />
-      <span class="absolute -bottom-[4px] -right-[4px] size-2 bg-[#E8B931]" />
-    </div>
-
-    <div
-      v-if="loading"
-      class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30"
-    >
-      <p class="flex items-center gap-2 rounded-lg bg-[#1F4E79] px-4 py-2 text-body text-[#F7F6F2]">
-        <span class="size-3.5 animate-spin rounded-full border-2 border-white/25 border-t-white" aria-hidden="true" />
-        {{ t("overlay.preparing") }}
-      </p>
     </div>
 
     <p
-      v-if="error"
-      class="pointer-events-none absolute inset-x-0 top-8 mx-auto max-w-md rounded-xl bg-[#D23B2F] px-4 py-3 text-center text-body text-white"
-    >
-      {{ error }}
-    </p>
-
-    <p
-      v-if="!loading && preview && !error"
-      class="pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 rounded-lg bg-[#1F4E79] px-4 py-2 text-body font-medium text-[#F7F6F2]"
+      v-else-if="state"
+      class="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-[#14181C]/90 px-5 py-3 text-title3 font-medium text-[#F7F6F2]"
     >
       {{ hint }}
     </p>

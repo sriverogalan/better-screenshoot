@@ -13,15 +13,14 @@ import AppButton from "../components/ui/AppButton.vue";
 import AppTextField from "../components/ui/AppTextField.vue";
 import AlertBanner from "../components/ui/AlertBanner.vue";
 import PageScaffold from "../components/ui/PageScaffold.vue";
-import { captureWindow, listCaptureWindows, type CaptureWindowEntry } from "../lib/tauri";
-import { translateAppError } from "../i18n/resolveError";
+import { captureListedWindow, listCaptureWindows, type CaptureWindowEntry } from "../lib/tauri";
+import { describeError, translateAppError } from "../i18n/resolveError";
 import type { AppErrorPayload } from "../i18n/resolveError";
 
 const { t } = useI18n();
 const router = useRouter();
 const windows = ref<CaptureWindowEntry[]>([]);
 const loading = ref(true);
-const capturingId = ref<number | null>(null);
 const error = ref<string | null>(null);
 const query = ref("");
 
@@ -41,25 +40,16 @@ async function load() {
   try {
     windows.value = await listCaptureWindows();
   } catch (err) {
-    error.value =
-      err instanceof Error ? translateAppError(t, err.message) : t("errors.captureFailed");
+    error.value = describeError(t, err, "errors.captureFailed");
   } finally {
     loading.value = false;
   }
 }
 
+/** The capture opens in the editor; an error comes back as a `capture-error` event. */
 async function capture(item: CaptureWindowEntry) {
-  if (capturingId.value !== null) return;
-  capturingId.value = item.id;
   error.value = null;
-  try {
-    await captureWindow(item.id);
-  } catch (err) {
-    error.value =
-      err instanceof Error ? translateAppError(t, err.message) : t("errors.captureFailed");
-  } finally {
-    capturingId.value = null;
-  }
+  await captureListedWindow(item.id);
 }
 
 function back() {
@@ -121,7 +111,6 @@ onUnmounted(() => {
           <button
             type="button"
             class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-hover disabled:opacity-60"
-            :disabled="capturingId !== null"
             @click="capture(item)"
           >
             <IconAppWindow class="size-4 shrink-0 text-fg-muted" stroke-width="1.75" />
@@ -136,11 +125,6 @@ onUnmounted(() => {
                 </template>
               </span>
             </span>
-            <IconLoader2
-              v-if="capturingId === item.id"
-              class="size-4 shrink-0 animate-spin text-fg-muted"
-              aria-hidden="true"
-            />
           </button>
         </li>
       </ul>
