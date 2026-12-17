@@ -10,7 +10,7 @@ mod windows;
 mod linux;
 
 #[cfg(target_os = "macos")]
-pub use macos::frontmost_app_pid;
+pub use macos::{frontmost_app_pid, window_title_evidence, WindowTitleEvidence};
 
 pub fn create_provider() -> Box<dyn CaptureProvider> {
     #[cfg(target_os = "macos")]

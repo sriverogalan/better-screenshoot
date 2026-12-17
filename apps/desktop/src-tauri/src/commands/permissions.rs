@@ -1,4 +1,7 @@
-use serde::Serialize;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
 use crate::errors::app_error;
@@ -6,6 +9,39 @@ use crate::state::AppState;
 
 #[cfg(target_os = "macos")]
 const APP_BUNDLE_IDENTIFIER: &str = "com.betterscreenshoot.app";
+
+/// Its own file: the frontend saves the whole settings object it loaded earlier, which would
+/// overwrite a value written here in the meantime.
+const GRANT_RECORD_FILE: &str = "screen-recording-grant.json";
+
+/// The system prompt appears at most once per run, or once more after a repair.
+static ACCESS_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+/// Whether this process may see the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CaptureAccess {
+    Granted,
+    /// An earlier version had it. macOS ties the grant to the app's signature, so an update
+    /// can leave the switch on in System Settings without it applying to this build.
+    Stale,
+    Missing,
+    /// macOS says no, and there is no window to check that against.
+    Unknown,
+}
+
+/// What other apps' windows reveal about the permission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TitleCheck {
+    Readable,
+    Hidden,
+    NoWindows,
+}
+
+/// The last version that had access. `None` after a repair: the old grant is gone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct GrantRecord {
+    granted_version: Option<String>,
+}
 
 #[derive(Debug, Serialize)]
 pub struct CaptureStatus {
@@ -53,97 +89,129 @@ fn dev_binary_hint() -> Option<String> {
         .map(|path| path.display().to_string())
 }
 
-fn permission_message_code(
-    displays_found: usize,
-    granted: bool,
-) -> (String, Option<serde_json::Value>) {
-    if displays_found > 0 {
-        return (
-            "displaysDetected".into(),
-            Some(serde_json::json!({ "count": displays_found })),
-        );
+/// `preflight` is what macOS answers for this process. It can stay `false` after the user
+/// grants access, until the app restarts; readable window titles settle that case.
+fn decide_access(preflight: bool, titles: TitleCheck, had_access_before: bool) -> CaptureAccess {
+    if preflight || titles == TitleCheck::Readable {
+        return CaptureAccess::Granted;
     }
-
-    #[cfg(target_os = "macos")]
-    {
-        let code = if granted {
-            "macosPermissionGrantedNoDisplays"
-        } else {
-            "macosPermissionRequired"
-        };
-        return (code.into(), None);
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        ("noDisplaysDetected".into(), None)
+    match titles {
+        TitleCheck::NoWindows => CaptureAccess::Unknown,
+        _ if had_access_before => CaptureAccess::Stale,
+        _ => CaptureAccess::Missing,
     }
 }
 
-/// Computes a [`CaptureStatus`] from raw display list, TCC grant state, and (when the two
-/// disagree) a real-capture probe result.
-///
-/// `xcap`'s display listing (`CGGetActiveDisplayList`) never requires Screen Recording
-/// permission, so `displays` being non-empty is NOT proof that capture is authorized — it is
-/// true on every Mac regardless of TCC state. Treating it as such (as a previous version of
-/// this function did) let the app silently attempt captures that macOS answers with a solid
-/// black image, with no error and no warning to the user.
-///
-/// `granted` (`CGPreflightScreenCaptureAccess`) is the real signal, but has a known false-negative
-/// quirk on some macOS versions (reports `false` right after the user grants access, until the
-/// app restarts). When it disagrees with the display list, `verified_by_probe` — the result of
-/// an actual test capture checked for non-uniform pixel content — breaks the tie.
-///
-/// Extracted so unit tests can exercise the full status-building logic without
-/// needing a live Tauri [`State`].
-fn compute_capture_status(
-    displays: Vec<capture_core::types::DisplayInfo>,
-    granted: bool,
-    verified_by_probe: bool,
-) -> CaptureStatus {
-    let screen_capture_granted = !displays.is_empty() && (granted || verified_by_probe);
-    let (message_code, message_params) = permission_message_code(displays.len(), granted);
-    CaptureStatus {
-        displays_found: displays.len(),
-        screen_capture_granted,
-        message_code,
-        message_params,
-        dev_binary_path: dev_binary_hint(),
+/// Whether a different version of the app had access. Versions up to 0.9.1 left no record,
+/// so there a finished setup stands in for it.
+fn had_access_before(record: Option<&GrantRecord>, version: &str, setup_finished: bool) -> bool {
+    match record {
+        Some(record) => record
+            .granted_version
+            .as_deref()
+            .is_some_and(|granted| granted != version),
+        None => setup_finished,
     }
 }
 
-/// Performs a real capture of the primary display and checks whether the result has any
-/// pixel variation. A macOS process without Screen Recording access gets back a uniformly
-/// black image from `CGWindowListCreateImage` (no error) — real content, even on a plain
-/// desktop, always has at least the menu bar/cursor/dock rendered, which is never a flat color.
+fn read_grant_record(path: &Path) -> Option<GrantRecord> {
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+fn write_grant_record(path: &Path, granted_version: Option<&str>) {
+    let record = GrantRecord {
+        granted_version: granted_version.map(String::from),
+    };
+    if read_grant_record(path).as_ref() == Some(&record) {
+        return;
+    }
+    // Losing the record only means a less precise message, so it must not stop a capture.
+    if let Ok(contents) = serde_json::to_string_pretty(&record) {
+        let _ = std::fs::write(path, contents);
+    }
+}
+
+fn grant_record_path(app: &AppHandle) -> Option<PathBuf> {
+    let settings = crate::state::settings_path(app).ok()?;
+    Some(settings.with_file_name(GRANT_RECORD_FILE))
+}
+
 #[cfg(target_os = "macos")]
-fn probe_real_capture(app: &AppHandle) -> bool {
-    let state = app.state::<AppState>();
-    let Ok(displays) = state.provider.list_displays() else {
-        return false;
-    };
-    let Some(display) = displays.iter().find(|d| d.is_primary).or(displays.first()) else {
-        return false;
-    };
-    let Ok(rgba) = state.provider.capture_display_rgba(display.id) else {
-        return false;
-    };
-    let pixels = rgba.as_raw();
-    match pixels.chunks_exact(4).next() {
-        Some(first) => pixels.chunks_exact(4).any(|pixel| pixel != first),
-        None => false,
+fn check_titles() -> TitleCheck {
+    let evidence = capture_core::window_title_evidence();
+    match (evidence.windows, evidence.titled) {
+        (0, _) => TitleCheck::NoWindows,
+        (_, 0) => TitleCheck::Hidden,
+        _ => TitleCheck::Readable,
     }
 }
 
 #[cfg(not(target_os = "macos"))]
-fn probe_real_capture(_app: &AppHandle) -> bool {
-    true
+fn check_titles() -> TitleCheck {
+    TitleCheck::NoWindows
 }
 
-/// Whether captures will show anything. macOS does not fail without permission: it
-/// returns the wallpaper with no windows, which looks like a broken app.
+/// Reads the current access without capturing or prompting, and remembers a grant so that a
+/// later version can tell a lost one from one that was never given.
+fn current_access(app: &AppHandle) -> CaptureAccess {
+    let version = app.package_info().version.to_string();
+    let path = grant_record_path(app);
+    let record = path.as_deref().and_then(read_grant_record);
+    let setup_finished = app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .map(|settings| settings.onboarding_completed)
+        .unwrap_or(false);
+
+    let access = decide_access(
+        macos_screen_capture_granted(),
+        check_titles(),
+        had_access_before(record.as_ref(), &version, setup_finished),
+    );
+    if access == CaptureAccess::Granted {
+        if let Some(path) = path {
+            write_grant_record(&path, Some(&version));
+        }
+    }
+    access
+}
+
+/// Whether a capture may start. Without permission macOS does not fail: it returns the
+/// wallpaper or a flat image, so anything short of a confirmed grant is a no.
 pub fn capture_allowed(app: &AppHandle) -> bool {
-    macos_screen_capture_granted() || probe_real_capture(app)
+    current_access(app) == CaptureAccess::Granted
+}
+
+fn permission_message_code(
+    displays_found: usize,
+    access: CaptureAccess,
+) -> (&'static str, Option<serde_json::Value>) {
+    match access {
+        CaptureAccess::Stale => ("macosPermissionStale", None),
+        CaptureAccess::Missing => ("macosPermissionRequired", None),
+        CaptureAccess::Unknown => ("macosPermissionUnknown", None),
+        CaptureAccess::Granted if displays_found > 0 => (
+            "displaysDetected",
+            Some(serde_json::json!({ "count": displays_found })),
+        ),
+        CaptureAccess::Granted if cfg!(target_os = "macos") => {
+            ("macosPermissionGrantedNoDisplays", None)
+        }
+        CaptureAccess::Granted => ("noDisplaysDetected", None),
+    }
+}
+
+/// Listing displays never needs the permission, so finding some says nothing about it.
+fn compute_capture_status(displays_found: usize, access: CaptureAccess) -> CaptureStatus {
+    let (message_code, message_params) = permission_message_code(displays_found, access);
+    CaptureStatus {
+        displays_found,
+        screen_capture_granted: displays_found > 0 && access == CaptureAccess::Granted,
+        message_code: message_code.into(),
+        message_params,
+        dev_binary_path: dev_binary_hint(),
+    }
 }
 
 #[tauri::command]
@@ -152,46 +220,40 @@ pub async fn get_capture_status(
     state: State<'_, AppState>,
 ) -> Result<CaptureStatus, String> {
     let displays = state.provider.list_displays().unwrap_or_default();
-    let granted = macos_screen_capture_granted();
-
-    // Only pay for a real test capture when the cheap signals disagree.
-    let verified_by_probe = if !displays.is_empty() && !granted {
-        let app_probe = app.clone();
-        tauri::async_runtime::spawn_blocking(move || probe_real_capture(&app_probe))
-            .await
-            .unwrap_or(false)
-    } else {
-        false
-    };
-
-    Ok(compute_capture_status(displays, granted, verified_by_probe))
+    Ok(compute_capture_status(displays.len(), current_access(&app)))
 }
 
+/// Asks macOS for access. Returns whether the app has it now, not whether a prompt appeared.
 #[tauri::command]
-pub fn request_screen_capture_permission() -> bool {
+pub fn request_screen_capture_permission(app: AppHandle) -> bool {
+    if capture_allowed(&app) {
+        return true;
+    }
+    if ACCESS_REQUESTED.swap(true, Ordering::SeqCst) {
+        return false;
+    }
     macos_request_screen_capture()
 }
 
+/// Forgets this app's own entry, so that the next request starts from zero.
 #[tauri::command]
-pub fn reset_screen_capture_permission() -> Result<(), String> {
+pub fn reset_screen_capture_permission(app: AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let status = std::process::Command::new("tccutil")
             .args(["reset", "ScreenCapture", APP_BUNDLE_IDENTIFIER])
             .status()
             .map_err(|_| app_error("repairScreenRecordingPermissionFailed"))?;
-
-        if status.success() {
-            Ok(())
-        } else {
-            Err(app_error("repairScreenRecordingPermissionFailed"))
+        if !status.success() {
+            return Err(app_error("repairScreenRecordingPermissionFailed"));
         }
     }
 
-    #[cfg(not(target_os = "macos"))]
-    {
-        Ok(())
+    if let Some(path) = grant_record_path(&app) {
+        write_grant_record(&path, None);
     }
+    ACCESS_REQUESTED.store(false, Ordering::SeqCst);
+    Ok(())
 }
 
 #[cfg(target_os = "macos")]
@@ -240,94 +302,138 @@ pub fn open_system_screenshot_shortcuts_settings() -> Result<(), String> {
 mod tests {
     use super::*;
 
-    // --- 8.1: permission_message_code — all three branches ---
-
-    #[test]
-    fn permission_code_with_displays_returns_displays_detected() {
-        let (code, params) = permission_message_code(3, true);
-        assert_eq!(code, "displaysDetected");
-        assert!(params.is_some());
-        assert_eq!(params.unwrap()["count"], 3);
+    fn granted_by(version: &str) -> GrantRecord {
+        GrantRecord {
+            granted_version: Some(version.into()),
+        }
     }
 
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn permission_code_granted_no_displays_returns_granted_no_displays_code() {
-        let (code, params) = permission_message_code(0, true);
-        assert_eq!(code, "macosPermissionGrantedNoDisplays");
-        assert!(params.is_none());
+    /// Access without permission, as the first launch of `version` would see it.
+    fn denied(record: Option<GrantRecord>, version: &str, setup_finished: bool) -> CaptureAccess {
+        let before = had_access_before(record.as_ref(), version, setup_finished);
+        decide_access(false, TitleCheck::Hidden, before)
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
-    fn permission_code_not_granted_returns_permission_required() {
-        let (code, params) = permission_message_code(0, false);
-        assert_eq!(code, "macosPermissionRequired");
-        assert!(params.is_none());
-    }
-
-    // --- 8.2: compute_capture_status — simulates list_displays() returning Err via empty vec ---
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn capture_status_no_displays_not_granted_returns_permission_required() {
-        let status = compute_capture_status(vec![], false, false);
-        assert_eq!(status.message_code, "macosPermissionRequired");
-        assert!(!status.screen_capture_granted);
-        assert_eq!(status.displays_found, 0);
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn capture_status_no_displays_granted_returns_granted_no_displays() {
-        // TCC says granted but xcap returned empty (e.g. needs restart on Sequoia)
-        let status = compute_capture_status(vec![], true, false);
-        assert_eq!(status.message_code, "macosPermissionGrantedNoDisplays");
-        assert!(!status.screen_capture_granted);
-        assert_eq!(status.displays_found, 0);
-    }
-
-    fn test_display() -> capture_core::types::DisplayInfo {
-        capture_core::types::DisplayInfo {
-            id: 1,
-            name: "Test".into(),
-            width: 1920,
-            height: 1080,
-            scale_factor: 1.0,
-            is_primary: true,
-            x: 0,
-            y: 0,
+    fn granted_when_macos_says_so_whatever_the_windows_say() {
+        for titles in [
+            TitleCheck::Readable,
+            TitleCheck::Hidden,
+            TitleCheck::NoWindows,
+        ] {
+            assert_eq!(decide_access(true, titles, true), CaptureAccess::Granted);
         }
     }
 
     #[test]
-    fn capture_status_with_displays_and_granted_preflight_is_granted() {
-        let status = compute_capture_status(vec![test_display()], true, false);
+    fn granted_when_titles_are_readable_before_the_app_restarts() {
+        for before in [true, false] {
+            assert_eq!(
+                decide_access(false, TitleCheck::Readable, before),
+                CaptureAccess::Granted
+            );
+        }
+    }
+
+    #[test]
+    fn missing_on_a_fresh_install() {
+        assert_eq!(denied(None, "0.9.2", false), CaptureAccess::Missing);
+    }
+
+    #[test]
+    fn stale_after_any_version_change() {
+        assert_eq!(
+            denied(Some(granted_by("0.9.2")), "0.9.3", true),
+            CaptureAccess::Stale
+        );
+        assert_eq!(
+            denied(Some(granted_by("0.9.3")), "0.9.2", true),
+            CaptureAccess::Stale
+        );
+    }
+
+    #[test]
+    fn stale_when_updating_from_a_version_that_kept_no_record() {
+        assert_eq!(denied(None, "0.9.2", true), CaptureAccess::Stale);
+    }
+
+    #[test]
+    fn missing_when_the_user_turned_it_off_in_the_same_version() {
+        assert_eq!(
+            denied(Some(granted_by("0.9.2")), "0.9.2", true),
+            CaptureAccess::Missing
+        );
+    }
+
+    #[test]
+    fn missing_not_stale_once_the_old_grant_was_reset() {
+        let reset = GrantRecord {
+            granted_version: None,
+        };
+        assert_eq!(denied(Some(reset), "0.9.2", true), CaptureAccess::Missing);
+    }
+
+    #[test]
+    fn unknown_when_there_is_nothing_to_check_against() {
+        for before in [true, false] {
+            assert_eq!(
+                decide_access(false, TitleCheck::NoWindows, before),
+                CaptureAccess::Unknown
+            );
+        }
+    }
+
+    #[test]
+    fn displays_alone_never_count_as_permission() {
+        for (access, code) in [
+            (CaptureAccess::Stale, "macosPermissionStale"),
+            (CaptureAccess::Missing, "macosPermissionRequired"),
+            (CaptureAccess::Unknown, "macosPermissionUnknown"),
+        ] {
+            for displays in [0, 2] {
+                let status = compute_capture_status(displays, access);
+                assert!(!status.screen_capture_granted);
+                assert_eq!(status.message_code, code);
+                assert_eq!(status.displays_found, displays);
+            }
+        }
+    }
+
+    #[test]
+    fn granted_status_reports_the_displays() {
+        let status = compute_capture_status(3, CaptureAccess::Granted);
+        assert!(status.screen_capture_granted);
         assert_eq!(status.message_code, "displaysDetected");
-        assert!(status.screen_capture_granted);
-        assert_eq!(status.displays_found, 1);
+        assert_eq!(status.message_params.unwrap()["count"], 3);
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
-    fn capture_status_with_displays_but_no_preflight_and_no_probe_is_not_granted() {
-        // Listing displays never requires Screen Recording permission, so it alone must never
-        // be treated as proof of a grant — otherwise capture silently returns a black image.
-        let status = compute_capture_status(vec![test_display()], false, false);
+    fn granted_without_displays_cannot_capture_yet() {
+        let status = compute_capture_status(0, CaptureAccess::Granted);
         assert!(!status.screen_capture_granted);
+        assert_eq!(status.message_code, "macosPermissionGrantedNoDisplays");
     }
 
     #[test]
-    fn capture_status_with_displays_no_preflight_but_probe_verified_is_granted() {
-        // Preflight false-negative (e.g. right after granting, before app restart) is
-        // resolved by an actual real-capture probe finding non-black content.
-        let status = compute_capture_status(vec![test_display()], false, true);
-        assert!(status.screen_capture_granted);
-    }
+    fn grant_record_survives_a_restart_and_a_reset_clears_it() {
+        let dir = std::env::temp_dir().join(format!("bs-grant-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(GRANT_RECORD_FILE);
 
-    #[test]
-    fn capture_status_no_displays_ignores_probe() {
-        let status = compute_capture_status(vec![], false, true);
-        assert!(!status.screen_capture_granted);
-        assert_eq!(status.displays_found, 0);
+        assert_eq!(read_grant_record(&path), None);
+        write_grant_record(&path, Some("0.9.2"));
+        assert_eq!(read_grant_record(&path), Some(granted_by("0.9.2")));
+        write_grant_record(&path, None);
+        assert_eq!(
+            read_grant_record(&path),
+            Some(GrantRecord {
+                granted_version: None
+            })
+        );
+        std::fs::write(&path, "not json").unwrap();
+        assert_eq!(read_grant_record(&path), None);
+
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
