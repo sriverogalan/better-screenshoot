@@ -12,7 +12,7 @@ mod linux;
 #[cfg(target_os = "macos")]
 pub use macos::{
     frontmost_app_pid, last_pixel_layout, window_is_on_screen, window_title_evidence,
-    WindowTitleEvidence,
+    windows_look_blank, WindowTitleEvidence,
 };
 
 pub fn create_provider() -> Box<dyn CaptureProvider> {

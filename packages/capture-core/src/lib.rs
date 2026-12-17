@@ -14,7 +14,7 @@ pub use platform::create_provider;
 #[cfg(target_os = "macos")]
 pub use platform::{
     frontmost_app_pid, last_pixel_layout, window_is_on_screen, window_title_evidence,
-    WindowTitleEvidence,
+    windows_look_blank, WindowTitleEvidence,
 };
 pub use provider::CaptureProvider;
 pub use stitch::{PushOutcome, ScrollStitcher};
