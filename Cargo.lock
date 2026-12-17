@@ -842,6 +842,7 @@ dependencies = [
 name = "capture-core"
 version = "0.9.1"
 dependencies = [
+ "color_quant",
  "dispatch2",
  "gif",
  "image",
