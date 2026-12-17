@@ -1,5 +1,19 @@
 {
   "tray": {
     "tooltip": "Better Screenshoot"
+  },
+  "startup": {
+    "restoreTitle": "Faltan tu historial y tus ajustes",
+    "restoreMessage": "Hay una copia de tu última actualización. ¿Quieres restaurarla o empezar sin tus datos anteriores? Las capturas guardadas en el disco no se ven afectadas.",
+    "restoreConfirm": "Restaurar",
+    "restoreDecline": "Empezar sin ella",
+    "restoreFailedTitle": "No se han podido restaurar tus datos",
+    "restoreFailedMessage": "Faltan tu historial y tus ajustes, y no se ha podido recuperar la copia. Sigue en la carpeta «Better Screenshoot Backups», en Librería > Application Support.",
+    "readOnlyTitle": "Better Screenshoot no puede guardar sus datos",
+    "readOnlyMessage": "macOS no permite que la app escriba en su carpeta de datos. Puedes seguir usándola, pero los cambios en los ajustes y el historial podrían perderse al salir.",
+    "settingsTitle": "No se han podido leer tus ajustes",
+    "settingsMessage": "Better Screenshoot se ha abierto con los ajustes predeterminados. Tu archivo anterior se ha guardado como «settings.unreadable.json».",
+    "failedTitle": "Better Screenshoot no se ha podido abrir",
+    "failedMessage": "Vuelve a abrirla. Si sigue ocurriendo, reinstala la app: tu historial y tus ajustes se conservan."
   }
 }
