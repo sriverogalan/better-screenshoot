@@ -74,8 +74,10 @@ impl Selector {
 }
 
 static SELECTOR: Mutex<Selector> = Mutex::new(Selector::new());
+/// Number of the overlay in the window server, or 0. A window that was never on screen
+/// may not have one, so it is read every time the overlay is shown.
 #[cfg(target_os = "macos")]
-static OVERLAY_NUMBER: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+static OVERLAY_NUMBER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 fn selector() -> std::sync::MutexGuard<'static, Selector> {
     SELECTOR
@@ -145,10 +147,6 @@ pub fn prepare(app: &AppHandle) {
         active_display(app),
     ) {
         cover(&overlay, &display);
-        #[cfg(target_os = "macos")]
-        if let Some(number) = native::window_number(&overlay) {
-            let _ = OVERLAY_NUMBER.set(number);
-        }
     }
 }
 
@@ -173,6 +171,11 @@ fn show_on(app: &AppHandle, turn: u64, state: SelectorState) {
         native::raise_above_everything(&overlay);
         let _ = overlay.show();
         let _ = overlay.set_focus();
+        #[cfg(target_os = "macos")]
+        match native::window_number(&overlay) {
+            Some(number) => OVERLAY_NUMBER.store(number, std::sync::atomic::Ordering::SeqCst),
+            None => crate::app_warn!("selector {turn}: the overlay has no window number"),
+        }
     });
 }
 
@@ -209,10 +212,19 @@ pub fn dismiss(app: &AppHandle) {
     }
 }
 
+/// The overlay's number, once the window server has given it one.
+fn overlay_number() -> Option<u32> {
+    #[cfg(target_os = "macos")]
+    return Some(OVERLAY_NUMBER.load(std::sync::atomic::Ordering::SeqCst))
+        .filter(|number| *number != 0);
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
 fn is_on_screen(app: &AppHandle) -> bool {
     #[cfg(target_os = "macos")]
-    if let Some(number) = OVERLAY_NUMBER.get() {
-        return capture_core::window_is_on_screen(*number);
+    if let Some(number) = overlay_number() {
+        return capture_core::window_is_on_screen(number);
     }
     app.get_webview_window(OVERLAY_LABEL)
         .is_some_and(|overlay| overlay.is_visible().unwrap_or(false))
@@ -230,7 +242,14 @@ pub async fn wait_until_gone(app: &AppHandle) -> Result<(), String> {
     // Other systems only tell when a window was asked to hide, not when it has left.
     #[cfg(not(target_os = "macos"))]
     tokio::time::sleep(Duration::from_millis(90)).await;
-    crate::app_trace!("the overlay left the screen in {:?}", started.elapsed());
+    crate::app_trace!(
+        "the overlay left the screen in {:?}, according to {}",
+        started.elapsed(),
+        match overlay_number() {
+            Some(_) => "the window server",
+            None => "the app only",
+        }
+    );
     Ok(())
 }
 
