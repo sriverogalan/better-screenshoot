@@ -11,6 +11,7 @@ import {
   setLaunchAtLogin,
 } from "../lib/tauri";
 import { SUPPORTED_LOCALES, setLocale } from "../i18n";
+import { useCapturePermissionRepair } from "../composables/useCapturePermissionRepair";
 import {
   IconCircleCheckFilled,
   IconPower,
@@ -36,7 +37,10 @@ const currentStep = ref(1);
 
 // Step 2: Screen recording permission polling
 const captureMessageCode = ref<string | null>(null);
-const permissionGranted = computed(() => captureMessageCode.value === "displaysDetected");
+const permissionGranted = ref(false);
+/** Setting up again after an update: asking is not enough, the old entry has to go first. */
+const permissionStale = computed(() => captureMessageCode.value === "macosPermissionStale");
+const { repairState, repair } = useCapturePermissionRepair();
 const showSkipLink = ref(false);
 
 let pollInterval: ReturnType<typeof setInterval> | null = null;
@@ -57,6 +61,7 @@ async function checkCaptureStatus() {
   try {
     const status = await getCaptureStatus();
     captureMessageCode.value = status.messageCode;
+    permissionGranted.value = status.screen_capture_granted;
   } catch {
     // Silently ignore — polling will retry
   }
@@ -65,6 +70,7 @@ async function checkCaptureStatus() {
 function startPermissionPolling() {
   clearPermissionTimers();
   showSkipLink.value = false;
+  if (permissionGranted.value) return;
 
   pollInterval = setInterval(async () => {
     await checkCaptureStatus();
@@ -92,6 +98,14 @@ async function handleOpenScreenRecordingSettings() {
   } finally {
     await checkCaptureStatus();
     startPermissionPolling();
+  }
+}
+
+async function repairPermission() {
+  try {
+    await repair();
+  } catch {
+    // The button stays, so the user can try again.
   }
 }
 
@@ -168,14 +182,8 @@ async function skipPermissionStep() {
   }
 }
 
-// Watch captureMessageCode to stop polling once displays are detected
-watch(captureMessageCode, (code) => {
-  if (code === "displaysDetected") {
-    clearPermissionTimers();
-  }
-  if (code === "macosPermissionGrantedNoDisplays" && skipTimer !== null) {
-    // Skip timer is already counting — nothing extra needed here
-  }
+watch(permissionGranted, (granted) => {
+  if (granted) clearPermissionTimers();
 });
 
 onMounted(async () => {
@@ -265,11 +273,15 @@ onUnmounted(() => {
             </p>
 
             <AlertBanner
-              v-if="captureMessageCode && captureMessageCode !== 'displaysDetected'"
+              v-if="captureMessageCode && !permissionGranted"
               tone="warning"
               class="mt-6 w-full text-left"
             >
-              {{ t(`errors.${captureMessageCode}`, { count: 0 }) }}
+              {{
+                repairState === "waiting"
+                  ? t("history.repairWaiting")
+                  : t(`errors.${captureMessageCode}`, { count: 0 })
+              }}
             </AlertBanner>
 
             <SettingsGroup class="mt-6 w-full text-left">
@@ -286,6 +298,13 @@ onUnmounted(() => {
                   class="size-5 shrink-0 text-success"
                   aria-hidden="true"
                 />
+                <AppButton
+                  v-else-if="permissionStale"
+                  :disabled="repairState !== 'idle'"
+                  @click="repairPermission"
+                >
+                  {{ t("history.repairPermission") }}
+                </AppButton>
                 <AppButton v-else @click="handleOpenScreenRecordingSettings">
                   {{ t("onboarding.stepPermission.openSettings") }}
                 </AppButton>

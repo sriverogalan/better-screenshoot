@@ -26,6 +26,16 @@ let unlisteners: UnlistenFn[] = [];
 let noticeTimeout: number | null = null;
 const NOTICE_MS = 6000;
 
+/** The library explains a missing permission and offers the fix; a passing notice cannot. */
+function showsPermissionBanner(payload: string | AppErrorPayload) {
+  return (
+    typeof payload !== "string" &&
+    payload.code === "macosPermissionRequired" &&
+    getCurrentWindow().label === "main" &&
+    router.currentRoute.value.path !== "/onboarding"
+  );
+}
+
 function showNotice(payload: string | AppErrorPayload) {
   if (noticeTimeout !== null) {
     window.clearTimeout(noticeTimeout);
@@ -52,7 +62,8 @@ onMounted(async () => {
 
   const listeners: Promise<UnlistenFn>[] = [
     listen<string | AppErrorPayload>("capture-error", (event) => {
-      showNotice(event.payload);
+      if (showsPermissionBanner(event.payload)) void router.push("/history");
+      else showNotice(event.payload);
     }),
     listen<string | AppErrorPayload>("capture-warning", (event) => {
       showNotice(event.payload);

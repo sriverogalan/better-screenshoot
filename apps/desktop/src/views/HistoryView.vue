@@ -30,6 +30,7 @@ import {
   isGifPath,
   listTags,
   openCaptureInEditor,
+  openScreenRecordingSettings,
   pinCapture,
   setCaptureFavorite,
   setCaptureTags,
@@ -65,8 +66,16 @@ const availableTags = computed(() => {
 });
 
 const settingsStore = useSettingsStore();
-const { permissionMessage, devBinaryPath, checkPermissions, requestPermission } =
-  useCapturePermissions();
+const {
+  permissionMessage,
+  devBinaryPath,
+  permissionPresentation,
+  checkPermissions,
+  requestPermission,
+  repairState,
+  repairPermission,
+  restartApp,
+} = useCapturePermissions();
 
 const captureActions = computed(() => [
   {
@@ -323,15 +332,42 @@ onUnmounted(() => {
 <template>
   <PageScaffold :title="t('history.title')" :subtitle="subtitle">
     <div class="flex min-h-full flex-col px-6 pb-10 pt-2">
-      <AlertBanner v-if="permissionMessage" tone="warning" class="mb-4">
+      <AlertBanner v-if="repairState === 'waiting'" tone="info" class="mb-4">
+        <p>{{ t("history.repairWaiting") }}</p>
+        <template #actions>
+          <AppButton size="sm" variant="primary" @click="openScreenRecordingSettings">
+            {{ t("onboarding.stepPermission.openSettings") }}
+          </AppButton>
+          <AppButton size="sm" @click="restartApp">{{ t("history.restartApp") }}</AppButton>
+        </template>
+      </AlertBanner>
+      <AlertBanner v-else-if="permissionMessage" tone="warning" class="mb-4">
         <p>{{ permissionMessage }}</p>
         <p v-if="devBinaryPath" class="select-text font-mono text-caption text-fg-muted">
           {{ t("history.devBinary", { path: devBinaryPath }) }}
         </p>
         <template #actions>
-          <AppButton size="sm" variant="primary" @click="requestPermission">
-            {{ t("history.openMacosPermissions") }}
+          <AppButton
+            v-if="permissionPresentation?.status === 'stale'"
+            size="sm"
+            variant="primary"
+            :disabled="repairState === 'working'"
+            @click="repairPermission"
+          >
+            {{ t("history.repairPermission") }}
           </AppButton>
+          <template v-else>
+            <AppButton size="sm" variant="primary" @click="requestPermission">
+              {{ t("history.openMacosPermissions") }}
+            </AppButton>
+            <AppButton
+              v-if="permissionPresentation?.messageCode === 'macosPermissionUnknown'"
+              size="sm"
+              @click="restartApp"
+            >
+              {{ t("history.restartApp") }}
+            </AppButton>
+          </template>
         </template>
       </AlertBanner>
 
