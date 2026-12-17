@@ -4,11 +4,15 @@ export type CapturePermissionStatus =
   | "granted"
   | "denied"
   | "unknown"
+  /** An earlier version had access and macOS does not apply it to this one. */
+  | "stale"
   | "repair-needed";
 
 export type CapturePermissionImpactCode =
   | "settings.capturePermissionImpact.granted"
   | "settings.capturePermissionImpact.denied"
+  | "settings.capturePermissionImpact.stale"
+  | "settings.capturePermissionImpact.unconfirmed"
   | "settings.capturePermissionImpact.unknown"
   | "settings.capturePermissionImpact.repairNeeded";
 
@@ -61,11 +65,26 @@ export function deriveCapturePermissionPresentation(
     };
   }
 
+  if (status.messageCode === "macosPermissionStale") {
+    return {
+      status: "stale",
+      messageCode: status.messageCode,
+      messageParams: status.messageParams,
+      impactCode: "settings.capturePermissionImpact.stale",
+      devBinaryPath: null,
+      showPermissionRequest: false,
+      showRepairAction: true,
+    };
+  }
+
   return {
     status: "unknown",
     messageCode: status.messageCode,
     messageParams: status.messageParams,
-    impactCode: "settings.capturePermissionImpact.unknown",
+    impactCode:
+      status.messageCode === "macosPermissionUnknown"
+        ? "settings.capturePermissionImpact.unconfirmed"
+        : "settings.capturePermissionImpact.unknown",
     devBinaryPath: status.dev_binary_path,
     showPermissionRequest: true,
     showRepairAction: false,

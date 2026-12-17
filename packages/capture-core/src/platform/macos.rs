@@ -1,4 +1,5 @@
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -9,7 +10,9 @@ use objc2_core_foundation::{
 };
 #[allow(deprecated)]
 use objc2_core_graphics::{
-    CGDataProvider, CGDisplayBounds, CGImage, CGRectMakeWithDictionaryRepresentation,
+    kCGColorSpaceSRGB, CGBitmapContextCreate, CGBitmapInfo, CGColorSpace, CGContext,
+    CGDataProvider, CGDisplayBounds, CGImage, CGImageAlphaInfo, CGImageByteOrderInfo,
+    CGRectMakeWithDictionaryRepresentation,
     CGWindowImageOption, CGWindowLevelForKey, CGWindowLevelKey, CGWindowListCopyWindowInfo,
     CGWindowListCreate, CGWindowListCreateImage, CGWindowListCreateImageFromArray,
     CGWindowListOption,
@@ -186,6 +189,92 @@ pub fn frontmost_app_pid() -> Option<u32> {
     .into_iter()
     .find(|window| is_capturable_raw_window(window, own_pid))
     .map(|window| window.pid)
+}
+
+/// What the window list says about the Screen Recording permission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowTitleEvidence {
+    /// Ordinary windows of other apps.
+    pub windows: usize,
+    /// How many of those have a title this process can read.
+    pub titled: usize,
+}
+
+/// macOS hides the titles of other apps' windows from a process without Screen Recording
+/// access. Reading the list does not capture anything or show a prompt.
+pub fn window_title_evidence() -> WindowTitleEvidence {
+    count_window_titles(&list_raw_windows(), std::process::id())
+}
+
+/// Whether the windows of other apps come out as one flat colour, which is what macOS hands
+/// out instead of their content when the permission is missing. `None` without windows.
+///
+/// Looks at single windows, so this app's own windows on top do not count, and leaves out
+/// their edges, where the rounded corners are.
+pub fn windows_look_blank() -> Option<bool> {
+    const EDGE: f64 = 30.0;
+    const WINDOWS: usize = 3;
+    let own_pid = std::process::id();
+    let mut windows: Vec<RawWindow> = list_windows_with(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+    )
+    .into_iter()
+    .filter(|window| is_ordinary_window(window, own_pid))
+    .filter(|window| window.width >= 200 && window.height >= 200)
+    .collect();
+    windows.sort_by_key(|window| std::cmp::Reverse(window.width as u64 * window.height as u64));
+    if windows.is_empty() {
+        return None;
+    }
+    Some(windows.iter().take(WINDOWS).all(|window| {
+        let inside = CGRect::new(
+            CGPoint::new(window.x as f64 + EDGE, window.y as f64 + EDGE),
+            CGSize::new(
+                window.width as f64 - EDGE * 2.0,
+                window.height as f64 - EDGE * 2.0,
+            ),
+        );
+        #[allow(deprecated)]
+        let image = CGWindowListCreateImage(
+            inside,
+            CGWindowListOption::OptionIncludingWindow,
+            window.id,
+            CGWindowImageOption::NominalResolution,
+        );
+        rgba_from_cg_image(image.as_deref()).map_or(true, |image| is_flat(&image))
+    }))
+}
+
+fn is_flat(image: &image::RgbaImage) -> bool {
+    let mut pixels = image.as_raw().chunks_exact(4);
+    let first = pixels.next();
+    pixels.all(|pixel| Some(pixel) == first)
+}
+
+/// Leaves out system processes: some of their windows keep a title without permission.
+/// Unlike `is_capturable_raw_window`, having no title never excludes a window here.
+fn count_window_titles(windows: &[RawWindow], own_pid: u32) -> WindowTitleEvidence {
+    let ordinary = windows
+        .iter()
+        .filter(|window| is_ordinary_window(window, own_pid));
+    let mut evidence = WindowTitleEvidence {
+        windows: 0,
+        titled: 0,
+    };
+    for window in ordinary {
+        evidence.windows += 1;
+        evidence.titled += usize::from(!window.title.trim().is_empty());
+    }
+    evidence
+}
+
+fn is_ordinary_window(window: &RawWindow, own_pid: u32) -> bool {
+    window.pid != own_pid
+        && window.layer == 0
+        && !window.app_name.is_empty()
+        && !SYSTEM_UI_OWNERS.contains(&window.app_name.as_str())
+        && window.width >= MIN_CAPTURABLE_WINDOW_SIZE
+        && window.height >= MIN_CAPTURABLE_WINDOW_SIZE
 }
 
 fn is_capturable_raw_window(window: &RawWindow, own_pid: u32) -> bool {
@@ -418,12 +507,52 @@ impl CaptureProvider for MacOSProvider {
     }
 }
 
-/// Copies a `CGImage` in the window server's BGRA layout into an RGBA buffer.
+/// Whether the window server is showing this window right now. Asking AppKit is not
+/// enough: a window it has just hidden can still be in the next picture of the screen.
+pub fn window_is_on_screen(window_number: u32) -> bool {
+    list_windows_with(CGWindowListOption::OptionOnScreenOnly)
+        .iter()
+        .any(|window| window.id == window_number)
+}
+
+/// Layout of the last image received, for the log: `bits per pixel << 32 | bitmap info`.
+static LAST_LAYOUT: AtomicU64 = AtomicU64::new(0);
+
+/// Pixel layout of the last image the window server returned.
+pub fn last_pixel_layout() -> String {
+    let layout = LAST_LAYOUT.load(Ordering::Relaxed);
+    format!("{}bpp info={:#x}", layout >> 32, layout as u32)
+}
+
+/// Copies a `CGImage` into an RGBA buffer. The window server normally uses 8-bit BGRA;
+/// any other layout (HDR screens can give 16 bits per channel) is converted by Core
+/// Graphics, since read as BGRA it would be grey noise.
 fn rgba_from_cg_image(image: Option<&CGImage>) -> CaptureResult<image::RgbaImage> {
     let failed = || CaptureError::CaptureFailed("the window server returned no image".into());
     let image = image.ok_or_else(failed)?;
     let width = CGImage::width(Some(image));
     let height = CGImage::height(Some(image));
+    if width == 0 || height == 0 {
+        return Err(failed());
+    }
+    let bits = CGImage::bits_per_pixel(Some(image));
+    let info = CGImage::bitmap_info(Some(image));
+    LAST_LAYOUT.store((bits as u64) << 32 | info.0 as u64, Ordering::Relaxed);
+
+    let alpha = CGImageAlphaInfo(info.0 & CGBitmapInfo::AlphaInfoMask.0);
+    let is_bgra = bits == 32
+        && CGImage::bits_per_component(Some(image)) == 8
+        && info.0 & CGBitmapInfo::ByteOrderInfoMask.0 == CGImageByteOrderInfo::Order32Little.0
+        && [
+            CGImageAlphaInfo::PremultipliedFirst,
+            CGImageAlphaInfo::First,
+            CGImageAlphaInfo::NoneSkipFirst,
+        ]
+        .contains(&alpha);
+    if !is_bgra {
+        return convert_with_core_graphics(image, width, height);
+    }
+
     let stride = CGImage::bytes_per_row(Some(image));
     let provider = CGImage::data_provider(Some(image)).ok_or_else(failed)?;
     let data = CGDataProvider::data(Some(&provider))
@@ -432,9 +561,43 @@ fn rgba_from_cg_image(image: Option<&CGImage>) -> CaptureResult<image::RgbaImage
 
     let mut pixels = Vec::with_capacity(width * height * 4);
     for row in data.chunks(stride.max(1)).take(height) {
-        for bgra in row[..width * 4].chunks_exact(4) {
+        let row = row.get(..width * 4).ok_or_else(failed)?;
+        for bgra in row.chunks_exact(4) {
             pixels.extend_from_slice(&[bgra[2], bgra[1], bgra[0], 255]);
         }
+    }
+    image::RgbaImage::from_raw(width as u32, height as u32, pixels).ok_or_else(failed)
+}
+
+fn convert_with_core_graphics(
+    image: &CGImage,
+    width: usize,
+    height: usize,
+) -> CaptureResult<image::RgbaImage> {
+    let failed = || CaptureError::CaptureFailed("could not convert the screen image".into());
+    let space = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB })).ok_or_else(failed)?;
+    let mut pixels = vec![0u8; width * height * 4];
+    // SAFETY: the buffer holds `height` rows of `width * 4` bytes and outlives the context.
+    let context = unsafe {
+        CGBitmapContextCreate(
+            pixels.as_mut_ptr().cast(),
+            width,
+            height,
+            8,
+            width * 4,
+            Some(&space),
+            CGImageAlphaInfo::NoneSkipLast.0,
+        )
+    }
+    .ok_or_else(failed)?;
+    let area = CGRect::new(
+        CGPoint::new(0.0, 0.0),
+        CGSize::new(width as f64, height as f64),
+    );
+    CGContext::draw_image(Some(&context), area, Some(image));
+    drop(context);
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel[3] = 255;
     }
     image::RgbaImage::from_raw(width as u32, height as u32, pixels).ok_or_else(failed)
 }
@@ -491,6 +654,94 @@ mod tests {
                 std::fs::write(format!("{dir}/clean-{}.png", display.id), clean.png_bytes).unwrap();
             }
         }
+    }
+
+    /// A two-pixel picture, orange and blue, from raw bytes in the given layout.
+    fn two_pixels(bytes: &[u8], bits: usize, info: u32) -> CaptureResult<image::RgbaImage> {
+        use objc2_core_foundation::CFData;
+        use objc2_core_graphics::CGColorRenderingIntent;
+        let data = CFData::from_bytes(bytes);
+        let provider = CGDataProvider::with_cf_data(Some(&data)).unwrap();
+        let space = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB })).unwrap();
+        let image = unsafe {
+            CGImage::new(
+                2,
+                1,
+                bits,
+                bits * 4,
+                bytes.len(),
+                Some(&space),
+                CGBitmapInfo(info),
+                Some(&provider),
+                std::ptr::null(),
+                false,
+                CGColorRenderingIntent::RenderingIntentDefault,
+            )
+        }
+        .unwrap();
+        rgba_from_cg_image(Some(&image))
+    }
+
+    fn assert_orange_and_blue(image: &image::RgbaImage) {
+        for (pixel, expected) in image.pixels().zip([[255u8, 128, 0], [0, 64, 255]]) {
+            for channel in 0..3 {
+                assert!(
+                    pixel[channel].abs_diff(expected[channel]) <= 2,
+                    "{pixel:?} is not {expected:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn reads_the_usual_layout() {
+        let bgra = [0, 128, 255, 255, 255, 64, 0, 255];
+        let info = CGImageByteOrderInfo::Order32Little.0 | CGImageAlphaInfo::NoneSkipFirst.0;
+        assert_orange_and_blue(&two_pixels(&bgra, 8, info).unwrap());
+    }
+
+    #[test]
+    fn converts_sixteen_bits_per_channel() {
+        let rgba: Vec<u8> = [65535u16, 32896, 0, 65535, 0, 16448, 65535, 65535]
+            .iter()
+            .flat_map(|value| value.to_le_bytes())
+            .collect();
+        let info = CGImageByteOrderInfo::Order16Little.0 | CGImageAlphaInfo::PremultipliedLast.0;
+        assert_orange_and_blue(&two_pixels(&rgba, 16, info).unwrap());
+    }
+
+    #[test]
+    fn a_window_that_does_not_exist_is_not_on_screen() {
+        assert!(!window_is_on_screen(u32::MAX));
+    }
+
+    #[test]
+    fn title_evidence_counts_windows_of_other_apps_with_and_without_title() {
+        let mut windows = vec![
+            raw("Brave Browser", "", 1440, 900, 0),
+            raw("Notes", "", 800, 600, 0),
+        ];
+        let hidden = count_window_titles(&windows, 1);
+        assert_eq!((hidden.windows, hidden.titled), (2, 0));
+
+        windows[0].title = "YouTube".into();
+        let readable = count_window_titles(&windows, 1);
+        assert_eq!((readable.windows, readable.titled), (2, 1));
+    }
+
+    #[test]
+    fn title_evidence_ignores_windows_that_prove_nothing() {
+        // The window server's own windows keep their titles without permission.
+        let windows = [
+            raw("Window Server", "Menubar", 1440, 24, 24),
+            raw("Dock", "Dock", 1440, 900, 0),
+            raw("Brave Browser", "tooltip", 200, 80, 3),
+            raw("Some App", "helper", 10, 10, 0),
+        ];
+        assert_eq!(count_window_titles(&windows, 1).windows, 0);
+
+        let own = [raw("Better Screenshoot", "Library", 980, 660, 0)];
+        assert_eq!(count_window_titles(&own, 4242).windows, 0);
     }
 
     #[test]

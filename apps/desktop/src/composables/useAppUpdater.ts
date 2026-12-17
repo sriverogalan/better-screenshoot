@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import type { Update } from "@tauri-apps/plugin-updater";
+import { parseErrorPayload } from "../i18n/resolveError";
 import {
   checkForAppUpdate,
   downloadAndInstallAppUpdate,
@@ -25,7 +26,20 @@ export type AppUpdaterStatusCode =
   | "latest"
   | "checkFailed"
   | "captureActive"
-  | "installFailed";
+  | "installFailed"
+  | "backupFailed"
+  | "unsafeLocation";
+
+/** Reasons `prepare_update` gives for not installing. */
+const REFUSALS: Record<string, AppUpdaterStatusCode> = {
+  updateBackupFailed: "backupFailed",
+  updateUnsafeLocation: "unsafeLocation",
+};
+
+function refusalOf(error: unknown): AppUpdaterStatusCode | undefined {
+  const payload = typeof error === "string" ? parseErrorPayload(error) : null;
+  return payload ? REFUSALS[payload.code] : undefined;
+}
 
 let pendingUpdate: Update | null = null;
 let startupCheckScheduled = false;
@@ -33,6 +47,11 @@ let accumulatedBytes = 0;
 
 const updateAvailable = computed(
   () => phase.value === "available" && updateSummary.value !== null,
+);
+
+/** Downloading or installing: the moment the app must not start anything else. */
+const updating = computed(
+  () => phase.value === "downloading" || phase.value === "installing",
 );
 
 const showPrompt = computed(
@@ -70,7 +89,7 @@ export function useAppUpdater() {
       return false;
     }
 
-    if (phase.value === "checking" || phase.value === "downloading") {
+    if (phase.value === "checking" || updating.value) {
       return false;
     }
 
@@ -106,7 +125,7 @@ export function useAppUpdater() {
   }
 
   async function installAvailableUpdate() {
-    if (!pendingUpdate || phase.value === "downloading") {
+    if (!pendingUpdate || updating.value) {
       return;
     }
 
@@ -122,21 +141,25 @@ export function useAppUpdater() {
     setPhase("downloading");
 
     try {
-      await downloadAndInstallAppUpdate(pendingUpdate, (progress) => {
-        if (progress.totalBytes !== null) {
-          totalBytes.value = progress.totalBytes;
-          downloadedBytes.value = 0;
-          accumulatedBytes = 0;
-          return;
-        }
+      await downloadAndInstallAppUpdate(
+        pendingUpdate,
+        (progress) => {
+          if (progress.totalBytes !== null) {
+            totalBytes.value = progress.totalBytes;
+            downloadedBytes.value = 0;
+            accumulatedBytes = 0;
+            return;
+          }
 
-        accumulatedBytes += progress.downloadedBytes;
-        downloadedBytes.value = accumulatedBytes;
-      });
-      setPhase("installing");
+          accumulatedBytes += progress.downloadedBytes;
+          downloadedBytes.value = accumulatedBytes;
+        },
+        () => setPhase("installing"),
+      );
     } catch (error) {
       setPhase("error");
-      statusCode.value = error instanceof Error ? null : "installFailed";
+      statusCode.value =
+        refusalOf(error) ?? (error instanceof Error ? null : "installFailed");
       errorMessage.value = error instanceof Error ? error.message : null;
     }
   }
@@ -174,6 +197,7 @@ export function useAppUpdater() {
     downloadedBytes,
     totalBytes,
     updateAvailable,
+    updating,
     showPrompt,
     loadCurrentVersion,
     checkForUpdates,

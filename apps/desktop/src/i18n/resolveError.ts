@@ -14,7 +14,7 @@ export function isAppErrorPayload(value: unknown): value is AppErrorPayload {
   );
 }
 
-function parseErrorPayload(value: string): AppErrorPayload | null {
+export function parseErrorPayload(value: string): AppErrorPayload | null {
   try {
     const parsed: unknown = JSON.parse(value);
     return isAppErrorPayload(parsed) ? parsed : null;

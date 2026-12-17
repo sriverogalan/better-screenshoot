@@ -33,6 +33,9 @@
     "captureAlt": "Capture {id}",
     "deleteCapture": "Delete capture",
     "openMacosPermissions": "Open macOS permissions",
+    "repairPermission": "Repair permission",
+    "repairWaiting": "Waiting for Screen Recording. Turn on Better Screenshoot in System Settings. If it does not restart by itself, restart it here.",
+    "restartApp": "Restart Better Screenshoot",
     "devBinary": "Dev binary: {path}",
     "count": "No captures | 1 capture | {count} captures",
     "openInEditor": "Open in Editor",
@@ -103,11 +106,12 @@
     "repairState": "Repair state",
     "repairScreenRecordingDescription": "macOS may be keeping an old Screen Recording permission after an update.",
     "repairScreenRecordingPermission": "Repair permission",
-    "repairScreenRecordingConfirm": "This will reset Better Screenshoot's Screen Recording permission and open macOS System Settings. You will need to enable the permission again.",
-    "repairScreenRecordingStarted": "Screen Recording permission was reset. Re-enable Better Screenshoot in macOS System Settings, then try capturing again.",
+    "repairScreenRecordingConfirm": "This will reset Better Screenshoot's Screen Recording permission, and macOS will ask for it again. The app restarts once you allow it.",
     "capturePermissionImpact": {
       "granted": "Capture is available.",
       "denied": "Screen Recording permission is required before captures can work.",
+      "stale": "The app was updated and the old Screen Recording permission no longer applies to it.",
+      "unconfirmed": "macOS reports no permission, and no other app has a window open to confirm it.",
       "unknown": "No displays were detected, so capture availability cannot be confirmed.",
       "repairNeeded": "macOS reports permission is granted, but captures still cannot see displays."
     },
@@ -157,7 +161,10 @@
         "latest": "You're on the latest version.",
         "checkFailed": "Could not check for updates.",
         "captureActive": "Finish the current capture before updating.",
-        "installFailed": "Could not install the update."
+        "installFailed": "Could not install the update.",
+        "installing": "Saving a copy of your data and installing…",
+        "backupFailed": "The update was not installed because your data could not be backed up first. Check that there is free disk space and try again.",
+        "unsafeLocation": "The update was not installed because the app is not running from its normal location. Move Better Screenshoot to the Applications folder, open it from there and try again."
       }
     },
     "pageDescriptions": {
@@ -338,6 +345,8 @@
     "macosShortcutsOnly": "System capture shortcuts can only be configured on macOS",
     "displaysDetected": "{count} display(s) detected.",
     "macosPermissionRequired": "macOS does not allow screen capture. Go to System Settings → Privacy & Security → Screen Recording and enable Better Screenshoot.",
+    "macosPermissionStale": "Better Screenshoot was updated, and macOS no longer applies the Screen Recording permission it had, even if System Settings shows it as on. Repair it to capture again: macOS will ask for access once more and the app will restart.",
+    "macosPermissionUnknown": "Could not confirm the Screen Recording permission, so captures are paused. If Better Screenshoot is already on in System Settings, restart it.",
     "macosDevBinaryHint": " If you use `pnpm dev`, also authorize the binary at target/debug/better-screenshoot.",
     "noDisplaysDetected": "No displays detected.",
     "systemCapturesRestored": "System captures restored.",
