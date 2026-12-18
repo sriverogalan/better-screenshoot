@@ -36,7 +36,6 @@ vi.mock("../lib/tauri", () => ({
   discardCapture: vi.fn(),
   exportEditedImage: vi.fn(),
   extractText: vi.fn(),
-  ocrSupported: vi.fn().mockResolvedValue(false),
   pinCapture: vi.fn(),
   pinCaptureData: vi.fn(),
   saveEditedImage: vi.fn(),

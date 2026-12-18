@@ -195,11 +195,6 @@ pub fn recognize_png(png: &[u8]) -> CaptureResult<OcrResult> {
     Ok(OcrResult { text, blocks })
 }
 
-/// `true` when the running platform can extract text from a capture.
-pub const fn is_supported() -> bool {
-    cfg!(target_os = "macos")
-}
-
 #[cfg(target_os = "macos")]
 mod platform {
     use objc2::rc::autoreleasepool;

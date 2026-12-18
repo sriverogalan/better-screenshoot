@@ -103,7 +103,6 @@ pub struct SystemScreenshotShortcut {
 
 #[derive(Debug, Serialize, Clone)]
 pub struct SystemCaptureStatus {
-    pub platform_supported: bool,
     pub mode: SystemCaptureMode,
     pub effective_mode: SystemCaptureMode,
     pub drift_detected: bool,
@@ -334,7 +333,6 @@ pub fn build_status(
         detect_drift(settings.system_capture_mode, effective_mode, has_backup);
 
     Ok(SystemCaptureStatus {
-        platform_supported: true,
         mode: settings.system_capture_mode,
         effective_mode,
         drift_detected,

@@ -51,7 +51,6 @@ export interface SystemScreenshotShortcut {
 }
 
 export interface SystemCaptureStatus {
-  platform_supported: boolean;
   mode: SystemCaptureMode;
   effective_mode: SystemCaptureMode;
   drift_detected: boolean;
@@ -273,7 +272,6 @@ export async function launchesAtLogin(): Promise<boolean> {
 export interface ExtractedText {
   text: string;
   blocks: number;
-  supported: boolean;
 }
 
 export async function extractText(png: Uint8Array): Promise<ExtractedText> {
@@ -283,14 +281,6 @@ export async function extractText(png: Uint8Array): Promise<ExtractedText> {
 /** Closes the menu bar panel and returns to the app the user was in. */
 export async function dismissMenubarPanel(): Promise<void> {
   await invoke("dismiss_menubar_panel");
-}
-
-export async function ocrSupported(): Promise<boolean> {
-  return invoke("ocr_supported");
-}
-
-export async function desktopCleanupSupported(): Promise<boolean> {
-  return invoke("desktop_cleanup_supported");
 }
 
 export async function copyTextToClipboard(text: string): Promise<void> {

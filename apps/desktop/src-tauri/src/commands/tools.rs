@@ -15,19 +15,11 @@ pub struct ExtractedText {
     pub text: String,
     /// Number of text blocks Vision found. Zero means the capture had no text.
     pub blocks: usize,
-    pub supported: bool,
 }
 
 /// Recognizes the text of an image sent as raw bytes.
 #[tauri::command]
 pub async fn extract_text(request: Request<'_>) -> Result<ExtractedText, String> {
-    if !capture_core::is_ocr_supported() {
-        return Ok(ExtractedText {
-            text: String::new(),
-            blocks: 0,
-            supported: false,
-        });
-    }
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err(app_error("readImageFailed"));
     };
@@ -45,20 +37,7 @@ pub async fn extract_text(request: Request<'_>) -> Result<ExtractedText, String>
     Ok(ExtractedText {
         blocks: result.blocks.len(),
         text: result.text,
-        supported: true,
     })
-}
-
-/// `true` when this platform can extract text from a capture.
-#[tauri::command]
-pub fn ocr_supported() -> bool {
-    capture_core::is_ocr_supported()
-}
-
-/// `true` when this platform can leave desktop icons out of a capture.
-#[tauri::command]
-pub fn desktop_cleanup_supported() -> bool {
-    cfg!(target_os = "macos")
 }
 
 /// Copies plain text to the system clipboard.

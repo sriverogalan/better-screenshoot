@@ -12,7 +12,7 @@ pub mod types;
 
 pub use error::{CaptureError, CaptureResult};
 pub use gif::{gif_dimensions, GifRecorder};
-pub use ocr::{is_supported as is_ocr_supported, recognize_png, OcrBlock, OcrResult};
+pub use ocr::{recognize_png, OcrBlock, OcrResult};
 pub use platform::create_provider;
 pub use platform::{
     frontmost_app_pid, last_pixel_layout, window_is_on_screen, window_title_evidence,
