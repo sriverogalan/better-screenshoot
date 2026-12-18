@@ -246,6 +246,8 @@
     "zoomFit": "An Fenster anpassen",
     "gifAlt": "Aufgenommenes GIF",
     "gifSaved": "In deinem Verlauf gesichert",
+    "nextCaptureWaiting": "Deine neue Aufnahme wartet. Sie öffnet sich, sobald du diese sicherst oder schließt.",
+    "keptAsNewCapture": "Deine Änderungen an der vorherigen Aufnahme wurden als neue Aufnahme gesichert. Ihre ursprüngliche Datei bleibt unverändert.",
     "closeDialog": {
       "title": "Änderungen sichern?",
       "description": "Sonst geht verloren, was du auf dieser Aufnahme gezeichnet hast.",

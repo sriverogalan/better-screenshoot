@@ -87,6 +87,7 @@ import {
   getSettings,
   pinCapture,
   pinCaptureData,
+  saveAsNewCapture,
   saveEditedImage,
   takePendingCapture,
 } from "../lib/tauri";
@@ -277,5 +278,85 @@ describe("EditorView: before the image has loaded", () => {
 
     expect(saveEditedImage).not.toHaveBeenCalled();
     expect(closeEditorWindow).not.toHaveBeenCalled();
+  });
+});
+
+/** Another capture is taken while the editor is open. */
+async function arrives(next: SavedCapture) {
+  vi.mocked(takePendingCapture).mockResolvedValueOnce(next).mockResolvedValue(null);
+  holder.listeners["editor-load"]();
+  await flushPromises();
+}
+
+function shownId(): string | undefined {
+  return vi.mocked(loadCaptureImage).mock.calls.at(-1)?.[0].id;
+}
+
+const t = (key: string) => i18n.global.t(key);
+
+describe("EditorView: a new capture over unsaved edits", () => {
+  it("keeps the current capture when its edits cannot be saved, and opens the new one later", async () => {
+    await open(makeCapture());
+    crop();
+    vi.mocked(saveEditedImage).mockRejectedValueOnce(new Error("disk gone"));
+
+    await arrives(makeCapture({ id: "c2", file_path: "/captures/c2.png" }));
+
+    expect(shownId()).toBe("c1");
+    expect(holder.history!.crop.value).not.toBeNull();
+    expect(wrapper!.text()).toContain(t("editor.nextCaptureWaiting"));
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+
+    // Saving it now works: the new capture takes its place instead of the window closing.
+    command("s");
+    await flushPromises();
+
+    expect(savedWidths()).toEqual([CROP_WIDTH, CROP_WIDTH]);
+    expect(shownId()).toBe("c2");
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+    expect(wrapper!.text()).not.toContain(t("editor.nextCaptureWaiting"));
+  });
+
+  it("opens the waiting capture when the current one is closed without saving", async () => {
+    await open(makeCapture());
+    crop();
+    vi.mocked(saveEditedImage).mockRejectedValueOnce(new Error("disk gone"));
+    await arrives(makeCapture({ id: "c2", file_path: "/captures/c2.png" }));
+
+    press("Escape");
+    await flushPromises();
+    // The dialog is teleported to the body.
+    const discard = Array.from(document.body.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === t("editor.closeDialog.discard"),
+    );
+    discard!.click();
+    await flushPromises();
+
+    expect(shownId()).toBe("c2");
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+  });
+
+  it("saves the edits of a library capture as a new capture, without touching its file", async () => {
+    await open(makeCapture({ fresh: false }));
+    crop();
+
+    await arrives(makeCapture({ id: "c2", file_path: "/captures/c2.png" }));
+
+    expect(saveEditedImage).not.toHaveBeenCalled();
+    expect(vi.mocked(saveAsNewCapture).mock.calls.map(([png]) => png[0])).toEqual([CROP_WIDTH]);
+    expect(shownId()).toBe("c2");
+    expect(wrapper!.text()).toContain(t("editor.keptAsNewCapture"));
+  });
+
+  it("saves the edits of a capture just taken over its own file", async () => {
+    await open(makeCapture());
+    crop();
+
+    await arrives(makeCapture({ id: "c2", file_path: "/captures/c2.png" }));
+
+    expect(savedWidths()).toEqual([CROP_WIDTH]);
+    expect(vi.mocked(saveEditedImage).mock.calls[0][0]).toBe("c1");
+    expect(saveAsNewCapture).not.toHaveBeenCalled();
+    expect(shownId()).toBe("c2");
   });
 });
