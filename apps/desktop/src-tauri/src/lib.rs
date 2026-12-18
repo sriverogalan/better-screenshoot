@@ -226,7 +226,6 @@ pub fn run() {
             commands::list_tags,
             commands::get_settings,
             commands::update_settings,
-            commands::reload_settings,
             commands::pick_directory,
             commands::set_launch_at_login,
             commands::launches_at_login,
