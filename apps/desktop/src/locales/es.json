@@ -150,13 +150,15 @@
     "updates": {
       "title": "Actualizaciones",
       "currentVersion": "Versión actual:",
-      "description": "La aplicación busca actualizaciones firmadas al iniciarse y desde esta pantalla.",
+      "description": "Las actualizaciones van firmadas. No se instala nada hasta que tú lo decides.",
       "checkForUpdates": "Buscar actualizaciones",
       "installVersion": "Instalar v{version}",
       "updateNow": "Actualizar ahora",
       "later": "Más tarde",
       "downloadingAction": "Descargando…",
       "dismissNotification": "Descartar notificación de actualización",
+      "automatic": "Buscar actualizaciones automáticamente",
+      "automaticDescription": "Consulta GitHub, donde se publican las versiones nuevas, al iniciarse y una vez al día.",
       "status": {
         "checking": "Buscando actualizaciones…",
         "downloading": "Descargando actualización…",
@@ -391,7 +393,8 @@
       "openSettings": "Abrir Ajustes del sistema",
       "next": "Continuar",
       "waiting": "Esperando permiso…",
-      "skip": "Omitir (sin pantalla detectada)"
+      "later": "Configurar más tarde",
+      "laterHint": "No podrás capturar hasta que permitas la grabación de pantalla. La biblioteca te indicará cómo hacerlo."
     },
     "stepAutostart": {
       "title": "Iniciar al arrancar",
@@ -421,6 +424,7 @@
     "recentCaptures": "Capturas recientes",
     "history": "Historial",
     "settings": "Ajustes",
+    "updateAvailable": "La versión {version} está disponible",
     "quit": "Salir",
     "copy": "Copiar",
     "revealInFinder": "Mostrar en Finder"

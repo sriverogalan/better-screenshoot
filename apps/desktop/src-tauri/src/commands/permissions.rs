@@ -85,7 +85,16 @@ fn macos_request_screen_capture() -> bool {
     true
 }
 
+/// The program macOS has to allow when running from `pnpm dev`. A published build has no
+/// use for it, and showing it there only confuses.
 fn dev_binary_hint() -> Option<String> {
+    dev_binary_hint_for(cfg!(debug_assertions))
+}
+
+fn dev_binary_hint_for(debug_build: bool) -> Option<String> {
+    if !debug_build {
+        return None;
+    }
     std::env::current_exe()
         .ok()
         .map(|path| path.display().to_string())
@@ -358,6 +367,12 @@ pub fn open_system_screenshot_shortcuts_settings() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_development_build_names_its_binary() {
+        assert_eq!(dev_binary_hint_for(false), None);
+        assert!(dev_binary_hint_for(true).is_some());
+    }
 
     fn granted_by(version: &str) -> GrantRecord {
         GrantRecord {

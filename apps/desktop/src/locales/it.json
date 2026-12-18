@@ -150,13 +150,15 @@
     "updates": {
       "title": "Aggiornamenti",
       "currentVersion": "Versione attuale:",
-      "description": "L'app verifica la presenza di aggiornamenti firmati all'avvio e da questa schermata.",
+      "description": "Gli aggiornamenti sono firmati. Non viene installato nulla finché non lo decidi tu.",
       "checkForUpdates": "Controlla aggiornamenti",
       "installVersion": "Installa v{version}",
       "updateNow": "Aggiorna ora",
       "later": "Più tardi",
       "downloadingAction": "Download…",
       "dismissNotification": "Ignora notifica di aggiornamento",
+      "automatic": "Cerca aggiornamenti automaticamente",
+      "automaticDescription": "Contatta GitHub, dove vengono pubblicate le nuove versioni, all'avvio e una volta al giorno.",
       "status": {
         "checking": "Controllo aggiornamenti…",
         "downloading": "Download aggiornamento…",
@@ -391,7 +393,8 @@
       "openSettings": "Apri Impostazioni di sistema",
       "next": "Continua",
       "waiting": "In attesa del permesso…",
-      "skip": "Salta (nessuno schermo rilevato)"
+      "later": "Configura più tardi",
+      "laterHint": "Le catture non funzioneranno finché non consenti la registrazione dello schermo. La libreria ti mostrerà come fare."
     },
     "stepAutostart": {
       "title": "Avvia all'accesso",
@@ -421,6 +424,7 @@
     "recentCaptures": "Catture recenti",
     "history": "Cronologia",
     "settings": "Impostazioni",
+    "updateAvailable": "La versione {version} è disponibile",
     "quit": "Esci",
     "copy": "Copia",
     "revealInFinder": "Mostra nel Finder"

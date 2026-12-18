@@ -44,6 +44,18 @@ function refusalOf(error: unknown): AppUpdaterStatusCode | undefined {
 let pendingUpdate: Update | null = null;
 let startupCheckScheduled = false;
 let accumulatedBytes = 0;
+let lastAutomaticCheckAt: number | null = null;
+let retryPending = false;
+
+/** The app can stay open for weeks, so it looks again once a day. */
+export const AUTOMATIC_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/**
+ * Timers in a hidden webview are slowed down and stop while the Mac sleeps, so the clock
+ * is read on each tick instead of trusting one long timer.
+ */
+const AUTOMATIC_CHECK_TICK_MS = 60 * 60 * 1000;
+/** A check that falls during a capture waits for it to end. */
+const AUTOMATIC_CHECK_RETRY_MS = 60 * 1000;
 
 const updateAvailable = computed(
   () => phase.value === "available" && updateSummary.value !== null,
@@ -117,6 +129,11 @@ export function useAppUpdater() {
     } catch (error) {
       pendingUpdate = null;
       updateSummary.value = null;
+      // Nobody asked for this check, so there is no one to show the failure to.
+      if (options.silent) {
+        setPhase("idle");
+        return false;
+      }
       setPhase("error");
       statusCode.value = error instanceof Error ? null : "checkFailed";
       errorMessage.value = error instanceof Error ? error.message : null;
@@ -172,19 +189,40 @@ export function useAppUpdater() {
     captureSessionActive.value = active;
   }
 
-  function scheduleStartupCheck(delayMs = 5000) {
+  /**
+   * Looks for a new version a few seconds after start and then once a day, while
+   * `isEnabled` says so. It only looks: installing always waits for the user's click.
+   */
+  function scheduleStartupCheck(delayMs = 5000, isEnabled: () => boolean = () => true) {
     if (startupCheckScheduled || !isUpdaterSupported()) {
       return;
     }
 
     startupCheckScheduled = true;
 
-    window.setTimeout(() => {
-      if (captureSessionActive.value) {
+    const due = () =>
+      lastAutomaticCheckAt === null ||
+      Date.now() - lastAutomaticCheckAt >= AUTOMATIC_CHECK_INTERVAL_MS;
+
+    const tick = () => {
+      if (!isEnabled() || !due()) return;
+      if (captureSessionActive.value || updating.value) {
+        if (!retryPending) {
+          retryPending = true;
+          window.setTimeout(() => {
+            retryPending = false;
+            tick();
+          }, AUTOMATIC_CHECK_RETRY_MS);
+        }
         return;
       }
-
+      lastAutomaticCheckAt = Date.now();
       void checkForUpdates({ silent: true });
+    };
+
+    window.setTimeout(() => {
+      tick();
+      window.setInterval(tick, AUTOMATIC_CHECK_TICK_MS);
     }, delayMs);
   }
 
