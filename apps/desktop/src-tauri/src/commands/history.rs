@@ -566,25 +566,3 @@ mod tests {
         );
     }
 }
-
-/// Migrations for the SQL plugin.
-///
-/// Only the initial table lives here. Later columns are added by [`ensure_schema`],
-/// which is idempotent: SQLite has no `ADD COLUMN IF NOT EXISTS`, so a migration would
-/// fail on a database that already has the column.
-pub fn migrations() -> Vec<tauri_plugin_sql::Migration> {
-    use tauri_plugin_sql::{Migration, MigrationKind};
-    vec![Migration {
-        version: 1,
-        description: "create captures table",
-        sql: "CREATE TABLE IF NOT EXISTS captures (
-            id TEXT PRIMARY KEY,
-            file_path TEXT NOT NULL,
-            width INTEGER NOT NULL,
-            height INTEGER NOT NULL,
-            created_at TEXT NOT NULL,
-            tags TEXT NOT NULL DEFAULT '[]'
-        );",
-        kind: MigrationKind::Up,
-    }]
-}
