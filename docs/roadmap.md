@@ -30,7 +30,7 @@ Ideas, not promises. Nothing here is built until it ships in a release, and the 
 - No video editor to compete with CleanShot (auto zoom, camera, motion blur).
 - No redaction or search through an external AI service. macOS Vision does it on the Mac.
 - Nothing that is free today becomes paid.
-- No Cloud or Team features announced before they are built.
+- No feature announced before it is built.
 - Do not replace the macOS region selector. The own selector stays an option.
 
 See [decisions.md](decisions.md) for the decisions behind these rules.
