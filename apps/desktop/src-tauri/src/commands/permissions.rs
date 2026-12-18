@@ -303,10 +303,6 @@ pub fn reset_screen_capture_permission(app: AppHandle) -> Result<(), String> {
 }
 
 #[cfg(target_os = "macos")]
-const SYSTEM_SCREENSHOT_SHORTCUTS_URL: &str =
-    "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Screenshots";
-
-#[cfg(target_os = "macos")]
 const SCREEN_RECORDING_PRIVACY_URL: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
 
@@ -314,15 +310,6 @@ const SCREEN_RECORDING_PRIVACY_URL: &str =
 pub fn open_screen_recording_settings() -> Result<(), String> {
     std::process::Command::new("open")
         .arg(SCREEN_RECORDING_PRIVACY_URL)
-        .spawn()
-        .map_err(|_| app_error("openSystemSettingsFailed"))?;
-    Ok(())
-}
-
-#[tauri::command]
-pub fn open_system_screenshot_shortcuts_settings() -> Result<(), String> {
-    std::process::Command::new("open")
-        .arg(SYSTEM_SCREENSHOT_SHORTCUTS_URL)
         .spawn()
         .map_err(|_| app_error("openSystemSettingsFailed"))?;
     Ok(())
