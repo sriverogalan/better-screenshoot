@@ -70,6 +70,9 @@ function fieldProblem(key: keyof HotkeyConfig): string | null {
     return t("settings.hotkeys.alreadyUsed", { action: fieldLabel(conflict.value.other) });
   }
   if (isCaptureHotkeyLocked(key)) return null;
+  // Saved before duplicates were refused: only one of the two can work.
+  const saved = findHotkeyConflict(settings.value.hotkeys, key, settings.value.hotkeys[key]);
+  if (saved) return t("settings.hotkeys.alreadyUsed", { action: fieldLabel(saved) });
   if (failedKeys.value.includes(key)) return t("settings.hotkeys.registrationFailed");
   if (!hotkeyHasModifier(settings.value.hotkeys[key])) return t("settings.hotkeys.missingModifier");
   return null;
