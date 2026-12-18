@@ -8,7 +8,6 @@ import PinView from "../views/PinView.vue";
 import CountdownView from "../views/CountdownView.vue";
 import RecorderFrameView from "../views/RecorderFrameView.vue";
 import RecorderView from "../views/RecorderView.vue";
-import WindowPickerView from "../views/WindowPickerView.vue";
 import GeneralSettingsView from "../views/settings/GeneralSettingsView.vue";
 import CaptureSettingsView from "../views/settings/CaptureSettingsView.vue";
 import ShortcutsSettingsView from "../views/settings/ShortcutsSettingsView.vue";
@@ -25,7 +24,6 @@ const router = createRouter({
       children: [
         { path: "", redirect: "/history" },
         { path: "history", component: HistoryView },
-        { path: "capture-window", component: WindowPickerView },
         { path: "settings", redirect: "/settings/general" },
         { path: "settings/general", component: GeneralSettingsView },
         { path: "settings/capture", component: CaptureSettingsView },

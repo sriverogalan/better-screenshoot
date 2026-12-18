@@ -51,7 +51,6 @@ export interface SystemScreenshotShortcut {
 }
 
 export interface SystemCaptureStatus {
-  platform_supported: boolean;
   mode: SystemCaptureMode;
   effective_mode: SystemCaptureMode;
   drift_detected: boolean;
@@ -65,10 +64,6 @@ export interface SystemCaptureModeResult {
   messageCode: string;
   status: SystemCaptureStatus;
   settings: AppSettings;
-}
-
-export async function openSystemScreenshotShortcutsSettings(): Promise<void> {
-  return invoke("open_system_screenshot_shortcuts_settings");
 }
 
 export async function getSystemCaptureStatus(): Promise<SystemCaptureStatus> {
@@ -266,17 +261,6 @@ export async function pickDirectory(
   return invoke("pick_directory", { current: current ?? null });
 }
 
-export interface LicenseValidationResult {
-  valid: boolean;
-  tier: string;
-  expiresAt: string | null;
-  messageCode: string;
-}
-
-export async function validateLicenseKey(key: string): Promise<LicenseValidationResult> {
-  return invoke("validate_license_key", { key });
-}
-
 export async function setLaunchAtLogin(enabled: boolean): Promise<void> {
   return invoke("set_launch_at_login", { enabled });
 }
@@ -288,7 +272,6 @@ export async function launchesAtLogin(): Promise<boolean> {
 export interface ExtractedText {
   text: string;
   blocks: number;
-  supported: boolean;
 }
 
 export async function extractText(png: Uint8Array): Promise<ExtractedText> {
@@ -300,37 +283,12 @@ export async function dismissMenubarPanel(): Promise<void> {
   await invoke("dismiss_menubar_panel");
 }
 
-export async function ocrSupported(): Promise<boolean> {
-  return invoke("ocr_supported");
-}
-
-export async function desktopCleanupSupported(): Promise<boolean> {
-  return invoke("desktop_cleanup_supported");
-}
-
 export async function copyTextToClipboard(text: string): Promise<void> {
   return invoke("copy_text_to_clipboard", { text });
 }
 
 export async function pinCaptureData(png: Uint8Array): Promise<void> {
   return invoke("pin_capture_data", png);
-}
-
-export interface CaptureWindowEntry {
-  id: number;
-  title: string;
-  app_name: string;
-  width: number;
-  height: number;
-  on_current_space: boolean;
-}
-
-export async function listCaptureWindows(): Promise<CaptureWindowEntry[]> {
-  return invoke("list_capture_windows");
-}
-
-export async function captureListedWindow(windowId: number): Promise<void> {
-  return invoke("capture_listed_window", { windowId });
 }
 
 export async function pinCapture(filePath: string): Promise<void> {

@@ -74,22 +74,12 @@ fn write_create_desktop(value: bool) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
-fn write_create_desktop(_value: bool) -> Result<(), String> {
-    Err("hiding desktop icons is only available on macOS".into())
-}
-
 #[cfg(target_os = "macos")]
 fn delete_create_desktop() -> Result<(), String> {
     // Restores the "never configured" state for users who had not touched it.
     let _ = Command::new("defaults")
         .args(["delete", FINDER_DOMAIN, CREATE_DESKTOP_KEY])
         .status();
-    Ok(())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn delete_create_desktop() -> Result<(), String> {
     Ok(())
 }
 
@@ -104,11 +94,6 @@ fn restart_finder() -> Result<(), String> {
         return Err("could not restart Finder".into());
     }
     Ok(())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn restart_finder() -> Result<(), String> {
-    Err("hiding desktop icons is only available on macOS".into())
 }
 
 /// Puts the user's desktop back exactly as it was.

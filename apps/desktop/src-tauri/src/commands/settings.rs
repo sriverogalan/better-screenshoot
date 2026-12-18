@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::shortcuts::register_hotkeys;
-use crate::state::{load_settings, save_settings, AppSettings, AppState};
+use crate::state::{save_settings, AppSettings, AppState};
 
 #[tauri::command]
 pub async fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, String> {
@@ -54,16 +54,4 @@ pub async fn update_settings(
 /// so the editor and the menu bar panel do not wait for a restart.
 pub fn announce_settings(app: &AppHandle, settings: &AppSettings) {
     let _ = app.emit("settings-changed", settings);
-}
-
-#[tauri::command]
-pub async fn reload_settings(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<AppSettings, String> {
-    load_settings(&app, &state)?;
-    register_hotkeys(&app)?;
-    let loaded = state.settings.lock().map_err(|e| e.to_string())?.clone();
-    announce_settings(&app, &loaded);
-    Ok(loaded)
 }

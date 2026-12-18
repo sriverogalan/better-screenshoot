@@ -62,28 +62,6 @@ describe("deriveCapturePermissionPresentation", () => {
     )
   })
 
-  it("returns unknown impact when no displays are detected on unsupported status", () => {
-    expectPresentation(
-      deriveCapturePermissionPresentation(
-        status({
-          displays_found: 0,
-          screen_capture_granted: false,
-          messageCode: "noDisplaysDetected",
-          messageParams: null,
-        }),
-      ),
-      {
-        status: "unknown",
-        messageCode: "noDisplaysDetected",
-        messageParams: null,
-        impactCode: "settings.capturePermissionImpact.unknown",
-        devBinaryPath: null,
-        showPermissionRequest: true,
-        showRepairAction: false,
-      },
-    )
-  })
-
   it("returns repair-needed impact when macOS reports granted permission but no displays", () => {
     expectPresentation(
       deriveCapturePermissionPresentation(
