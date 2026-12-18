@@ -40,6 +40,16 @@ describe("tauri integration contracts", () => {
     });
   });
 
+  it("saves as a new capture by sending no capture id", async () => {
+    invokeMock.mockResolvedValue(undefined);
+    const { saveAsNewCapture } = await import("./tauri");
+    const png = new Uint8Array([1, 2, 3]);
+
+    await saveAsNewCapture(png);
+
+    expect(invokeMock).toHaveBeenCalledWith("save_edited_image", png);
+  });
+
   it("gives an edited file a different URL, so the old one is not shown", async () => {
     const { captureFileSrc } = await import("./tauri");
 
