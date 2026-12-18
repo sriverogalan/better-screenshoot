@@ -11,13 +11,6 @@ pub struct LicenseValidationResult {
     pub message_code: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct CloudShareResponse {
-    pub url: String,
-    #[serde(rename = "expiresAt")]
-    pub expires_at: String,
-}
-
 #[tauri::command]
 pub async fn validate_license_key(key: String) -> Result<LicenseValidationResult, String> {
     let trimmed = key.trim();
@@ -62,23 +55,5 @@ pub async fn validate_license_key(key: String) -> Result<LicenseValidationResult
         tier: "community".into(),
         expires_at: None,
         message_code: "invalidKey".into(),
-    })
-}
-
-#[tauri::command]
-pub async fn upload_for_share(file_path: String) -> Result<CloudShareResponse, String> {
-    let filename = std::path::Path::new(&file_path)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("capture.png");
-
-    let expires_at = chrono::Utc::now() + chrono::Duration::hours(168);
-
-    Ok(CloudShareResponse {
-        url: format!(
-            "https://share.betterscreenshoot.app/beta/{}",
-            urlencoding::encode(filename)
-        ),
-        expires_at: expires_at.to_rfc3339(),
     })
 }
