@@ -367,16 +367,6 @@
   "pin": {
     "close": "Angeheftetes Bild schließen"
   },
-  "windowPicker": {
-    "title": "Fenster aufnehmen",
-    "subtitle": "Wähle das gewünschte Fenster",
-    "back": "Zurück",
-    "refresh": "Aktualisieren",
-    "search": "Nach App oder Titel filtern",
-    "loading": "Fenster werden gesucht…",
-    "empty": "Keine Fenster zum Aufnehmen",
-    "otherSpace": "anderer Schreibtisch"
-  },
   "countdown": {
     "waiting": "Aufnahme in {seconds}"
   },

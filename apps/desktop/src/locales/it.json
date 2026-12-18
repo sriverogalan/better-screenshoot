@@ -367,16 +367,6 @@
   "pin": {
     "close": "Chiudi immagine fissata"
   },
-  "windowPicker": {
-    "title": "Cattura finestra",
-    "subtitle": "Scegli la finestra che vuoi",
-    "back": "Indietro",
-    "refresh": "Aggiorna",
-    "search": "Filtra per app o titolo",
-    "loading": "Ricerca finestre…",
-    "empty": "Nessuna finestra da catturare",
-    "otherSpace": "un altro desktop"
-  },
   "countdown": {
     "waiting": "Cattura tra {seconds}"
   },

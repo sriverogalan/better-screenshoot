@@ -305,23 +305,6 @@ export async function pinCaptureData(png: Uint8Array): Promise<void> {
   return invoke("pin_capture_data", png);
 }
 
-export interface CaptureWindowEntry {
-  id: number;
-  title: string;
-  app_name: string;
-  width: number;
-  height: number;
-  on_current_space: boolean;
-}
-
-export async function listCaptureWindows(): Promise<CaptureWindowEntry[]> {
-  return invoke("list_capture_windows");
-}
-
-export async function captureListedWindow(windowId: number): Promise<void> {
-  return invoke("capture_listed_window", { windowId });
-}
-
 export async function pinCapture(filePath: string): Promise<void> {
   return invoke("pin_capture", { filePath });
 }

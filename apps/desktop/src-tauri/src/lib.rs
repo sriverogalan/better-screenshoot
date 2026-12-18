@@ -204,7 +204,6 @@ pub fn run() {
             commands::save_edited_image,
             commands::export_edited_image,
             commands::read_capture_data_url,
-            commands::list_capture_windows,
             commands::pin_capture,
             commands::pin_capture_data,
             commands::close_pin_window,
@@ -241,7 +240,6 @@ pub fn run() {
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
             shortcuts::get_hotkey_failures,
-            shortcuts::capture_listed_window,
             tray::update_tray_tooltip,
             update_guard::prepare_update,
         ])

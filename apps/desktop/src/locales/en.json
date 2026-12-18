@@ -367,16 +367,6 @@
   "pin": {
     "close": "Close pinned image"
   },
-  "windowPicker": {
-    "title": "Capture window",
-    "subtitle": "Pick the window you want",
-    "back": "Back",
-    "refresh": "Refresh",
-    "search": "Filter by app or title",
-    "loading": "Looking for windows…",
-    "empty": "No windows to capture",
-    "otherSpace": "another desktop"
-  },
   "countdown": {
     "waiting": "Capturing in {seconds}"
   },

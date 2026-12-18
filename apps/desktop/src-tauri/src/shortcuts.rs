@@ -229,25 +229,6 @@ fn start_window_capture(app: &AppHandle) {
     });
 }
 
-/// Captures the window chosen in that list.
-#[tauri::command]
-pub fn capture_listed_window(app: AppHandle, window_id: u64) {
-    run_capture(&app, move |app, session| async move {
-        if !wait_for_delay(&app, session).await {
-            return Ok(None);
-        }
-        tauri::async_runtime::spawn_blocking(move || {
-            app.state::<AppState>()
-                .provider
-                .capture_window(window_id)
-                .map(Some)
-                .map_err(|error| error.to_string())
-        })
-        .await
-        .map_err(|error| error.to_string())?
-    });
-}
-
 /// Opens the region overlay for a tool that needs coordinates.
 fn start_region_tool(app: &AppHandle, tool: &str) {
     if capture_session::is_active() {

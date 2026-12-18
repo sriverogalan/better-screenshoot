@@ -367,16 +367,6 @@
   "pin": {
     "close": "Cerrar imagen fijada"
   },
-  "windowPicker": {
-    "title": "Capturar ventana",
-    "subtitle": "Elige la ventana que quieres",
-    "back": "Volver",
-    "refresh": "Actualizar",
-    "search": "Filtrar por app o título",
-    "loading": "Buscando ventanas…",
-    "empty": "No hay ventanas para capturar",
-    "otherSpace": "otro escritorio"
-  },
   "countdown": {
     "waiting": "Capturando en {seconds}"
   },
