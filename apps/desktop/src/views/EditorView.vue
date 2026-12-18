@@ -115,7 +115,13 @@ async function loadPending() {
     keptAsNew = !current.fresh;
   }
 
-  await show(next);
+  // Captures already waiting go first.
+  if (waiting.value.length > 0) {
+    waiting.value.push(next);
+    await show(waiting.value.shift()!);
+  } else {
+    await show(next);
+  }
   if (keptAsNew) notify(t("editor.keptAsNewCapture"), 6000);
 }
 
@@ -140,8 +146,10 @@ async function keepBeforeLeaving(current: SavedCapture): Promise<boolean> {
 async function show(next: SavedCapture) {
   reset();
   capture.value = next;
-  autoSaveFailed.value = false;
-  if (next.fresh && !next.in_library) void checkAutoSave(next);
+  const unsaved = next.fresh && !next.in_library;
+  // What this window knows now, corrected once the current setting is read.
+  autoSaveFailed.value = unsaved && settingsStore.settings.auto_save;
+  if (unsaved) void checkAutoSave(next);
   if (!isGifPath(next.file_path)) await lifecycle.loadCapture(next);
 }
 
@@ -543,9 +551,13 @@ onUnmounted(() => {
 
     <AppDialog
       :open="dialog === 'close'"
-      :title="isDirty ? t('editor.closeDialog.title') : t('editor.closeDialog.unsavedTitle')"
+      :title="
+        autoSaveFailed ? t('editor.closeDialog.unsavedTitle') : t('editor.closeDialog.title')
+      "
       :description="
-        isDirty ? t('editor.closeDialog.description') : t('editor.closeDialog.unsavedDescription')
+        autoSaveFailed
+          ? t('editor.closeDialog.unsavedDescription')
+          : t('editor.closeDialog.description')
       "
       @close="dialog = null"
     >
