@@ -222,6 +222,11 @@ export async function updateSettings(settings: AppSettings): Promise<AppSettings
   return invoke("update_settings", { settings });
 }
 
+/** Settings keys of the global shortcuts macOS refused, usually taken by another app. */
+export async function getHotkeyFailures(): Promise<Array<keyof HotkeyConfig>> {
+  return invoke("get_hotkey_failures");
+}
+
 // Edited images go to the backend as raw PNG bytes: a full-screen capture as base64 inside
 // JSON took seconds.
 

@@ -125,10 +125,15 @@
       "recording": "Registrazione…",
       "pressKeys": "Premi i tasti",
       "clickToRecord": "Clicca per registrare",
-      "footer": "Fai clic su una scorciatoia e premi la nuova combinazione di tasti. Premi Esc per annullare.",
+      "footer": "Fai clic su una scorciatoia e premi i nuovi tasti. Includi ⌘, ⌃ o ⌥, oppure usa un tasto da F1 a F20. Esc annulla e Backspace rimuove la scorciatoia.",
       "captureWindow": "Cattura finestra",
       "captureScroll": "Cattura con scroll",
-      "captureGif": "Registra GIF"
+      "captureGif": "Registra GIF",
+      "needsModifier": "Aggiungi ⌘, ⌃ o ⌥",
+      "alreadyUsed": "Già usata da «{action}». Scegli un'altra combinazione.",
+      "registrationFailed": "macOS non ha accettato questa scorciatoia. Probabilmente la usa un'altra app. Scegli un'altra combinazione.",
+      "missingModifier": "Senza ⌘, ⌃ o ⌥, questo tasto smette di funzionare nelle altre app. Registra una nuova scorciatoia.",
+      "restoreDefaults": "Ripristina scorciatoie originali"
     },
     "license": {
       "currentPlan": "Piano attuale:",
