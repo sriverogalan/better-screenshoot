@@ -3,7 +3,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="${GITHUB_REPO:-sriverogalan/better-screenshoot}"
-KEY_PATH="${TAURI_SIGNING_PRIVATE_KEY_PATH:-$ROOT/.tauri/better-screenshoot.key}"
+# The updater key the app trusts (see docs/signing.md). Never the old copy in .tauri/.
+KEY_PATH="${TAURI_SIGNING_PRIVATE_KEY_PATH:-$HOME/.tauri/better-screenshoot.key}"
+KEY_PASSWORD_FILE="$HOME/.better-screenshoot-signing/updater/password.txt"
 STAGING="$ROOT/.release-staging"
 ALL_ARCH=false
 DRAFT=true
@@ -28,7 +30,10 @@ Examples:
   ./scripts/release-mac.sh v0.2.1
   ./scripts/release-mac.sh v0.2.1 --all-arch --publish
 
-Requires: git checkout on main, pnpm, gh, rustup targets, signing key at .tauri/better-screenshoot.key
+Requires: git checkout on main, pnpm, gh, rustup targets, and the updater key at
+~/.tauri/better-screenshoot.key (or TAURI_SIGNING_PRIVATE_KEY_PATH). The script stops if
+that key is not the one in tauri.conf.json. The key password comes from
+TAURI_SIGNING_PRIVATE_KEY_PASSWORD, or else ~/.better-screenshoot-signing/updater/password.txt.
 
 Signs with the project's certificate when MACOS_CERTIFICATE and MACOS_CERTIFICATE_PASSWORD
 are set, and ad-hoc otherwise (see docs/signing.md).
@@ -86,12 +91,15 @@ if ! gh auth status >/dev/null 2>&1; then
   exit 1
 fi
 
+EXPECTED_KEY_ID="$(node "$ROOT/scripts/updater-key.mjs" expected "$ROOT/apps/desktop/src-tauri/tauri.conf.json")"
+
 if [[ ! -f "$KEY_PATH" ]]; then
-  echo "Signing key not found: $KEY_PATH" >&2
-  echo "Generate one with:" >&2
-  echo "  pnpm --filter @better-screenshoot/desktop tauri signer generate --ci -w .tauri/better-screenshoot.key" >&2
+  echo "Updater key not found: $KEY_PATH" >&2
+  echo "Use the key with ID $EXPECTED_KEY_ID, the one in tauri.conf.json (see docs/signing.md)." >&2
+  echo "Do not generate a new key: installed apps would refuse every update signed with it." >&2
   exit 1
 fi
+KEY_PATH="$(cd "$(dirname "$KEY_PATH")" && pwd)/$(basename "$KEY_PATH")"
 
 if ! git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "Not a git repository." >&2
@@ -127,6 +135,28 @@ else
       ;;
   esac
 fi
+
+if [[ -z "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD+set}" && -f "$KEY_PASSWORD_FILE" ]]; then
+  TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat "$KEY_PASSWORD_FILE")"
+  export TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+fi
+
+# Sign a small file and compare the key ID in the signature with tauri.conf.json, so a
+# wrong key stops here and not in every installed app. The key itself is never printed.
+KEY_CHECK_DIR="$(mktemp -d)"
+echo "Better Screenshoot updater key check" > "$KEY_CHECK_DIR/check"
+if ! (cd "$ROOT" && env -u TAURI_SIGNING_PRIVATE_KEY pnpm --silent --filter @better-screenshoot/desktop \
+  tauri signer sign -f "$KEY_PATH" "$KEY_CHECK_DIR/check" >/dev/null); then
+  rm -rf "$KEY_CHECK_DIR"
+  echo "Could not sign with $KEY_PATH. Check TAURI_SIGNING_PRIVATE_KEY_PASSWORD." >&2
+  exit 1
+fi
+if ! node "$ROOT/scripts/updater-key.mjs" check "$ROOT/apps/desktop/src-tauri/tauri.conf.json" \
+  "$KEY_CHECK_DIR/check.sig" "$KEY_PATH"; then
+  rm -rf "$KEY_CHECK_DIR"
+  exit 1
+fi
+rm -rf "$KEY_CHECK_DIR"
 
 export CARGO_TARGET_DIR="$ROOT/apps/desktop/src-tauri/target"
 export TAURI_SIGNING_PRIVATE_KEY="$(cat "$KEY_PATH")"
