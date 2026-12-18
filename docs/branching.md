@@ -19,7 +19,7 @@
    git pull origin develop
    git checkout -b feat/my-change
    ```
-2. Small, descriptive commits (Conventional Commits: `feat:`, `fix:`, `chore:`…).
+2. Small, descriptive commits (Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `ci:`, `test:`, `refactor:`). One PR has one goal.
 3. Open a PR to `develop` (or `main` for hotfixes). Title: `[better-screenshoot] Clear description`.
 4. Wait for green CI (`sync-version`, `frontend`, `rust` → `ci-success`).
 5. Merge (squash recommended for a clean history).
