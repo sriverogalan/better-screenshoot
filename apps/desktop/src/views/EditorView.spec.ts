@@ -247,3 +247,35 @@ describe("EditorView: the file and what is shown", () => {
     expect(savedWidths()).toEqual([CROP_WIDTH]);
   });
 });
+
+describe("EditorView: before the image has loaded", () => {
+  beforeEach(() => {
+    vi.mocked(loadCaptureImage).mockReturnValue(new Promise(() => {}));
+  });
+
+  it("copies the file with ⌘C", async () => {
+    await open(makeCapture());
+    command("c");
+    await flushPromises();
+
+    expect(copyCaptureFile).toHaveBeenCalledWith("/captures/c1.png");
+  });
+
+  it("closes a capture already in the library with ⌘S", async () => {
+    await open(makeCapture());
+    command("s");
+    await flushPromises();
+
+    expect(saveEditedImage).not.toHaveBeenCalled();
+    expect(closeEditorWindow).toHaveBeenCalled();
+  });
+
+  it("waits for the image to save a capture that is not in the library yet", async () => {
+    await open(makeCapture({ in_library: false }));
+    command("s");
+    await flushPromises();
+
+    expect(saveEditedImage).not.toHaveBeenCalled();
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+  });
+});

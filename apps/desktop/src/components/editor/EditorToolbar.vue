@@ -22,6 +22,10 @@ const props = defineProps<{
   isGif: boolean;
   busy: boolean;
   ready: boolean;
+  /** Copy works from the file, before the image has loaded. */
+  canCopy?: boolean;
+  /** Save works from the file, before the image has loaded. */
+  canSave?: boolean;
   width: number;
   height: number;
   zoomPercent: number;
@@ -52,6 +56,8 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const disabled = computed(() => props.busy || !props.ready);
+const copyDisabled = computed(() => props.busy || !(props.ready || props.canCopy));
+const saveDisabled = computed(() => props.busy || !(props.ready || props.canSave));
 
 const iconButton =
   "inline-flex size-7 items-center justify-center rounded-lg text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-30";
@@ -160,7 +166,7 @@ const iconButton =
             </AppButton>
           </AppTooltip>
           <AppTooltip :label="`${t('editor.copyHint')} (⌘C)`">
-            <AppButton class="min-w-[92px]" :disabled="disabled" @click="emit('copy')">
+            <AppButton class="min-w-[92px]" :disabled="copyDisabled" @click="emit('copy')">
               <IconCheck v-if="copied" class="size-3.5 text-success" stroke-width="2.5" />
               <IconCopy v-else class="size-3.5" stroke-width="2" />
               {{ copied ? t("editor.copied") : t("editor.copy") }}
@@ -176,7 +182,7 @@ const iconButton =
           <AppTooltip v-else :label="`${t('editor.saveHint')} (⌘S)`">
             <AppButton
               class="!bg-canary !text-ink enabled:hover:!brightness-95"
-              :disabled="disabled"
+              :disabled="saveDisabled"
               @click="emit('save')"
             >
               <IconDeviceFloppy class="size-3.5" stroke-width="2" />
