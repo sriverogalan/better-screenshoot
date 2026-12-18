@@ -79,14 +79,6 @@ pub fn run() {
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(
-            tauri_plugin_sql::Builder::default()
-                .add_migrations(
-                    "sqlite:better-screenshoot.db",
-                    commands::history::migrations(),
-                )
-                .build(),
-        )
         .plugin(single_instance(|app, args, _cwd| {
             if let Some(url) = args.iter().find(|a| a.starts_with("betterscreenshoot://")) {
                 // `noop` is the wake-up below, not a user action.
