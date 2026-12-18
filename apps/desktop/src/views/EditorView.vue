@@ -72,8 +72,8 @@ const isGif = computed(() => !!capture.value && isGifPath(capture.value.file_pat
 const gifSrc = computed(() =>
   capture.value && isGif.value ? captureFileSrc(capture.value.file_path) : "",
 );
-/** There is something on the image that its file does not have. */
-const isEdited = computed(() => annotations.value.length > 0 || crop.value !== null);
+/** The file on disk is what the editor shows, so it can be used as it is. */
+const showsFile = computed(() => isGif.value || history.matchesFile.value);
 const isDirty = computed(
   () => !isGif.value && (history.hasUnsavedEdits.value || !!textEditor.value?.value.trim()),
 );
@@ -177,9 +177,9 @@ function flashCopied() {
  */
 async function keepEdits(png: Uint8Array) {
   const current = capture.value!;
-  if (current.fresh && current.in_library && history.hasUnsavedEdits.value) {
+  if (current.fresh && current.in_library && !history.matchesFile.value) {
     await saveEditedImage(current.id, png);
-    history.markClean();
+    history.markWritten();
   }
 }
 
@@ -187,7 +187,7 @@ function copy() {
   return run(async () => {
     const current = capture.value!;
     editing.commitTextEdit();
-    if (isGif.value || !isEdited.value) {
+    if (showsFile.value) {
       await copyCaptureFile(current.file_path);
     } else {
       const png = await renderPng();
@@ -204,10 +204,12 @@ function save() {
   return run(async () => {
     const current = capture.value!;
     editing.commitTextEdit();
-    if (isEdited.value || !current.in_library) {
+    const changed = !showsFile.value;
+    if (changed || !current.in_library) {
       const png = await renderPng();
       await saveEditedImage(current.id, png);
-      if (current.fresh && isEdited.value && settingsStore.settings.auto_copy) {
+      // The clipboard may still hold an earlier version, copied before an undo.
+      if (current.fresh && changed && settingsStore.settings.auto_copy) {
         await copyEditedImage(png);
       }
     }
@@ -262,7 +264,7 @@ function copyText() {
 function pin() {
   return run(async () => {
     editing.commitTextEdit();
-    if (isEdited.value) {
+    if (!showsFile.value) {
       const png = await renderPng();
       await pinCaptureData(png);
       await keepEdits(png);
