@@ -133,7 +133,7 @@ System Settings → Privacy & Security → Screen Recording → enable Better Sc
 macOS kept the permission for the previous version. Open the library and press **Repair permission**: macOS asks once more and the app restarts.
 
 **Global shortcuts do not respond**  
-Open Settings → Global shortcuts. A shortcut that macOS refused shows a warning on its row: another app is probably using that combination, so record a different one. Global shortcuts do not need the Accessibility permission.
+Open Settings → Global shortcuts. A shortcut that macOS refused shows a warning on its row; record a different combination. If no row shows a warning, another app may still be catching those keys first, so try a different combination as well. Global shortcuts do not need the Accessibility permission.
 
 **Where your history and settings are**  
 In `~/Library/Application Support/com.betterscreenshoot.app`. Before each in-app update the app copies them to `~/Library/Application Support/Better Screenshoot Backups` and keeps the last three copies. If the data goes missing in an update, the next start restores it; if it goes missing later, the app asks first. To remove everything, delete both folders.
