@@ -295,7 +295,6 @@
     "macosPermissionStale": "Better Screenshoot a été mis à jour et macOS n'applique plus son autorisation d'enregistrement de l'écran, même si Réglages Système l'affiche comme activée. Réparez-la pour capturer à nouveau : macOS redemandera l'accès et l'app redémarrera.",
     "macosPermissionUnknown": "Impossible de confirmer l'autorisation d'enregistrement de l'écran, les captures sont donc suspendues. Si Better Screenshoot est déjà activé dans Réglages Système, redémarrez-le.",
     "macosDevBinaryHint": " Si vous utilisez `pnpm dev`, autorisez aussi le binaire dans target/debug/better-screenshoot.",
-    "noDisplaysDetected": "Aucun écran détecté.",
     "systemCapturesRestored": "Captures système restaurées.",
     "alreadyIndependent": "Les raccourcis Better Screenshoot sont déjà utilisés.",
     "alreadyReplaced": "Les captures système sont déjà remplacées.",
