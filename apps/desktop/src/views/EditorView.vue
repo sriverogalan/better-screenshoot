@@ -482,7 +482,9 @@ onUnmounted(() => {
           {{ t("editor.closeDialog.discard") }}
         </AppButton>
         <AppButton @click="dialog = null">{{ t("common.cancel") }}</AppButton>
-        <AppButton variant="primary" @click="save">{{ t("editor.save") }}</AppButton>
+        <AppButton variant="primary" data-autofocus @click="save">
+          {{ t("editor.save") }}
+        </AppButton>
       </template>
     </AppDialog>
 
@@ -493,7 +495,7 @@ onUnmounted(() => {
       @close="dialog = null"
     >
       <template #footer>
-        <AppButton @click="dialog = null">{{ t("common.cancel") }}</AppButton>
+        <AppButton data-autofocus @click="dialog = null">{{ t("common.cancel") }}</AppButton>
         <AppButton variant="danger" @click="remove">{{ t("editor.delete") }}</AppButton>
       </template>
     </AppDialog>
