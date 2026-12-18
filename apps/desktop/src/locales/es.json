@@ -81,7 +81,6 @@
       "integrations": "Integraciones",
       "captureMode": "Modo de captura (macOS)",
       "globalShortcuts": "Atajos globales",
-      "license": "Licencia",
       "setup": "Configuración",
       "appearance": "Apariencia",
       "afterCapture": "Después de capturar"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS no ha aceptado este atajo. Seguramente lo usa otra app. Elige otra combinación.",
       "missingModifier": "Sin ⌘, ⌃ u ⌥, esta tecla deja de funcionar en las demás apps. Graba un atajo nuevo.",
       "restoreDefaults": "Restaurar atajos originales"
-    },
-    "license": {
-      "currentPlan": "Plan actual:",
-      "licenseKey": "Clave de licencia",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Activar licencia",
-      "tierLabels": {
-        "community": "Community (gratis)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Actualizaciones",
@@ -273,56 +260,6 @@
     "description": "Better Screenshoot desactivará los atajos nativos de macOS y los reasignará a sus propias capturas. Guardaremos una copia de seguridad para restaurarlos si cambias de opinión.",
     "willBeDisabled": "Se desactivará",
     "confirm": "Reemplazar atajos del sistema"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Captura de pantalla, ventana y región",
-          "Captura con scroll",
-          "Grabación GIF",
-          "Copiar texto (OCR)",
-          "Fijar en pantalla",
-          "Historial local",
-          "CLI, esquema de URL y atajos globales"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Todo lo de Community",
-          "Temas personalizados"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Todo lo de Pro",
-          "Enlaces compartibles",
-          "50 GB de almacenamiento",
-          "Dominio personalizado",
-          "Caducidad de enlaces"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Todo lo de Cloud",
-          "SSO",
-          "Marca de equipo",
-          "Panel de administración",
-          "Políticas de retención"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Sin clave — modo Community",
-      "validPro": "Licencia Pro válida",
-      "validCloud": "Licencia Cloud válida",
-      "validTeam": "Licencia Team válida",
-      "invalidKey": "Clave de licencia no válida"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Capturar pantalla (⌘⇧3)",

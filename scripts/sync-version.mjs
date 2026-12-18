@@ -40,16 +40,6 @@ const targets = [
     },
   },
   {
-    label: "packages/licensing/package.json",
-    path: join(ROOT, "packages/licensing/package.json"),
-    read() {
-      return readFileSync(this.path, "utf8");
-    },
-    write(content) {
-      writeFileSync(this.path, content);
-    },
-  },
-  {
     label: "packages/shared-types/package.json",
     path: join(ROOT, "packages/shared-types/package.json"),
     read() {

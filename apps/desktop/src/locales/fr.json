@@ -81,7 +81,6 @@
       "integrations": "Intégrations",
       "captureMode": "Mode de capture (macOS)",
       "globalShortcuts": "Raccourcis globaux",
-      "license": "Licence",
       "setup": "Configuration",
       "appearance": "Apparence",
       "afterCapture": "Après la capture"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS n'a pas accepté ce raccourci. Une autre app l'utilise sans doute. Choisissez une autre combinaison.",
       "missingModifier": "Sans ⌘, ⌃ ou ⌥, cette touche ne marche plus dans les autres apps. Enregistrez un nouveau raccourci.",
       "restoreDefaults": "Rétablir les raccourcis par défaut"
-    },
-    "license": {
-      "currentPlan": "Forfait actuel :",
-      "licenseKey": "Clé de licence",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Activer la licence",
-      "tierLabels": {
-        "community": "Community (gratuit)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Mises à jour",
@@ -273,56 +260,6 @@
     "description": "Better Screenshoot désactivera les raccourcis natifs de macOS et les réassignera à ses propres captures. Nous conserverons une sauvegarde pour les restaurer si vous changez d'avis.",
     "willBeDisabled": "Sera désactivé",
     "confirm": "Remplacer les raccourcis système"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Capture d'écran, de fenêtre et de zone",
-          "Capture défilante",
-          "Enregistrement GIF",
-          "Copier le texte (OCR)",
-          "Épingler à l'écran",
-          "Historique local",
-          "CLI, schéma d'URL et raccourcis globaux"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Tout Community",
-          "Thèmes personnalisés"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Tout Pro",
-          "Liens partageables",
-          "50 Go de stockage",
-          "Domaine personnalisé",
-          "Expiration des liens"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Tout Cloud",
-          "SSO",
-          "Image de marque d'équipe",
-          "Panneau d'administration",
-          "Politiques de rétention"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Aucune clé — mode Community",
-      "validPro": "Licence Pro valide",
-      "validCloud": "Licence Cloud valide",
-      "validTeam": "Licence Team valide",
-      "invalidKey": "Clé de licence invalide"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Capturer l'écran (⌘⇧3)",

@@ -81,7 +81,6 @@
       "integrations": "Integrationen",
       "captureMode": "Aufnahmemodus (macOS)",
       "globalShortcuts": "Globale Tastenkürzel",
-      "license": "Lizenz",
       "setup": "Einrichtung",
       "appearance": "Erscheinungsbild",
       "afterCapture": "Nach der Aufnahme"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS hat diesen Kurzbefehl nicht angenommen. Vermutlich nutzt ihn eine andere App. Wähle eine andere Kombination.",
       "missingModifier": "Ohne ⌘, ⌃ oder ⌥ funktioniert diese Taste in anderen Apps nicht mehr. Nimm einen neuen Kurzbefehl auf.",
       "restoreDefaults": "Standard-Kurzbefehle wiederherstellen"
-    },
-    "license": {
-      "currentPlan": "Aktueller Plan:",
-      "licenseKey": "Lizenzschlüssel",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Lizenz aktivieren",
-      "tierLabels": {
-        "community": "Community (kostenlos)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Updates",
@@ -273,56 +260,6 @@
     "description": "Better Screenshoot deaktiviert die nativen macOS-Tastenkürzel und weist sie eigenen Aufnahmen zu. Wir behalten ein Backup, um sie bei Bedarf wiederherzustellen.",
     "willBeDisabled": "Wird deaktiviert",
     "confirm": "System-Tastenkürzel ersetzen"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Bildschirm-, Fenster- und Bereichsaufnahme",
-          "Scrollende Aufnahme",
-          "GIF-Aufnahme",
-          "Text kopieren (OCR)",
-          "Auf dem Bildschirm anheften",
-          "Lokaler Verlauf",
-          "CLI, URL-Schema und globale Tastenkürzel"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Alles aus Community",
-          "Eigene Designs"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Alles aus Pro",
-          "Teilbare Links",
-          "50 GB Speicher",
-          "Eigene Domain",
-          "Link-Ablauf"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Alles aus Cloud",
-          "SSO",
-          "Team-Branding",
-          "Administrationsbereich",
-          "Aufbewahrungsrichtlinien"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Kein Schlüssel — Community-Modus",
-      "validPro": "Gültige Pro-Lizenz",
-      "validCloud": "Gültige Cloud-Lizenz",
-      "validTeam": "Gültige Team-Lizenz",
-      "invalidKey": "Ungültiger Lizenzschlüssel"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Bildschirm aufnehmen (⌘⇧3)",

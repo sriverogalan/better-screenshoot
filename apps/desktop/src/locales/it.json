@@ -81,7 +81,6 @@
       "integrations": "Integrazioni",
       "captureMode": "Modalità di cattura (macOS)",
       "globalShortcuts": "Scorciatoie globali",
-      "license": "Licenza",
       "setup": "Configurazione",
       "appearance": "Aspetto",
       "afterCapture": "Dopo la cattura"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS non ha accettato questa scorciatoia. Probabilmente la usa un'altra app. Scegli un'altra combinazione.",
       "missingModifier": "Senza ⌘, ⌃ o ⌥, questo tasto smette di funzionare nelle altre app. Registra una nuova scorciatoia.",
       "restoreDefaults": "Ripristina scorciatoie originali"
-    },
-    "license": {
-      "currentPlan": "Piano attuale:",
-      "licenseKey": "Chiave di licenza",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Attiva licenza",
-      "tierLabels": {
-        "community": "Community (gratuito)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Aggiornamenti",
@@ -273,56 +260,6 @@
     "description": "Better Screenshoot disattiverà le scorciatoie native di macOS e le riassegnerà alle proprie catture. Conserveremo un backup per ripristinarle se cambi idea.",
     "willBeDisabled": "Sarà disattivato",
     "confirm": "Sostituisci scorciatoie di sistema"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Cattura schermo, finestra e regione",
-          "Cattura con scroll",
-          "Registrazione GIF",
-          "Copia testo (OCR)",
-          "Fissa sullo schermo",
-          "Cronologia locale",
-          "CLI, schema URL e scorciatoie globali"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Tutto di Community",
-          "Temi personalizzati"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Tutto di Pro",
-          "Link condivisibili",
-          "50 GB di archiviazione",
-          "Dominio personalizzato",
-          "Scadenza link"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Tutto di Cloud",
-          "SSO",
-          "Branding del team",
-          "Pannello di amministrazione",
-          "Politiche di conservazione"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Nessuna chiave — modalità Community",
-      "validPro": "Licenza Pro valida",
-      "validCloud": "Licenza Cloud valida",
-      "validTeam": "Licenza Team valida",
-      "invalidKey": "Chiave di licenza non valida"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Cattura schermo (⌘⇧3)",
