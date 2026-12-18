@@ -4,11 +4,18 @@ import { useI18n } from "vue-i18n";
 import { IconCircleCheckFilled, IconLoader2 } from "@tabler/icons-vue";
 import appIcon from "../../assets/app-icon.png";
 import { useAppUpdater } from "../../composables/useAppUpdater";
+import { useSettingsStore } from "../../stores/settings";
 import AppButton from "../ui/AppButton.vue";
+import AppToggle from "../ui/AppToggle.vue";
 import SettingsGroup from "../ui/SettingsGroup.vue";
 import SettingsRow from "../ui/SettingsRow.vue";
 
 const { t } = useI18n();
+const settingsStore = useSettingsStore();
+
+async function setAutomaticChecks(value: boolean) {
+  await settingsStore.save({ ...settingsStore.settings, check_updates_automatically: value });
+}
 
 const {
   phase,
@@ -123,5 +130,15 @@ onMounted(() => {
         />
       </div>
     </div>
+    <SettingsRow
+      :label="t('settings.updates.automatic')"
+      :description="t('settings.updates.automaticDescription')"
+    >
+      <AppToggle
+        :model-value="settingsStore.settings.check_updates_automatically"
+        :label="t('settings.updates.automatic')"
+        @update:model-value="setAutomaticChecks"
+      />
+    </SettingsRow>
   </SettingsGroup>
 </template>

@@ -14,6 +14,8 @@ import {
 } from "./i18n";
 import { describeError, translateAppError, translateMessageCode } from "./i18n/resolveError";
 import { listenForSettingsChanges } from "./lib/settings-sync";
+import { useAppUpdater } from "./composables/useAppUpdater";
+import { useUpdateAnnouncer } from "./composables/useUpdateAnnouncement";
 import type { AppErrorPayload } from "./i18n/resolveError";
 
 const router = useRouter();
@@ -26,6 +28,10 @@ const notice = ref<string | null>(null);
 let unlisteners: UnlistenFn[] = [];
 let noticeTimeout: number | null = null;
 const NOTICE_MS = 6000;
+/** The library window checks for updates and tells the menu bar panel what it found. */
+const checksForUpdates = getCurrentWindow().label === "main";
+const updater = useAppUpdater();
+if (checksForUpdates) useUpdateAnnouncer();
 
 /** The library explains a missing permission and offers the fix; a passing notice cannot. */
 function showsPermissionBanner(payload: string | AppErrorPayload) {
@@ -72,6 +78,13 @@ onMounted(async () => {
     notice.value = describeError(t, error, "errors.appStartFailed");
   }
 
+  if (checksForUpdates) {
+    updater.scheduleStartupCheck(
+      undefined,
+      () => settingsStore.settings.check_updates_automatically,
+    );
+  }
+
   const listeners: Promise<UnlistenFn>[] = [
     listen<string | AppErrorPayload>("capture-error", (event) => {
       if (showsPermissionBanner(event.payload)) void router.push("/history");
@@ -88,6 +101,14 @@ onMounted(async () => {
     setupLocaleListener(),
     listenForSettingsChanges(),
   ];
+
+  if (checksForUpdates) {
+    // No update prompt in the middle of a capture.
+    listeners.push(
+      listen("capture-session-active", () => updater.setCaptureSessionActive(true)),
+      listen("capture-session-ended", () => updater.setCaptureSessionActive(false)),
+    );
+  }
 
   // Only the main window reacts to navigation requests; module-level
   // listeners receive targeted events too, so other windows (menubar,

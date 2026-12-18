@@ -145,13 +145,15 @@
     "updates": {
       "title": "Mises à jour",
       "currentVersion": "Version actuelle :",
-      "description": "L'application recherche les mises à jour signées au démarrage et depuis cet écran.",
+      "description": "Les mises à jour sont signées. Rien n'est installé tant que vous ne l'avez pas décidé.",
       "checkForUpdates": "Rechercher des mises à jour",
       "installVersion": "Installer v{version}",
       "updateNow": "Mettre à jour maintenant",
       "later": "Plus tard",
       "downloadingAction": "Téléchargement…",
       "dismissNotification": "Fermer la notification de mise à jour",
+      "automatic": "Rechercher les mises à jour automatiquement",
+      "automaticDescription": "Interroge GitHub, où sont publiées les nouvelles versions, au démarrage puis une fois par jour.",
       "status": {
         "checking": "Recherche de mises à jour…",
         "downloading": "Téléchargement de la mise à jour…",
@@ -411,6 +413,7 @@
     "recentCaptures": "Captures récentes",
     "history": "Historique",
     "settings": "Réglages",
+    "updateAvailable": "La version {version} est disponible",
     "quit": "Quitter",
     "copy": "Copier",
     "revealInFinder": "Afficher dans le Finder"

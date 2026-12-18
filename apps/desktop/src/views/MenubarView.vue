@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import MenubarActions from "../components/menubar/MenubarActions.vue";
 import MenubarRecents from "../components/menubar/MenubarRecents.vue";
 import MenubarFooter from "../components/menubar/MenubarFooter.vue";
+import MenubarUpdateLine from "../components/menubar/MenubarUpdateLine.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dismissMenubarPanel } from "../lib/tauri";
 import { useSettingsStore } from "../stores/settings";
@@ -81,6 +82,7 @@ onUnmounted(() => {
       <MenubarActions />
       <MenubarRecents />
       <div class="flex-1" />
+      <MenubarUpdateLine />
       <MenubarFooter />
     </div>
   </div>
