@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from "vitest"
-// it.fails() marks this test as expected to fail — passes CI, fails if the bug gets accidentally "fixed"
 import { mount } from "@vue/test-utils"
-import { createPinia } from "pinia"
+import { createPinia, setActivePinia } from "pinia"
+import { DEFAULT_SETTINGS } from "@better-screenshoot/shared-types"
 import { i18n } from "../../i18n/index"
 import MenubarFooter from "./MenubarFooter.vue"
+import { useSettingsStore } from "../../stores/settings"
 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: vi.fn(() => ({ hide: vi.fn() })),
@@ -46,19 +47,22 @@ describe("MenubarFooter", () => {
     expect(invoke).toHaveBeenCalledWith("open_main_route", { route: "/history" })
   })
 
-  it.fails(
-    // intentional-fail: hardcoded hotkey — blocked on Slice C
-    "does not render the hardcoded ⌘⇧H shortcut (should come from settings)",
-    () => {
-      const wrapper = mount(MenubarFooter, {
-        global: {
-          plugins: [createPinia(), i18n],
-        },
-      })
+  it("shows the shortcut the user chose for the library", async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useSettingsStore()
+    store.apply({
+      ...DEFAULT_SETTINGS,
+      hotkeys: { ...DEFAULT_SETTINGS.hotkeys, open_history: "CommandOrControl+Option+L" },
+    })
 
-      // This test intentionally FAILS until Slice C replaces the hardcoded hotkey
-      // with a dynamic value from settingsStore.settings.hotkeys.open_history.
-      expect(wrapper.text()).not.toContain("⌘⇧H")
-    },
-  )
+    const wrapper = mount(MenubarFooter, {
+      global: {
+        plugins: [pinia, i18n],
+      },
+    })
+
+    expect(wrapper.text()).toContain("⌘⌥L")
+    expect(wrapper.text()).not.toContain("⌘⇧H")
+  })
 })

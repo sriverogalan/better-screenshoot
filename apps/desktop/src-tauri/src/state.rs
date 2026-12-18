@@ -82,6 +82,8 @@ pub struct AppSettings {
     pub capture_delay_secs: u32,
     /// Hide desktop icons while capturing. Restarts Finder, so it is opt-in.
     pub hide_desktop_icons: bool,
+    /// Look for a new version on GitHub at start and once a day. Never installs by itself.
+    pub check_updates_automatically: bool,
 }
 
 impl Default for AppSettings {
@@ -104,6 +106,7 @@ impl Default for AppSettings {
             appearance: default_appearance(),
             capture_delay_secs: 0,
             hide_desktop_icons: false,
+            check_updates_automatically: true,
         }
     }
 }
@@ -140,6 +143,8 @@ impl<'de> Deserialize<'de> for AppSettings {
             capture_delay_secs: u32,
             #[serde(default)]
             hide_desktop_icons: bool,
+            #[serde(default = "default_true")]
+            check_updates_automatically: bool,
         }
 
         fn default_true() -> bool {
@@ -172,6 +177,7 @@ impl<'de> Deserialize<'de> for AppSettings {
             appearance: raw.appearance,
             capture_delay_secs: raw.capture_delay_secs.min(crate::countdown::MAX_DELAY_SECS),
             hide_desktop_icons: raw.hide_desktop_icons,
+            check_updates_automatically: raw.check_updates_automatically,
         })
     }
 }
@@ -282,6 +288,17 @@ mod tests {
 
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert!(!settings.onboarding_completed);
+    }
+
+    #[test]
+    fn update_checks_stay_on_for_settings_saved_before_the_option() {
+        let json = r#"{ "save_directory": "/tmp" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert!(settings.check_updates_automatically);
+
+        let json = r#"{ "save_directory": "/tmp", "check_updates_automatically": false }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert!(!settings.check_updates_automatically);
     }
 
     #[test]

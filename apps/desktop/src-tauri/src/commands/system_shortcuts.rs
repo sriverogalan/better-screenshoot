@@ -33,6 +33,9 @@ pub async fn set_system_capture_mode(
 
     save_settings(&app, &state)?;
     register_hotkeys(&app)?;
+    if let Ok(settings) = state.settings.lock().map(|settings| settings.clone()) {
+        super::settings::announce_settings(&app, &settings);
+    }
 
     Ok(result)
 }

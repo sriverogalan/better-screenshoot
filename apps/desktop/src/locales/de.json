@@ -150,13 +150,15 @@
     "updates": {
       "title": "Updates",
       "currentVersion": "Aktuelle Version:",
-      "description": "Die App sucht beim Start und auf diesem Bildschirm nach signierten Updates.",
+      "description": "Updates sind signiert. Installiert wird erst, wenn du es willst.",
       "checkForUpdates": "Nach Updates suchen",
       "installVersion": "v{version} installieren",
       "updateNow": "Jetzt aktualisieren",
       "later": "Später",
       "downloadingAction": "Wird heruntergeladen…",
       "dismissNotification": "Update-Benachrichtigung schließen",
+      "automatic": "Automatisch nach Updates suchen",
+      "automaticDescription": "Fragt beim Start und einmal am Tag bei GitHub nach, wo neue Versionen veröffentlicht werden.",
       "status": {
         "checking": "Es wird nach Updates gesucht…",
         "downloading": "Update wird heruntergeladen…",
@@ -391,7 +393,8 @@
       "openSettings": "Systemeinstellungen öffnen",
       "next": "Weiter",
       "waiting": "Warte auf Berechtigung…",
-      "skip": "Überspringen (kein Bildschirm erkannt)"
+      "later": "Später einrichten",
+      "laterHint": "Aufnahmen funktionieren erst, wenn du die Bildschirmaufnahme erlaubst. Die Bibliothek zeigt dir, wie das geht."
     },
     "stepAutostart": {
       "title": "Beim Anmelden starten",
@@ -421,6 +424,7 @@
     "recentCaptures": "Letzte Aufnahmen",
     "history": "Verlauf",
     "settings": "Einstellungen",
+    "updateAvailable": "Version {version} ist verfügbar",
     "quit": "Beenden",
     "copy": "Kopieren",
     "revealInFinder": "Im Finder anzeigen"

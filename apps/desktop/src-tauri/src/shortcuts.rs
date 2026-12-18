@@ -300,12 +300,16 @@ pub fn handle_capture_action(app: AppHandle, action: String) {
 
 #[tauri::command]
 pub fn open_main_route(app: AppHandle, route: String) {
-    let route = if route.starts_with("/settings") {
-        "/settings"
-    } else {
-        "/history"
-    };
-    show_main_window(&app, route);
+    show_main_window(&app, main_route(&route));
+}
+
+/// Only pages the panel links to; anything else opens the library.
+fn main_route(route: &str) -> &'static str {
+    match route {
+        "/settings/updates" => "/settings/updates",
+        _ if route.starts_with("/settings") => "/settings",
+        _ => "/history",
+    }
 }
 
 /// Opens the library or the settings. Asking for them ends whatever capture was waiting
@@ -365,5 +369,14 @@ mod tests {
     fn nothing_failed_means_an_empty_list() {
         let failed = register_each(&hotkey_entries(&config()), |_, _| Ok(()));
         assert!(failed.is_empty());
+    }
+
+    #[test]
+    fn the_panel_opens_only_known_pages() {
+        assert_eq!(main_route("/settings/updates"), "/settings/updates");
+        assert_eq!(main_route("/settings"), "/settings");
+        assert_eq!(main_route("/settings/anything"), "/settings");
+        assert_eq!(main_route("/history"), "/history");
+        assert_eq!(main_route("https://example.com"), "/history");
     }
 }
