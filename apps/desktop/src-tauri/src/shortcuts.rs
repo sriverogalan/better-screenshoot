@@ -7,7 +7,8 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
-use crate::capture_session::{self, CaptureSessionGuard};
+use crate::capture_session::{self, CaptureSessionGuard, SessionCheck};
+use crate::countdown::CountdownOutcome;
 use crate::commands::capture::{capture_from_png_bytes, display_under_cursor, finalize_capture};
 use crate::errors::{parse_invoke_error, AppErrorPayload};
 use crate::state::{AppSettings, AppState, HotkeyConfig};
@@ -119,10 +120,11 @@ pub fn handle_hotkey_action(app: &AppHandle, action: &str) {
 /// Runs a still capture from start to finish.
 ///
 /// `take` returns the image, or `None` if the user cancelled; then, and on any error, the
-/// windows that were open come back.
+/// windows that were open come back. It gets a [`SessionCheck`] so it can stop before
+/// touching the screen once the user has asked for something else.
 fn run_capture<F, Fut>(app: &AppHandle, take: F)
 where
-    F: FnOnce(AppHandle) -> Fut + Send + 'static,
+    F: FnOnce(AppHandle, SessionCheck) -> Fut + Send + 'static,
     Fut: Future<Output = Result<Option<capture_core::CaptureImage>, String>> + Send,
 {
     let app = app.clone();
@@ -141,7 +143,7 @@ where
             }
 
             capture_prep::hide_app_windows_before_capture(&app).await;
-            let taken = take(app.clone()).await;
+            let taken = take(app.clone(), session.check()).await;
             // The user opened the library or the settings meanwhile.
             if !session.is_current() {
                 return;
@@ -168,18 +170,23 @@ pub fn report_capture_error(app: &AppHandle, error: &AppErrorPayload) {
     let _ = app.emit("capture-error", error);
 }
 
-async fn wait_for_delay(app: &AppHandle) {
+/// Runs the capture delay. `false` when the capture must not go ahead: the countdown was
+/// cancelled, or the user opened the library or the settings meanwhile.
+async fn wait_for_delay(app: &AppHandle, session: SessionCheck) -> bool {
     let seconds = setting(app, |settings| {
         crate::countdown::clamp_delay(settings.capture_delay_secs)
     });
-    crate::countdown::run_countdown(app, seconds).await;
+    let outcome = crate::countdown::run_countdown(app, seconds).await;
+    outcome == CountdownOutcome::Finished && session.is_current()
 }
 
 fn start_screen_capture(app: &AppHandle) {
-    run_capture(app, |app| async move {
+    run_capture(app, |app, session| async move {
         // A delay only makes sense once the app is out of the way: the user uses those
         // seconds to open a menu or trigger a hover state.
-        wait_for_delay(&app).await;
+        if !wait_for_delay(&app, session).await {
+            return Ok(None);
+        }
         let without_icons = setting(&app, |settings| settings.hide_desktop_icons);
         tauri::async_runtime::spawn_blocking(move || {
             let provider = &app.state::<AppState>().provider;
@@ -200,7 +207,7 @@ fn start_screen_capture(app: &AppHandle) {
 
 #[cfg(target_os = "macos")]
 fn start_area_capture(app: &AppHandle) {
-    run_capture(app, |app| async move {
+    run_capture(app, |app, _session| async move {
         crate::system_capture::capture_interactive(&app, Selection::Area)
             .await?
             .map(capture_from_png_bytes)
@@ -210,8 +217,11 @@ fn start_area_capture(app: &AppHandle) {
 
 #[cfg(target_os = "macos")]
 fn start_window_capture(app: &AppHandle) {
-    run_capture(app, |app| async move {
-        wait_for_delay(&app).await;
+    run_capture(app, |app, session| async move {
+        // Without this check the window picker opened after the user had cancelled.
+        if !wait_for_delay(&app, session).await {
+            return Ok(None);
+        }
         crate::system_capture::capture_interactive(&app, Selection::Window)
             .await?
             .map(capture_from_png_bytes)
@@ -221,7 +231,7 @@ fn start_window_capture(app: &AppHandle) {
 
 #[cfg(target_os = "linux")]
 fn start_area_capture(app: &AppHandle) {
-    run_capture(app, |_app| async move {
+    run_capture(app, |_app, _session| async move {
         use ashpd::desktop::screenshot::Screenshot;
         let response = Screenshot::request()
             .interactive(true)
@@ -254,8 +264,10 @@ fn start_window_capture(app: &AppHandle) {
 /// Captures the window chosen in that list.
 #[tauri::command]
 pub fn capture_listed_window(app: AppHandle, window_id: u64) {
-    run_capture(&app, move |app| async move {
-        wait_for_delay(&app).await;
+    run_capture(&app, move |app, session| async move {
+        if !wait_for_delay(&app, session).await {
+            return Ok(None);
+        }
         tauri::async_runtime::spawn_blocking(move || {
             app.state::<AppState>()
                 .provider
