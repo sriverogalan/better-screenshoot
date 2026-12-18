@@ -14,18 +14,17 @@ import {
 } from "../lib/permission-presentation";
 
 /**
- * Builds the human-readable permission message for a given messageCode.
- * The dev-binary hint is appended ONLY when messageCode is 'macosPermissionRequired'
- * (i.e. TCC has NOT been granted). This satisfies spec PD-3.
- *
- * Exported as a pure function so it can be tested independently of Vue/i18n infrastructure.
+ * Builds the permission message for a given messageCode. The hint about the development
+ * binary is added only when the permission is missing and the backend sent a binary path,
+ * which only a development build does.
  */
 export function buildPermissionMessage(
   messageCode: string,
+  devBinaryPath: string | null,
   translate: (key: string) => string,
 ): string {
   let message = translate(messageCode);
-  if (messageCode === "macosPermissionRequired") {
+  if (messageCode === "macosPermissionRequired" && devBinaryPath) {
     message += translate("macosDevBinaryHint");
   }
   return message;
@@ -45,15 +44,14 @@ export function useCapturePermissions() {
       permissionPresentation.value = presentation;
 
       if (presentation.showPermissionRequest || presentation.showRepairAction) {
-        let message = translateMessageCode(
-          t,
+        permissionMessage.value = buildPermissionMessage(
           presentation.messageCode,
-          presentation.messageParams ?? undefined,
+          presentation.devBinaryPath,
+          (key) =>
+            key === "macosDevBinaryHint"
+              ? t("errors.macosDevBinaryHint")
+              : translateMessageCode(t, key, presentation.messageParams ?? undefined),
         );
-        if (presentation.messageCode === "macosPermissionRequired") {
-          message += t("errors.macosDevBinaryHint");
-        }
-        permissionMessage.value = message;
         devBinaryPath.value = presentation.devBinaryPath;
       } else {
         permissionMessage.value = null;

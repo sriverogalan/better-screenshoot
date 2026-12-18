@@ -383,7 +383,8 @@
       "openSettings": "Systemeinstellungen öffnen",
       "next": "Weiter",
       "waiting": "Warte auf Berechtigung…",
-      "skip": "Überspringen (kein Bildschirm erkannt)"
+      "later": "Später einrichten",
+      "laterHint": "Aufnahmen funktionieren erst, wenn du die Bildschirmaufnahme erlaubst. Die Bibliothek zeigt dir, wie das geht."
     },
     "stepAutostart": {
       "title": "Beim Anmelden starten",

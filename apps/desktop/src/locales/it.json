@@ -383,7 +383,8 @@
       "openSettings": "Apri Impostazioni di sistema",
       "next": "Continua",
       "waiting": "In attesa del permesso…",
-      "skip": "Salta (nessuno schermo rilevato)"
+      "later": "Configura più tardi",
+      "laterHint": "Le catture non funzioneranno finché non consenti la registrazione dello schermo. La libreria ti mostrerà come fare."
     },
     "stepAutostart": {
       "title": "Avvia all'accesso",
