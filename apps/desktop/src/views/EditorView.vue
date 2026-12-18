@@ -74,6 +74,8 @@ const gifSrc = computed(() =>
 );
 /** The file on disk is what the editor shows, so it can be used as it is. */
 const showsFile = computed(() => isGif.value || history.matchesFile.value);
+/** Saving only has to close: the file is in the library and is what is shown. */
+const canSaveFromFile = computed(() => !!capture.value?.in_library && showsFile.value);
 const isDirty = computed(
   () => !isGif.value && (history.hasUnsavedEdits.value || !!textEditor.value?.value.trim()),
 );
@@ -136,9 +138,17 @@ function requestClose() {
 
 // ── Actions ──────────────────────────────────────────────────────────────────
 
-async function run(action: () => Promise<void>, fallbackKey = "errors.completeActionFailed") {
+/**
+ * Runs an action of the toolbar, one at a time. `needsImage` is false for those that can
+ * work from the file alone, so they do not wait for the image to load.
+ */
+async function run(
+  action: () => Promise<void>,
+  fallbackKey = "errors.completeActionFailed",
+  needsImage = true,
+) {
   if (busy.value || !capture.value) return;
-  if (!isGif.value && !konvaImage.value) return;
+  if (needsImage && !isGif.value && !konvaImage.value) return;
   busy.value = true;
   error.value = null;
   try {
@@ -196,7 +206,7 @@ function copy() {
       history.markClean();
     }
     flashCopied();
-  }, "errors.clipboardCopyFailed");
+  }, "errors.clipboardCopyFailed", !showsFile.value);
 }
 
 function save() {
@@ -214,7 +224,7 @@ function save() {
       }
     }
     await close();
-  });
+  }, undefined, !canSaveFromFile.value);
 }
 
 function saveAs() {
@@ -399,6 +409,8 @@ onUnmounted(() => {
         :is-gif="isGif"
         :busy="busy"
         :ready="isGif || !!imagePreviewSrc"
+        :can-copy="showsFile"
+        :can-save="canSaveFromFile"
         :width="isGif ? (capture?.width ?? 0) : displayLayout.imageWidth"
         :height="isGif ? (capture?.height ?? 0) : displayLayout.imageHeight"
         :zoom-percent="displayLayout.zoomPercent"
