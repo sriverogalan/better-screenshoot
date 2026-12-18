@@ -23,5 +23,10 @@ export const useSettingsStore = defineStore("settings", () => {
     settings.value = await updateSettings(next);
   }
 
-  return { settings, loading, load, save };
+  /** Takes settings another window saved. Saving them again would bounce the event back. */
+  function apply(next: AppSettings) {
+    settings.value = next;
+  }
+
+  return { settings, loading, load, save, apply };
 });
