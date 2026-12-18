@@ -345,23 +345,6 @@ pub fn build_status(
     })
 }
 
-#[cfg(not(target_os = "macos"))]
-pub fn build_status(
-    _app_data_dir: &Path,
-    settings: &AppSettings,
-) -> Result<SystemCaptureStatus, String> {
-    Ok(SystemCaptureStatus {
-        platform_supported: false,
-        mode: settings.system_capture_mode,
-        effective_mode: settings.system_capture_mode,
-        drift_detected: false,
-        can_restore: false,
-        system_shortcuts: Vec::new(),
-        app_hotkeys: settings.hotkeys.clone(),
-        message_code: None,
-    })
-}
-
 #[cfg(target_os = "macos")]
 fn disable_system_shortcuts(
     app_data_dir: &Path,
@@ -531,25 +514,6 @@ pub fn apply_mode(
 
     Ok(SystemCaptureModeResult {
         message_code,
-        status,
-        settings: settings.clone(),
-    })
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn apply_mode(
-    _app_data_dir: &Path,
-    settings: &mut AppSettings,
-    target_mode: SystemCaptureMode,
-) -> Result<SystemCaptureModeResult, String> {
-    if target_mode == SystemCaptureMode::ReplaceSystem {
-        return Err(crate::errors::app_error("macosOnly"));
-    }
-
-    settings.system_capture_mode = SystemCaptureMode::Independent;
-    let status = build_status(_app_data_dir, settings)?;
-    Ok(SystemCaptureModeResult {
-        message_code: "independentModeActive".into(),
         status,
         settings: settings.clone(),
     })

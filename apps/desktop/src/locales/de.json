@@ -290,8 +290,6 @@
     "systemChangesFailed": "Systemänderungen konnten nicht angewendet werden",
     "openSystemSettingsFailed": "Systemeinstellungen konnten nicht geöffnet werden",
     "repairScreenRecordingPermissionFailed": "Bildschirmaufnahme-Berechtigung konnte nicht zurückgesetzt werden",
-    "macosOnly": "Diese Aktion ist nur auf macOS verfügbar",
-    "macosShortcutsOnly": "System-Aufnahme-Tastenkürzel können nur auf macOS konfiguriert werden",
     "displaysDetected": "{count} Bildschirm(e) erkannt.",
     "macosPermissionRequired": "macOS erlaubt keine Bildschirmaufnahme. Gehen Sie zu Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme und aktivieren Sie Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot wurde aktualisiert, und macOS wendet die bisherige Bildschirmaufnahme-Berechtigung nicht mehr an, auch wenn sie in den Systemeinstellungen aktiviert ist. Reparieren Sie sie, um wieder aufzunehmen: macOS fragt erneut nach dem Zugriff, und die App startet neu.",

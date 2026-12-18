@@ -115,31 +115,11 @@ pub fn window_bounds(window: &WebviewWindow) -> Option<DesktopRect> {
 }
 
 pub fn set_window_origin(window: &WebviewWindow, x: f64, y: f64) -> tauri::Result<()> {
-    #[cfg(target_os = "macos")]
-    {
-        window.set_position(tauri::LogicalPosition::new(x, y))
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        window.set_position(tauri::PhysicalPosition::new(
-            x.round() as i32,
-            y.round() as i32,
-        ))
-    }
+    window.set_position(tauri::LogicalPosition::new(x, y))
 }
 
 pub fn set_window_size(window: &WebviewWindow, width: f64, height: f64) -> tauri::Result<()> {
-    #[cfg(target_os = "macos")]
-    {
-        window.set_size(tauri::LogicalSize::new(width, height))
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        window.set_size(tauri::PhysicalSize::new(
-            width.round() as u32,
-            height.round() as u32,
-        ))
-    }
+    window.set_size(tauri::LogicalSize::new(width, height))
 }
 
 /// Whether most of the window already sits on `monitor`.

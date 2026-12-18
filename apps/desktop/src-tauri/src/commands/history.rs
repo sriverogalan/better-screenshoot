@@ -327,14 +327,10 @@ fn move_to_trash(file: &std::path::Path) -> Result<(), String> {
     if !file.exists() {
         return Ok(());
     }
-    #[allow(unused_mut)]
+    use trash::macos::{DeleteMethod, TrashContextExtMacos};
     let mut trash = trash::TrashContext::default();
-    #[cfg(target_os = "macos")]
-    {
-        use trash::macos::{DeleteMethod, TrashContextExtMacos};
-        // The default method scripts Finder, which asks the user for permission.
-        trash.set_delete_method(DeleteMethod::NsFileManager);
-    }
+    // The default method scripts Finder, which asks the user for permission.
+    trash.set_delete_method(DeleteMethod::NsFileManager);
     // Some volumes have no Trash.
     trash
         .delete(file)

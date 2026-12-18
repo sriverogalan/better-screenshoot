@@ -154,12 +154,6 @@ pub fn run() {
                 app_warn!("no shortcuts: {error}");
             }
 
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
-            {
-                use tauri_plugin_deep_link::DeepLinkExt;
-                let _ = app.deep_link().register("betterscreenshoot");
-            }
-
             for window in app.webview_windows().values() {
                 native::disable_window_animation(window);
             }

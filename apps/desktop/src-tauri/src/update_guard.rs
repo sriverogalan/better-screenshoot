@@ -96,11 +96,6 @@ fn same_file_id(path: &Path) -> std::io::Result<(u64, u64)> {
     std::fs::metadata(path).map(|metadata| (metadata.dev(), metadata.ino()))
 }
 
-#[cfg(not(unix))]
-fn same_file_id(path: &Path) -> std::io::Result<PathBuf> {
-    path.canonicalize()
-}
-
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;

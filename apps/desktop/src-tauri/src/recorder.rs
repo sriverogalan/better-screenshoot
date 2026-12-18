@@ -299,10 +299,7 @@ impl LiveScreen {
         self.uniform += u32::from(uniform);
         if self.size != frame.dimensions() {
             self.size = frame.dimensions();
-            #[cfg(target_os = "macos")]
             let layout = capture_core::last_pixel_layout();
-            #[cfg(not(target_os = "macos"))]
-            let layout = "";
             crate::app_trace!(
                 "frame {}: {}x{} {layout}, uniform: {uniform}",
                 self.frames,
@@ -614,9 +611,6 @@ fn draw_pointer(app: &AppHandle, frame: &mut RgbaImage, display: &DisplayInfo, r
         ((y - sprite.hot_y) * pixels_per_point).round() as i64,
     );
 }
-
-#[cfg(not(target_os = "macos"))]
-fn draw_pointer(_: &AppHandle, _: &mut RgbaImage, _: &DisplayInfo, _: Region) {}
 
 fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Result<(), String> {
     close_windows(app);

@@ -290,8 +290,6 @@
     "systemChangesFailed": "Impossibile applicare le modifiche di sistema",
     "openSystemSettingsFailed": "Impossibile aprire Impostazioni di sistema",
     "repairScreenRecordingPermissionFailed": "Impossibile reimpostare l'autorizzazione di Registrazione schermo",
-    "macosOnly": "Questa azione è disponibile solo su macOS",
-    "macosShortcutsOnly": "Le scorciatoie di cattura di sistema possono essere configurate solo su macOS",
     "displaysDetected": "{count} schermo/i rilevato/i.",
     "macosPermissionRequired": "macOS non consente la cattura dello schermo. Vai in Impostazioni di sistema → Privacy e sicurezza → Registrazione schermo e attiva Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot è stato aggiornato e macOS non applica più l'autorizzazione di Registrazione schermo che aveva, anche se Impostazioni di Sistema la mostra attiva. Riparala per tornare a catturare: macOS chiederà di nuovo l'accesso e l'app si riavvierà.",
