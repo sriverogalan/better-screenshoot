@@ -62,6 +62,14 @@ describe("HotkeysSettingsSection", () => {
     expect(wrapper.text()).toContain("«Capture region»");
   });
 
+  it("flags two actions that already share a saved shortcut", async () => {
+    const wrapper = mountSection({ capture_gif: DEFAULT_HOTKEYS.capture_area });
+    await flushPromises();
+    expect(wrapper.text()).toContain("«Record GIF»");
+    expect(wrapper.text()).toContain("«Capture region»");
+    expect(savedSettings()).toBeUndefined();
+  });
+
   it("shows on its row a shortcut macOS did not accept", async () => {
     failures = ["capture_window"];
     const wrapper = mountSection();
