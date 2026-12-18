@@ -27,6 +27,7 @@ import {
   discardCapture,
   exportEditedImage,
   extractText,
+  getSettings,
   isGifPath,
   ocrSupported,
   pinCapture,
@@ -80,6 +81,13 @@ const canSaveFromFile = computed(() => !!capture.value?.in_library && showsFile.
 const isDirty = computed(
   () => !isGif.value && (history.hasUnsavedEdits.value || !!textEditor.value?.value.trim()),
 );
+/**
+ * Saving it automatically was on but failed, so the capture is only a working file that
+ * the app forgets. With saving turned off on purpose this stays false.
+ */
+const autoSaveFailed = ref(false);
+/** Closing or replacing the capture now would lose something. */
+const needsSaving = computed(() => isDirty.value || (autoSaveFailed.value && !isGif.value));
 
 // ── Opening and closing ──────────────────────────────────────────────────────
 
@@ -95,7 +103,7 @@ async function loadPending() {
 
   const current = capture.value;
   let keptAsNew = false;
-  if (current && isDirty.value) {
+  if (current && needsSaving.value) {
     // Opened again from the library while it was being edited: carry on.
     if (current.id === next.id) return;
     // Another capture takes the window. What was drawn on this one is kept first.
@@ -132,7 +140,17 @@ async function keepBeforeLeaving(current: SavedCapture): Promise<boolean> {
 async function show(next: SavedCapture) {
   reset();
   capture.value = next;
+  autoSaveFailed.value = false;
+  if (next.fresh && !next.in_library) void checkAutoSave(next);
   if (!isGifPath(next.file_path)) await lifecycle.loadCapture(next);
+}
+
+/** Read now, not at startup: the setting may have changed since this window opened. */
+async function checkAutoSave(next: SavedCapture) {
+  const autoSave = await getSettings()
+    .then((settings) => settings.auto_save)
+    .catch(() => settingsStore.settings.auto_save);
+  if (capture.value?.id === next.id) autoSaveFailed.value = autoSave;
 }
 
 function reset() {
@@ -165,7 +183,7 @@ function requestClose() {
     closeWhenIdle = true;
     return;
   }
-  if (isDirty.value) {
+  if (needsSaving.value) {
     editing.commitTextEdit();
     dialog.value = "close";
     return;
@@ -319,7 +337,7 @@ function pin() {
       await pinCapture(capture.value!.file_path);
     }
     // The pinned image is what the user wants to see now.
-    if (!isDirty.value) await close();
+    if (!needsSaving.value) await close();
   }, "errors.pinFailed");
 }
 
@@ -448,6 +466,7 @@ onUnmounted(() => {
         :ready="isGif || !!imagePreviewSrc"
         :can-copy="showsFile"
         :can-save="canSaveFromFile"
+        :unsaved="autoSaveFailed && !isGif"
         :width="isGif ? (capture?.width ?? 0) : displayLayout.imageWidth"
         :height="isGif ? (capture?.height ?? 0) : displayLayout.imageHeight"
         :zoom-percent="displayLayout.zoomPercent"
@@ -524,8 +543,10 @@ onUnmounted(() => {
 
     <AppDialog
       :open="dialog === 'close'"
-      :title="t('editor.closeDialog.title')"
-      :description="t('editor.closeDialog.description')"
+      :title="isDirty ? t('editor.closeDialog.title') : t('editor.closeDialog.unsavedTitle')"
+      :description="
+        isDirty ? t('editor.closeDialog.description') : t('editor.closeDialog.unsavedDescription')
+      "
       @close="dialog = null"
     >
       <template #footer>

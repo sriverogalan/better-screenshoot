@@ -248,9 +248,12 @@
     "gifSaved": "Saved in your history",
     "nextCaptureWaiting": "Your new capture is waiting. It opens when you save or close this one.",
     "keptAsNewCapture": "Your changes to the previous capture were saved as a new capture. Its original file was not changed.",
+    "notSaved": "Not saved",
     "closeDialog": {
       "title": "Save your changes?",
       "description": "If you don’t save, what you drew on this capture is lost.",
+      "unsavedDescription": "It could not be saved to your folder, so it is not in your history yet. If you don’t save it, it is lost.",
+      "unsavedTitle": "Save this capture?",
       "discard": "Don’t save"
     },
     "deleteDialog": {

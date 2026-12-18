@@ -16,6 +16,7 @@ import {
 import AppButton from "../ui/AppButton.vue";
 import AppTooltip from "../ui/AppTooltip.vue";
 import AlertBanner from "../ui/AlertBanner.vue";
+import AppBadge from "../ui/AppBadge.vue";
 
 const props = defineProps<{
   /** A recording can be copied or deleted, but not edited. */
@@ -26,6 +27,8 @@ const props = defineProps<{
   canCopy?: boolean;
   /** Save works from the file, before the image has loaded. */
   canSave?: boolean;
+  /** The capture is not in the library: saving it automatically failed. */
+  unsaved?: boolean;
   width: number;
   height: number;
   zoomPercent: number;
@@ -76,6 +79,7 @@ const iconButton =
       >
         <template v-if="ready">{{ width }} × {{ height }}</template>
       </p>
+      <AppBadge v-if="unsaved" tone="warning">{{ t("editor.notSaved") }}</AppBadge>
 
       <div v-if="!isGif" class="flex items-center">
         <AppTooltip :label="`${t('editor.zoomOut')} (⌘−)`">
