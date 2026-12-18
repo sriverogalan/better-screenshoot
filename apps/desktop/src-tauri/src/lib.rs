@@ -241,6 +241,7 @@ pub fn run() {
             commands::set_system_capture_mode,
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
+            shortcuts::get_hotkey_failures,
             shortcuts::capture_listed_window,
             tray::update_tray_tooltip,
             update_guard::prepare_update,

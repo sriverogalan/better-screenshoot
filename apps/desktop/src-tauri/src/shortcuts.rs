@@ -2,6 +2,7 @@
 //! the URL scheme and the CLI all go through [`handle_hotkey_action`].
 
 use std::future::Future;
+use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -9,36 +10,79 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use crate::capture_session::{self, CaptureSessionGuard};
 use crate::commands::capture::{capture_from_png_bytes, display_under_cursor, finalize_capture};
 use crate::errors::{parse_invoke_error, AppErrorPayload};
-use crate::state::{AppSettings, AppState};
+use crate::state::{AppSettings, AppState, HotkeyConfig};
 use crate::system_capture::Selection;
 use crate::{capture_prep, recorder, region_selector, window_layout};
 
-pub fn register_hotkeys(app: &AppHandle) -> Result<(), String> {
+/// Actions whose shortcut could not be registered last time, by settings key
+/// (`capture_area`, ...). The settings show a warning next to each one.
+static FAILED_HOTKEYS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Registers every shortcut in the settings and returns the settings keys of the ones that
+/// failed, usually because another app already uses that combination.
+///
+/// A failure is logged and kept for [`get_hotkey_failures`]; it never stops the others.
+/// Saved shortcuts are registered as they are, even ones the recorder would now reject.
+pub fn register_hotkeys(app: &AppHandle) -> Result<Vec<String>, String> {
     let hotkeys = setting(app, |settings| settings.hotkeys.clone());
     let _ = app.global_shortcut().unregister_all();
 
-    // A failure registering one shortcut must not prevent registering the others.
-    for (shortcut, action) in [
-        (&hotkeys.capture_area, "capture-area"),
-        (&hotkeys.capture_screen, "capture-screen"),
-        (&hotkeys.capture_window, "capture-window"),
-        (&hotkeys.capture_scroll, "capture-scroll"),
-        (&hotkeys.capture_gif, "capture-gif"),
-        (&hotkeys.open_history, "open-history"),
-    ] {
-        if shortcut.trim().is_empty() {
-            continue;
-        }
+    let failed = register_each(&hotkey_entries(&hotkeys), |shortcut, action| {
         let handle = app.clone();
-        let _ = app
-            .global_shortcut()
-            .on_shortcut(shortcut.as_str(), move |_, _, event| {
+        app.global_shortcut()
+            .on_shortcut(shortcut, move |_, _, event| {
                 if event.state == ShortcutState::Pressed {
                     handle_hotkey_action(&handle, action);
                 }
-            });
+            })
+            .map_err(|error| error.to_string())
+    });
+
+    *FAILED_HOTKEYS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = failed.clone();
+    let _ = app.emit("hotkey-failures-changed", &failed);
+    Ok(failed)
+}
+
+/// Settings key, shortcut and action of every global shortcut.
+fn hotkey_entries(hotkeys: &HotkeyConfig) -> [(&'static str, String, &'static str); 6] {
+    [
+        ("capture_area", hotkeys.capture_area.clone(), "capture-area"),
+        ("capture_screen", hotkeys.capture_screen.clone(), "capture-screen"),
+        ("capture_window", hotkeys.capture_window.clone(), "capture-window"),
+        ("capture_scroll", hotkeys.capture_scroll.clone(), "capture-scroll"),
+        ("capture_gif", hotkeys.capture_gif.clone(), "capture-gif"),
+        ("open_history", hotkeys.open_history.clone(), "open-history"),
+    ]
+}
+
+/// Registers each non-empty shortcut and collects the settings keys that failed.
+fn register_each(
+    entries: &[(&'static str, String, &'static str)],
+    mut register: impl FnMut(&str, &'static str) -> Result<(), String>,
+) -> Vec<String> {
+    let mut failed = Vec::new();
+    for (key, shortcut, action) in entries {
+        let shortcut = shortcut.trim();
+        if shortcut.is_empty() {
+            continue;
+        }
+        if let Err(error) = register(shortcut, action) {
+            crate::app_warn!("shortcut {shortcut} for {action} was not registered: {error}");
+            failed.push((*key).to_string());
+        }
     }
-    Ok(())
+    failed
+}
+
+/// Settings keys of the shortcuts that failed to register last time.
+#[tauri::command]
+pub fn get_hotkey_failures() -> Vec<String> {
+    FAILED_HOTKEYS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
 }
 
 /// Reads one value from the settings. A poisoned lock still holds valid settings.
@@ -263,4 +307,51 @@ pub fn show_main_window(app: &AppHandle, route: &str) {
     }
     let _ = app.emit_to("main", "navigate", route);
     window_layout::present_hub(app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config() -> HotkeyConfig {
+        HotkeyConfig {
+            capture_area: "CommandOrControl+Shift+X".into(),
+            capture_screen: "CommandOrControl+Shift+Option+S".into(),
+            capture_window: "".into(),
+            capture_scroll: "CommandOrControl+Shift+Option+L".into(),
+            capture_gif: "CommandOrControl+Shift+Option+G".into(),
+            open_history: "Control+Shift+H".into(),
+        }
+    }
+
+    #[test]
+    fn reports_only_the_shortcuts_that_failed() {
+        let mut registered = Vec::new();
+        let failed = register_each(&hotkey_entries(&config()), |shortcut, action| {
+            registered.push(action);
+            if shortcut == "CommandOrControl+Shift+Option+S" || action == "open-history" {
+                Err("already taken".into())
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(failed, vec!["capture_screen", "open_history"]);
+        assert_eq!(
+            registered,
+            vec![
+                "capture-area",
+                "capture-screen",
+                "capture-scroll",
+                "capture-gif",
+                "open-history"
+            ],
+            "one failure does not stop the rest, and an empty shortcut is skipped"
+        );
+    }
+
+    #[test]
+    fn nothing_failed_means_an_empty_list() {
+        let failed = register_each(&hotkey_entries(&config()), |_, _| Ok(()));
+        assert!(failed.is_empty());
+    }
 }
