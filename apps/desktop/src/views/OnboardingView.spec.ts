@@ -28,6 +28,7 @@ import {
   openScreenRecordingSettings,
   requestScreenCapturePermission,
   resetScreenCapturePermission,
+  setLaunchAtLogin,
   updateSettings,
 } from "../lib/tauri"
 import { resetCapturePermissionRepair } from "../composables/useCapturePermissionRepair"
@@ -164,6 +165,32 @@ describe("OnboardingView", () => {
     expect(requestScreenCapturePermission).toHaveBeenCalledTimes(1)
     expect(button.attributes("disabled")).toBeDefined()
     expect(wrapper.text()).toContain("Restart Better Screenshoot")
+    wrapper.unmount()
+  })
+
+  async function mountAtLaunchStep() {
+    const wrapper = await mountAtPermissionStep(captureStatus("displaysDetected", true))
+    await continueButton(wrapper).trigger("click")
+    await flushPromises()
+    return wrapper
+  }
+
+  it("does not turn on launch at login just by showing the step", async () => {
+    const wrapper = await mountAtLaunchStep()
+    expect(wrapper.text()).toContain("Launch at Login")
+    expect(setLaunchAtLogin).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it("applies the launch at login choice when the user presses Next", async () => {
+    const wrapper = await mountAtLaunchStep()
+    await wrapper.get("[role='switch']").setValue(false)
+    expect(setLaunchAtLogin).not.toHaveBeenCalled()
+
+    await continueButton(wrapper).trigger("click")
+    await flushPromises()
+
+    expect(setLaunchAtLogin).toHaveBeenCalledExactlyOnceWith(false)
     wrapper.unmount()
   })
 })
