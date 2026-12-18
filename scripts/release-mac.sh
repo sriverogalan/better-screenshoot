@@ -147,14 +147,17 @@ if ! node "$ROOT/scripts/release-notes.mjs" changes "$VERSION" >/dev/null; then
   exit 1
 fi
 
+cd "$ROOT"
+pnpm install
+
 # Sign a small file and compare the key ID in the signature with tauri.conf.json, so a
 # wrong key stops here and not in every installed app. The key itself is never printed.
 KEY_CHECK_DIR="$(mktemp -d)"
 echo "Better Screenshoot updater key check" > "$KEY_CHECK_DIR/check"
-if ! (cd "$ROOT" && env -u TAURI_SIGNING_PRIVATE_KEY pnpm --silent --filter @better-screenshoot/desktop \
+if ! (env -u TAURI_SIGNING_PRIVATE_KEY pnpm --silent --filter @better-screenshoot/desktop \
   tauri signer sign -f "$KEY_PATH" "$KEY_CHECK_DIR/check" >/dev/null); then
   rm -rf "$KEY_CHECK_DIR"
-  echo "Could not sign with $KEY_PATH. Check TAURI_SIGNING_PRIVATE_KEY_PASSWORD." >&2
+  echo "Could not sign with $KEY_PATH (the reason is above). If it says the password is wrong, check TAURI_SIGNING_PRIVATE_KEY_PASSWORD." >&2
   exit 1
 fi
 if ! node "$ROOT/scripts/updater-key.mjs" check "$ROOT/apps/desktop/src-tauri/tauri.conf.json" \
@@ -195,9 +198,6 @@ rm -rf "$STAGING"
 mkdir -p "$STAGING"
 
 echo "Building Better Screenshoot $TAG for: ${TARGETS[*]}"
-
-cd "$ROOT"
-pnpm install
 
 LATEST_ARGS=()
 SHA256_ARM64=""
