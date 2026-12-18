@@ -67,10 +67,6 @@ export interface SystemCaptureModeResult {
   settings: AppSettings;
 }
 
-export async function openSystemScreenshotShortcutsSettings(): Promise<void> {
-  return invoke("open_system_screenshot_shortcuts_settings");
-}
-
 export async function getSystemCaptureStatus(): Promise<SystemCaptureStatus> {
   return invoke("get_system_capture_status");
 }

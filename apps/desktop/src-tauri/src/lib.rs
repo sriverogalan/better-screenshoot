@@ -233,7 +233,6 @@ pub fn run() {
             commands::request_screen_capture_permission,
             commands::reset_screen_capture_permission,
             commands::open_screen_recording_settings,
-            commands::open_system_screenshot_shortcuts_settings,
             commands::get_system_capture_status,
             commands::set_system_capture_mode,
             shortcuts::handle_capture_action,
