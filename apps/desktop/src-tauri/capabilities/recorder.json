@@ -7,8 +7,6 @@
     "recorder-frame"
   ],
   "permissions": [
-    "core:default",
-    "core:event:default",
-    "core:window:default"
+    "core:default"
   ]
 }
