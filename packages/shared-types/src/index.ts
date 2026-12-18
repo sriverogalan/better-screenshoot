@@ -43,7 +43,6 @@ export interface AppSettings {
   allow_external_control: boolean;
   system_capture_mode: SystemCaptureMode;
   hotkeys: HotkeyConfig;
-  tier: LicenseTier;
   locale: AppLocale;
   onboarding_completed: boolean;
   appearance: AppAppearance;
@@ -61,8 +60,6 @@ export interface HotkeyConfig {
   capture_gif: string;
   open_history: string;
 }
-
-export type LicenseTier = "community" | "pro" | "cloud" | "team";
 
 export type AppAppearance = "auto" | "light" | "dark";
 
@@ -98,7 +95,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   allow_external_control: true,
   system_capture_mode: "independent",
   hotkeys: DEFAULT_HOTKEYS,
-  tier: "community",
   locale: "en",
   onboarding_completed: false,
   appearance: "auto",

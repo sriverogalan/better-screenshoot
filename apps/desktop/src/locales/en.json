@@ -81,7 +81,6 @@
       "integrations": "Integrations",
       "captureMode": "Capture mode (macOS)",
       "globalShortcuts": "Global shortcuts",
-      "license": "License",
       "setup": "Setup",
       "appearance": "Appearance",
       "afterCapture": "After capture"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS did not accept this shortcut. Another app is probably using it. Choose another combination.",
       "missingModifier": "Without ⌘, ⌃ or ⌥, this key stops working in other apps. Record a new shortcut.",
       "restoreDefaults": "Restore default shortcuts"
-    },
-    "license": {
-      "currentPlan": "Current plan:",
-      "licenseKey": "License key",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Activate license",
-      "tierLabels": {
-        "community": "Community (free)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Updates",
@@ -273,56 +260,6 @@
     "description": "Better Screenshoot will disable macOS native shortcuts and reassign them to its own captures. We'll keep a backup to restore them if you change your mind.",
     "willBeDisabled": "Will be disabled",
     "confirm": "Replace system shortcuts"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Screen, window and region capture",
-          "Scrolling capture",
-          "GIF recording",
-          "Copy text (OCR)",
-          "Pin on screen",
-          "Local history",
-          "CLI, URL scheme and global shortcuts"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Everything in Community",
-          "Custom themes"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Everything in Pro",
-          "Shareable links",
-          "50 GB storage",
-          "Custom domain",
-          "Link expiration"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Everything in Cloud",
-          "SSO",
-          "Team branding",
-          "Admin panel",
-          "Retention policies"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "No key — Community mode",
-      "validPro": "Valid Pro license",
-      "validCloud": "Valid Cloud license",
-      "validTeam": "Valid Team license",
-      "invalidKey": "Invalid license key"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Capture screen (⌘⇧3)",

@@ -14,7 +14,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@better-screenshoot/licensing": "workspace:*",
     "@better-screenshoot/shared-types": "workspace:*",
     "@crabnebula/tauri-plugin-drag": "^2.1.0",
     "@tabler/icons-vue": "^3.31.0",

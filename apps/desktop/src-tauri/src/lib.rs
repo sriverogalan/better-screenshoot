@@ -235,7 +235,6 @@ pub fn run() {
             commands::update_settings,
             commands::reload_settings,
             commands::pick_directory,
-            commands::validate_license_key,
             commands::set_launch_at_login,
             commands::launches_at_login,
             commands::get_capture_status,

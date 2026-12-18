@@ -266,17 +266,6 @@ export async function pickDirectory(
   return invoke("pick_directory", { current: current ?? null });
 }
 
-export interface LicenseValidationResult {
-  valid: boolean;
-  tier: string;
-  expiresAt: string | null;
-  messageCode: string;
-}
-
-export async function validateLicenseKey(key: string): Promise<LicenseValidationResult> {
-  return invoke("validate_license_key", { key });
-}
-
 export async function setLaunchAtLogin(enabled: boolean): Promise<void> {
   return invoke("set_launch_at_login", { enabled });
 }

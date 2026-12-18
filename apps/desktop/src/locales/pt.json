@@ -81,7 +81,6 @@
       "integrations": "Integrações",
       "captureMode": "Modo de captura (macOS)",
       "globalShortcuts": "Atalhos globais",
-      "license": "Licença",
       "setup": "Configuração",
       "appearance": "Aparência",
       "afterCapture": "Depois de capturar"
@@ -134,18 +133,6 @@
       "registrationFailed": "O macOS não aceitou este atalho. Provavelmente outra app já o usa. Escolha outra combinação.",
       "missingModifier": "Sem ⌘, ⌃ ou ⌥, esta tecla deixa de funcionar nas outras apps. Grave um atalho novo.",
       "restoreDefaults": "Repor atalhos originais"
-    },
-    "license": {
-      "currentPlan": "Plano atual:",
-      "licenseKey": "Chave de licença",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Ativar licença",
-      "tierLabels": {
-        "community": "Community (grátis)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Atualizações",
@@ -273,56 +260,6 @@
     "description": "O Better Screenshoot desativará os atalhos nativos do macOS e os reatribuirá às suas próprias capturas. Manteremos um backup para restaurá-los se você mudar de ideia.",
     "willBeDisabled": "Será desativado",
     "confirm": "Substituir atalhos do sistema"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Captura de ecrã, janela e região",
-          "Captura com scroll",
-          "Gravação de GIF",
-          "Copiar texto (OCR)",
-          "Fixar no ecrã",
-          "Histórico local",
-          "CLI, esquema de URL e atalhos globais"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Tudo do Community",
-          "Temas personalizados"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Tudo do Pro",
-          "Links compartilháveis",
-          "50 GB de armazenamento",
-          "Domínio personalizado",
-          "Expiração de links"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Tudo do Cloud",
-          "SSO",
-          "Marca da equipe",
-          "Painel de administração",
-          "Políticas de retenção"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Sem chave — modo Community",
-      "validPro": "Licença Pro válida",
-      "validCloud": "Licença Cloud válida",
-      "validTeam": "Licença Team válida",
-      "invalidKey": "Chave de licença inválida"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Capturar tela (⌘⇧3)",
