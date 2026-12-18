@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHotkeyEvent } from "./parse-hotkey-event";
+import { isFunctionKey, parseHotkeyEvent } from "./parse-hotkey-event";
 
 function keyEvent(partial: Partial<KeyboardEvent> & { key: string; code: string }): KeyboardEvent {
   return {
@@ -13,18 +13,26 @@ function keyEvent(partial: Partial<KeyboardEvent> & { key: string; code: string 
 }
 
 describe("parseHotkeyEvent", () => {
-  it("builds CommandOrControl chords from meta/ctrl", () => {
+  it("saves ⌘ as CommandOrControl", () => {
     expect(
       parseHotkeyEvent(
         keyEvent({ key: "x", code: "KeyX", metaKey: true, shiftKey: true }),
       ),
     ).toBe("CommandOrControl+Shift+X");
+  });
 
+  it("keeps ⌃ apart from ⌘", () => {
+    expect(
+      parseHotkeyEvent(keyEvent({ key: "4", code: "Digit4", ctrlKey: true, shiftKey: true })),
+    ).toBe("Control+Shift+4");
     expect(
       parseHotkeyEvent(
         keyEvent({ key: "s", code: "KeyS", ctrlKey: true, shiftKey: true, altKey: true }),
       ),
-    ).toBe("CommandOrControl+Shift+Option+S");
+    ).toBe("Control+Shift+Option+S");
+    expect(
+      parseHotkeyEvent(keyEvent({ key: "k", code: "KeyK", metaKey: true, ctrlKey: true })),
+    ).toBe("CommandOrControl+Control+K");
   });
 
   it("returns null for Escape and modifier-only presses", () => {
@@ -40,5 +48,14 @@ describe("parseHotkeyEvent", () => {
     expect(parseHotkeyEvent(keyEvent({ key: "3", code: "Digit3", metaKey: true, shiftKey: true }))).toBe(
       "CommandOrControl+Shift+3",
     );
+  });
+
+  it("knows which function keys exist", () => {
+    expect(isFunctionKey("F1")).toBe(true);
+    expect(isFunctionKey("F20")).toBe(true);
+    expect(isFunctionKey("F0")).toBe(false);
+    expect(isFunctionKey("F21")).toBe(false);
+    expect(isFunctionKey("F99")).toBe(false);
+    expect(isFunctionKey("Fn")).toBe(false);
   });
 });
