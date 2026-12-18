@@ -16,12 +16,6 @@ export interface Region {
   height: number;
 }
 
-export interface CaptureImage {
-  width: number;
-  height: number;
-  png_bytes: number[];
-}
-
 export interface CaptureRecord {
   id: string;
   file_path: string;
@@ -31,8 +25,6 @@ export interface CaptureRecord {
   tags: string[];
   favorite: boolean;
 }
-
-export type CaptureMode = "screen" | "area";
 
 export type SystemCaptureMode = "independent" | "replace_system";
 
@@ -64,14 +56,6 @@ export interface HotkeyConfig {
 export type AppAppearance = "auto" | "light" | "dark";
 
 export type AppLocale = "en" | "es" | "fr" | "de" | "pt" | "it";
-
-export type DeepLinkAction =
-  | "capture-area"
-  | "capture-screen"
-  | "capture-window"
-  | "capture-scroll"
-  | "open-history"
-  | "open-settings";
 
 export const DEFAULT_HOTKEYS: HotkeyConfig = {
   capture_area: "CommandOrControl+Shift+X",

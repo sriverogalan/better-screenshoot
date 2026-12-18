@@ -5,7 +5,6 @@ import type {
   EditorStyle,
 } from "./types";
 import {
-  HIGHLIGHT_OPACITY,
   MIN_CROP_SIZE,
   MIN_DRAW_SIZE,
   TEXT_FONT_FAMILY,
@@ -254,10 +253,6 @@ export function isLightColor(hex: string): boolean {
 /** Outline colour that keeps text of `color` readable on any background. */
 export function textHaloColor(color: string): string {
   return isLightColor(color) ? "#14181C" : "#FFFFFF";
-}
-
-export function getHighlightOpacity(): number {
-  return HIGHLIGHT_OPACITY;
 }
 
 export function offsetPoints(
