@@ -49,6 +49,8 @@ export interface AppSettings {
   appearance: AppAppearance;
   capture_delay_secs: number;
   hide_desktop_icons: boolean;
+  /** Look for a new version on GitHub at start and once a day. Never installs by itself. */
+  check_updates_automatically: boolean;
 }
 
 export interface HotkeyConfig {
@@ -102,4 +104,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   appearance: "auto",
   capture_delay_secs: 0,
   hide_desktop_icons: false,
+  check_updates_automatically: true,
 };

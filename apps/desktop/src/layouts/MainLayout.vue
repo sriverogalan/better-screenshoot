@@ -13,13 +13,14 @@ import {
 import appIcon from "../assets/app-icon.png";
 import { LIBRARY_NAV, SETTINGS_NAV, type NavItem } from "../lib/navigation";
 import { useAppUpdater } from "../composables/useAppUpdater";
+import AppUpdatePrompt from "../components/AppUpdatePrompt.vue";
 import { useSettingsStore } from "../stores/settings";
 import { formatHotkey } from "../lib/format-hotkey";
 
 const { t } = useI18n();
 const route = useRoute();
 const settingsStore = useSettingsStore();
-const { currentVersion, loadCurrentVersion } = useAppUpdater();
+const { currentVersion, loadCurrentVersion, showPrompt } = useAppUpdater();
 
 const sections: Array<{ labelKey?: string; items: NavItem[] }> = [
   { items: LIBRARY_NAV },
@@ -152,6 +153,7 @@ onMounted(() => {
 
     <main class="relative min-w-0 flex-1 bg-content">
       <RouterView />
+      <AppUpdatePrompt v-if="showPrompt && route.path !== '/settings/updates'" />
     </main>
   </div>
 </template>

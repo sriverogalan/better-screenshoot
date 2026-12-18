@@ -125,10 +125,15 @@
       "recording": "Registrazione…",
       "pressKeys": "Premi i tasti",
       "clickToRecord": "Clicca per registrare",
-      "footer": "Fai clic su una scorciatoia e premi la nuova combinazione di tasti. Premi Esc per annullare.",
+      "footer": "Fai clic su una scorciatoia e premi i nuovi tasti. Includi ⌘, ⌃ o ⌥, oppure usa un tasto da F1 a F20. Esc annulla e Backspace rimuove la scorciatoia.",
       "captureWindow": "Cattura finestra",
       "captureScroll": "Cattura con scroll",
-      "captureGif": "Registra GIF"
+      "captureGif": "Registra GIF",
+      "needsModifier": "Aggiungi ⌘, ⌃ o ⌥",
+      "alreadyUsed": "Già usata da «{action}». Scegli un'altra combinazione.",
+      "registrationFailed": "macOS non ha accettato questa scorciatoia. Probabilmente la usa un'altra app. Scegli un'altra combinazione.",
+      "missingModifier": "Senza ⌘, ⌃ o ⌥, questo tasto smette di funzionare nelle altre app. Registra una nuova scorciatoia.",
+      "restoreDefaults": "Ripristina scorciatoie originali"
     },
     "license": {
       "currentPlan": "Piano attuale:",
@@ -145,13 +150,15 @@
     "updates": {
       "title": "Aggiornamenti",
       "currentVersion": "Versione attuale:",
-      "description": "L'app verifica la presenza di aggiornamenti firmati all'avvio e da questa schermata.",
+      "description": "Gli aggiornamenti sono firmati. Non viene installato nulla finché non lo decidi tu.",
       "checkForUpdates": "Controlla aggiornamenti",
       "installVersion": "Installa v{version}",
       "updateNow": "Aggiorna ora",
       "later": "Più tardi",
       "downloadingAction": "Download…",
       "dismissNotification": "Ignora notifica di aggiornamento",
+      "automatic": "Cerca aggiornamenti automaticamente",
+      "automaticDescription": "Contatta GitHub, dove vengono pubblicate le nuove versioni, all'avvio e una volta al giorno.",
       "status": {
         "checking": "Controllo aggiornamenti…",
         "downloading": "Download aggiornamento…",
@@ -246,9 +253,14 @@
     "zoomFit": "Adatta alla finestra",
     "gifAlt": "GIF registrata",
     "gifSaved": "Salvata nella tua cronologia",
+    "nextCaptureWaiting": "La tua nuova cattura è in attesa. Si aprirà quando salvi o chiudi questa.",
+    "keptAsNewCapture": "Le modifiche alla cattura precedente sono state salvate come nuova cattura. Il file originale non è cambiato.",
+    "notSaved": "Non salvata",
     "closeDialog": {
       "title": "Salvare le modifiche?",
       "description": "Altrimenti perderai ciò che hai disegnato su questa cattura.",
+      "unsavedDescription": "Non è stato possibile salvarla nella tua cartella, quindi non è ancora nella tua cronologia. Se non la salvi, andrà persa.",
+      "unsavedTitle": "Salvare questa cattura?",
       "discard": "Non salvare"
     },
     "deleteDialog": {
@@ -381,7 +393,8 @@
       "openSettings": "Apri Impostazioni di sistema",
       "next": "Continua",
       "waiting": "In attesa del permesso…",
-      "skip": "Salta (nessuno schermo rilevato)"
+      "later": "Configura più tardi",
+      "laterHint": "Le catture non funzioneranno finché non consenti la registrazione dello schermo. La libreria ti mostrerà come fare."
     },
     "stepAutostart": {
       "title": "Avvia all'accesso",
@@ -411,6 +424,7 @@
     "recentCaptures": "Catture recenti",
     "history": "Cronologia",
     "settings": "Impostazioni",
+    "updateAvailable": "La versione {version} è disponibile",
     "quit": "Esci",
     "copy": "Copia",
     "revealInFinder": "Mostra nel Finder"

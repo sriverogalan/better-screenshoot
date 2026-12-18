@@ -47,4 +47,3 @@ See `packages/better-screenshoot/`. Commands trigger the URL scheme above. Local
 ## Permissions (macOS)
 
 - **Screen Recording** — required for captures
-- **Accessibility** — recommended for reliable global shortcuts

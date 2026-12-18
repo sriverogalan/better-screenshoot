@@ -1,6 +1,6 @@
 ## Get started (macOS)
 
-Full guide: https://github.com/sriverogalan/better-screenshoot#get-started
+Full guide: https://github.com/sriverogalan/better-screenshoot#install
 
 This build is **not** signed with an Apple Developer certificate. Install via Homebrew to avoid macOS security warnings automatically.
 
@@ -13,7 +13,7 @@ brew install --cask sriverogalan/tap/better-screenshoot
 ```
 
 Open **Better Screenshoot** from Launchpad or Spotlight.
-Allow **Screen Recording** (and **Accessibility** for global shortcuts) when prompted.
+Allow **Screen Recording** when prompted.
 
 ### Option 2: Direct download (DMG)
 
@@ -25,7 +25,7 @@ Allow **Screen Recording** (and **Accessibility** for global shortcuts) when pro
    xattr -cr "/Applications/Better Screenshoot.app"
    ```
 
-4. Allow **Screen Recording** (and **Accessibility** for global shortcuts) when prompted.
+4. Allow **Screen Recording** when prompted.
 
 ### Instalación (español)
 
@@ -47,7 +47,7 @@ brew install --cask sriverogalan/tap/better-screenshoot
    xattr -cr "/Applications/Better Screenshoot.app"
    ```
 
-4. Acepta los permisos de **Grabación de pantalla** y **Accesibilidad** cuando se soliciten.
+4. Acepta el permiso de **Grabación de pantalla** cuando se solicite.
 
 ---
 

@@ -109,6 +109,35 @@ describe("useEditorHistory", () => {
     expect(hasUnsavedEdits.value).toBe(true)
   })
 
+  it("tells what is in the file apart from what was kept", () => {
+    const history = useEditorHistory()
+    const { crop, matchesFile, hasUnsavedEdits, initHistory, markClean, markWritten } = history
+    const { pushHistory, undo, redo } = history
+    initHistory()
+    expect(matchesFile.value).toBe(true)
+
+    crop.value = { x: 0, y: 0, width: 10, height: 10 }
+    pushHistory()
+    expect(matchesFile.value).toBe(false)
+
+    // Copied and written: the file now has the crop.
+    markWritten()
+    expect(matchesFile.value).toBe(true)
+    expect(hasUnsavedEdits.value).toBe(false)
+
+    // Undo shows the untouched image, which is no longer the file.
+    undo()
+    expect(matchesFile.value).toBe(false)
+    redo()
+    expect(matchesFile.value).toBe(true)
+
+    // Copied without writing: kept, but the file is still the old one.
+    undo()
+    markClean()
+    expect(hasUnsavedEdits.value).toBe(false)
+    expect(matchesFile.value).toBe(false)
+  })
+
   it("initHistory creates the baseline history entry", () => {
     const { history, historyIndex, initHistory } = useEditorHistory()
 
