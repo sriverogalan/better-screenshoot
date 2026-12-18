@@ -9,7 +9,7 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Date:** not recorded. The README says "Apple Silicon only" since 2026-12-16.
 - **Decision:** The app is built and supported for macOS 12 (Monterey) or later, on Apple Silicon only. There is no Intel, Windows or Linux build.
 - **Why:** The product relies on macOS itself: the menu bar, the system region selector, Vision for OCR, Screen Recording permissions and system capture shortcuts. One platform and one architecture keep testing and releases small.
-- **Consequences:** Platform code for other systems is not a goal. The release workflow builds arm64 only, and the Homebrew cask points to that build. (The emergency script `pnpm release:mac` still has an `--all-arch` option that also builds Intel.) An Intel build would be a new decision.
+- **Consequences:** Platform code for other systems is not a goal. The release workflow builds arm64 only, and the Homebrew cask points to that build. An Intel build would be a new decision.
 
 ## Local first, no telemetry
 
