@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import MenubarActions from "../components/menubar/MenubarActions.vue";
 import MenubarRecents from "../components/menubar/MenubarRecents.vue";
 import MenubarFooter from "../components/menubar/MenubarFooter.vue";
+import { invoke } from "@tauri-apps/api/core";
 import { dismissMenubarPanel } from "../lib/tauri";
 import { useSettingsStore } from "../stores/settings";
 
@@ -41,6 +42,13 @@ function navigateItems(key: string) {
 function onKeydown(e: KeyboardEvent) {
   if (e.key === "Escape") {
     void dismissMenubarPanel();
+    return;
+  }
+
+  // The footer promises ⌘, for the settings.
+  if (e.key === "," && e.metaKey) {
+    e.preventDefault();
+    void invoke("open_main_route", { route: "/settings" }).then(hideWindow);
     return;
   }
 

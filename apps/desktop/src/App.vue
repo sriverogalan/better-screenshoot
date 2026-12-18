@@ -13,6 +13,7 @@ import {
   setupLocaleListener,
 } from "./i18n";
 import { describeError, translateAppError, translateMessageCode } from "./i18n/resolveError";
+import { listenForSettingsChanges } from "./lib/settings-sync";
 import type { AppErrorPayload } from "./i18n/resolveError";
 
 const router = useRouter();
@@ -47,7 +48,18 @@ function showNotice(payload: string | AppErrorPayload) {
   }, NOTICE_MS);
 }
 
+/** ⌘, opens the settings, as in any Mac app. The menu bar panel handles its own. */
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== "," || !event.metaKey || event.shiftKey || event.altKey || event.ctrlKey) return;
+  if (getCurrentWindow().label !== "main") return;
+  const current = router.currentRoute.value.path;
+  if (current === "/onboarding" || current.startsWith("/settings")) return;
+  event.preventDefault();
+  void router.push("/settings");
+}
+
 onMounted(async () => {
+  window.addEventListener("keydown", onKeydown);
   try {
     const win = getCurrentWindow();
     await settingsStore.load();
@@ -74,6 +86,7 @@ onMounted(async () => {
       }
     }),
     setupLocaleListener(),
+    listenForSettingsChanges(),
   ];
 
   // Only the main window reacts to navigation requests; module-level
@@ -95,6 +108,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  window.removeEventListener("keydown", onKeydown);
   unlisteners.forEach((unlisten) => unlisten());
 });
 </script>

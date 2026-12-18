@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::shortcuts::register_hotkeys;
 use crate::state::{load_settings, save_settings, AppSettings, AppState};
@@ -45,7 +45,15 @@ pub async fn update_settings(
     }
     save_settings(&app, &state)?;
     register_hotkeys(&app)?;
-    Ok(state.settings.lock().map_err(|e| e.to_string())?.clone())
+    let saved = state.settings.lock().map_err(|e| e.to_string())?.clone();
+    announce_settings(&app, &saved);
+    Ok(saved)
+}
+
+/// Every window keeps its own copy of the settings. This tells the others what changed,
+/// so the editor and the menu bar panel do not wait for a restart.
+pub fn announce_settings(app: &AppHandle, settings: &AppSettings) {
+    let _ = app.emit("settings-changed", settings);
 }
 
 #[tauri::command]
@@ -55,5 +63,7 @@ pub async fn reload_settings(
 ) -> Result<AppSettings, String> {
     load_settings(&app, &state)?;
     register_hotkeys(&app)?;
-    Ok(state.settings.lock().map_err(|e| e.to_string())?.clone())
+    let loaded = state.settings.lock().map_err(|e| e.to_string())?.clone();
+    announce_settings(&app, &loaded);
+    Ok(loaded)
 }
