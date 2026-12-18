@@ -173,10 +173,10 @@ API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching
 
 ### Publishing a release
 
-1. Bump the root `package.json` version and open a PR to `develop`.
+1. Bump the root `package.json` version, write what changed in `docs/release-notes/X.Y.Z.md`, and open a PR to `develop`.
 2. Merge `develop` → `main` (CI must pass).
 3. On `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release, updates `sriverogalan/homebrew-tap`, and opens a chore PR to sync the monorepo cask.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release with those notes, and updates `sriverogalan/homebrew-tap`.
 
 Fallback only if Actions is down: `pnpm release:mac vX.Y.Z --all-arch` (see [docs/branching.md](docs/branching.md)).
 
