@@ -334,14 +334,6 @@ impl MacOSProvider {
         Self
     }
 
-    fn find_monitor(id: u32) -> CaptureResult<Monitor> {
-        let monitors = Monitor::all().map_err(|e| CaptureError::CaptureFailed(e.to_string()))?;
-        monitors
-            .into_iter()
-            .find(|m| m.id().unwrap_or(0) as u32 == id)
-            .ok_or(CaptureError::DisplayNotFound(id))
-    }
-
     fn find_window(id: u64) -> CaptureResult<Window> {
         let windows = Window::all().map_err(|e| CaptureError::CaptureFailed(e.to_string()))?;
         windows
@@ -393,11 +385,21 @@ impl CaptureProvider for MacOSProvider {
             .collect())
     }
 
+    /// Takes the screen the same way as a region, so screens that give 16 bits per
+    /// channel go through the same pixel conversion.
     fn capture_display_rgba(&self, display_id: u32) -> CaptureResult<image::RgbaImage> {
-        let monitor = Self::find_monitor(display_id)?;
-        monitor
-            .capture_image()
-            .map_err(|e| CaptureError::CaptureFailed(e.to_string()))
+        let bounds = CGDisplayBounds(display_id);
+        if bounds.size.width < 1.0 || bounds.size.height < 1.0 {
+            return Err(CaptureError::DisplayNotFound(display_id));
+        }
+        #[allow(deprecated)]
+        let image = CGWindowListCreateImage(
+            bounds,
+            CGWindowListOption::OptionOnScreenOnly,
+            0,
+            CGWindowImageOption::Default,
+        );
+        rgba_from_cg_image(image.as_deref())
     }
 
     fn capture_display(&self, display_id: u32) -> CaptureResult<CaptureImage> {
@@ -656,6 +658,34 @@ mod tests {
         }
     }
 
+    /// The full-screen capture used to come from xcap. On a normal 8-bit screen the new
+    /// path must give the same picture. Needs a screen and Screen Recording permission:
+    /// `cargo test -p capture-core -- --ignored`.
+    #[test]
+    #[ignore]
+    fn full_screen_matches_the_old_xcap_capture() {
+        let provider = MacOSProvider::new();
+        for monitor in Monitor::all().unwrap() {
+            let id = monitor.id().unwrap();
+            let old = monitor.capture_image().unwrap();
+            let new = provider.capture_display_rgba(id).unwrap();
+            assert_eq!(
+                (new.width(), new.height()),
+                (old.width(), old.height()),
+                "display {id}"
+            );
+            let same = new
+                .enumerate_pixels()
+                .filter(|(x, y, pixel)| {
+                    let other = old.get_pixel(*x, *y);
+                    (0..3).all(|c| other[c].abs_diff(pixel[c]) < 8)
+                })
+                .count();
+            let share = same as f64 / (new.width() * new.height()) as f64;
+            assert!(share > 0.95, "display {id}: {share}");
+        }
+    }
+
     /// A two-pixel picture, orange and blue, from raw bytes in the given layout.
     fn two_pixels(bytes: &[u8], bits: usize, info: u32) -> CaptureResult<image::RgbaImage> {
         use objc2_core_foundation::CFData;
@@ -708,6 +738,14 @@ mod tests {
             .collect();
         let info = CGImageByteOrderInfo::Order16Little.0 | CGImageAlphaInfo::PremultipliedLast.0;
         assert_orange_and_blue(&two_pixels(&rgba, 16, info).unwrap());
+    }
+
+    #[test]
+    fn a_display_that_does_not_exist_is_reported_as_missing() {
+        let error = MacOSProvider::new()
+            .capture_display_rgba(u32::MAX)
+            .unwrap_err();
+        assert!(matches!(error, CaptureError::DisplayNotFound(u32::MAX)));
     }
 
     #[test]

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, Monitor, State, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
 
 use capture_core::types::WindowInfo;
@@ -129,7 +129,10 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
 
     let (width, height) =
         image::image_dimensions(&path).map_err(|_| app_error("readImageFailed"))?;
-    let (logical_width, logical_height) = pin_window_size(&app, width, height);
+    // Size and place the pin on the same screen, the one under the pointer.
+    let monitor = crate::display_geometry::monitor_under_cursor(&app)
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let (logical_width, logical_height) = pin_window_size(monitor.as_ref(), width, height);
 
     let label = format!("pin-{}", &Uuid::new_v4().to_string()[..8]);
     let url = format!("/pin?src={}", urlencoding::encode(&file_path));
@@ -146,7 +149,7 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
         .build()
         .map_err(|error| error.to_string())?;
 
-    if let Some((x, y)) = pin_window_origin(&app, logical_width, logical_height) {
+    if let Some((x, y)) = pin_window_origin(&app, monitor.as_ref(), logical_width, logical_height) {
         let _ = crate::display_geometry::set_window_origin(&window, x, y);
     }
     let _ = window.show();
@@ -181,27 +184,30 @@ pub fn close_pin_window(app: AppHandle, label: String) -> Result<(), String> {
 const PIN_MAX_SCREEN_SHARE: f64 = 0.82;
 const PIN_MIN_SIDE: f64 = 120.0;
 
-fn pin_window_size(app: &AppHandle, width: u32, height: u32) -> (f64, f64) {
-    let monitor = app.primary_monitor().ok().flatten();
-    let scale = monitor
-        .as_ref()
-        .map(|monitor| monitor.scale_factor())
-        .unwrap_or(1.0)
-        .max(1.0);
+fn pin_window_size(monitor: Option<&Monitor>, width: u32, height: u32) -> (f64, f64) {
+    let scale = monitor.map(|monitor| monitor.scale_factor()).unwrap_or(1.0);
+    let screen = monitor.map(|monitor| {
+        let size = monitor.size();
+        (
+            size.width as f64 / monitor.scale_factor(),
+            size.height as f64 / monitor.scale_factor(),
+        )
+    });
+    pin_size_on_screen(width, height, scale, screen)
+}
 
+/// Window size, in points, for an image of `width` x `height` pixels shown on a screen
+/// with this scale and size in points.
+fn pin_size_on_screen(
+    width: u32,
+    height: u32,
+    scale: f64,
+    screen: Option<(f64, f64)>,
+) -> (f64, f64) {
+    let scale = scale.max(1.0);
     let logical_width = width as f64 / scale;
     let logical_height = height as f64 / scale;
-
-    let (screen_width, screen_height) = monitor
-        .map(|monitor| {
-            let size = monitor.size();
-            (
-                size.width as f64 / monitor.scale_factor(),
-                size.height as f64 / monitor.scale_factor(),
-            )
-        })
-        .unwrap_or((logical_width, logical_height));
-
+    let (screen_width, screen_height) = screen.unwrap_or((logical_width, logical_height));
     fit_pin_size(
         logical_width,
         logical_height,
@@ -210,10 +216,14 @@ fn pin_window_size(app: &AppHandle, width: u32, height: u32) -> (f64, f64) {
     )
 }
 
-fn pin_window_origin(app: &AppHandle, width: f64, height: f64) -> Option<(f64, f64)> {
+fn pin_window_origin(
+    app: &AppHandle,
+    monitor: Option<&Monitor>,
+    width: f64,
+    height: f64,
+) -> Option<(f64, f64)> {
     let (x, y) = crate::display_geometry::cursor_point(app)?;
-    let monitor = crate::display_geometry::monitor_under_cursor(app)?;
-    let area = crate::display_geometry::monitor_work_area(&monitor);
+    let area = crate::display_geometry::monitor_work_area(monitor?);
     Some(crate::display_geometry::popover_origin(
         crate::display_geometry::DesktopRect {
             x,
@@ -258,6 +268,27 @@ mod tests {
         let (width, height) = fit_pin_size(500.0, 4000.0, 1000.0, 500.0);
         assert_eq!(height, 500.0);
         assert!(width < 500.0);
+    }
+
+    #[test]
+    fn pin_size_follows_the_scale_of_the_screen_it_is_shown_on() {
+        // 800 x 600 points captured on a 1x screen and pinned there.
+        assert_eq!(
+            pin_size_on_screen(800, 600, 1.0, Some((1920.0, 1080.0))),
+            (800.0, 600.0)
+        );
+        // The same points captured on a Retina screen and pinned there.
+        assert_eq!(
+            pin_size_on_screen(1600, 1200, 2.0, Some((1512.0, 982.0))),
+            (800.0, 600.0)
+        );
+    }
+
+    #[test]
+    fn pin_size_is_limited_by_the_screen_it_is_shown_on() {
+        let (width, height) = pin_size_on_screen(3000, 1000, 1.0, Some((1000.0, 1000.0)));
+        assert_eq!(width, 820.0);
+        assert_eq!(height, 273.0);
     }
 
     #[test]

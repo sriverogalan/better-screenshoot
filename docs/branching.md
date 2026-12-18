@@ -55,10 +55,10 @@ After `gh auth login`:
 
 Pushing a `v*` tag on `main` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
 
-1. Verifies the tag matches `package.json`
-2. Builds a draft GitHub Release (DMG + updater artifacts), checks its signature, and publishes it. See [signing.md](signing.md).
-3. Dispatches an update to the live Homebrew tap (`sriverogalan/homebrew-tap`)
-4. Opens a `chore/sync-homebrew-cask-<version>` PR to `develop` so the monorepo cask stays aligned
+1. Checks that the tag commit is on `main` and that the tag matches `package.json`
+2. Builds the release notes from `docs/release-notes/<version>.md` (what changed) and `docs/release-install-notes.md`. It stops if the first file is missing or still has `TODO` lines.
+3. Builds a draft GitHub Release (DMG + updater artifacts), checks its signature, puts what changed in `latest.json`, and publishes it. See [signing.md](signing.md).
+4. Dispatches an update to the Homebrew tap, which lives in its own repository (`sriverogalan/homebrew-tap`)
 
 ```bash
 git checkout main
