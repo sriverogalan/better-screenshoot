@@ -246,9 +246,14 @@
     "zoomFit": "Adatta alla finestra",
     "gifAlt": "GIF registrata",
     "gifSaved": "Salvata nella tua cronologia",
+    "nextCaptureWaiting": "La tua nuova cattura è in attesa. Si aprirà quando salvi o chiudi questa.",
+    "keptAsNewCapture": "Le modifiche alla cattura precedente sono state salvate come nuova cattura. Il file originale non è cambiato.",
+    "notSaved": "Non salvata",
     "closeDialog": {
       "title": "Salvare le modifiche?",
       "description": "Altrimenti perderai ciò che hai disegnato su questa cattura.",
+      "unsavedDescription": "Non è stato possibile salvarla nella tua cartella, quindi non è ancora nella tua cronologia. Se non la salvi, andrà persa.",
+      "unsavedTitle": "Salvare questa cattura?",
       "discard": "Non salvare"
     },
     "deleteDialog": {

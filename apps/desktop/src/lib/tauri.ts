@@ -242,6 +242,14 @@ export async function saveEditedImage(
   return invoke("save_edited_image", png, { headers: { "x-capture-id": captureId } });
 }
 
+/**
+ * Adds the edited image to the history as a capture of its own, and leaves the file it
+ * came from as it was. With no capture id, the backend has no file to replace.
+ */
+export async function saveAsNewCapture(png: Uint8Array): Promise<SavedCapture> {
+  return invoke("save_edited_image", png);
+}
+
 /** "Save as…" with the system dialog. `false` if the user cancelled. */
 export async function exportEditedImage(png: Uint8Array): Promise<boolean> {
   return invoke("export_edited_image", png);

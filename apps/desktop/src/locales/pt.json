@@ -246,9 +246,14 @@
     "zoomFit": "Ajustar à janela",
     "gifAlt": "GIF gravado",
     "gifSaved": "Guardado no seu histórico",
+    "nextCaptureWaiting": "A sua nova captura está à espera. Abre quando guardar ou fechar esta.",
+    "keptAsNewCapture": "As alterações à captura anterior foram guardadas como uma nova captura. O ficheiro original não foi alterado.",
+    "notSaved": "Não guardada",
     "closeDialog": {
       "title": "Guardar as alterações?",
       "description": "Se não guardar, perde o que desenhou nesta captura.",
+      "unsavedDescription": "Não foi possível guardá-la na sua pasta, por isso ainda não está no seu histórico. Se não a guardar, perde-a.",
+      "unsavedTitle": "Guardar esta captura?",
       "discard": "Não guardar"
     },
     "deleteDialog": {
