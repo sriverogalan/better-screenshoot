@@ -180,7 +180,7 @@ API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching
 3. On `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release with those notes, and updates the Homebrew tap (`sriverogalan/homebrew-tap`).
 
-Fallback only if Actions is down: `pnpm release:mac vX.Y.Z --all-arch` (see [docs/branching.md](docs/branching.md)).
+Fallback only if Actions is down: `pnpm release:mac vX.Y.Z` (see [docs/branching.md](docs/branching.md)).
 
 ## License
 
