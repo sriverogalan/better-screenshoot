@@ -295,7 +295,6 @@
     "macosPermissionStale": "Better Screenshoot se ha actualizado y macOS ya no le aplica el permiso de Grabación de pantalla que tenía, aunque Ajustes del Sistema lo muestre activado. Repáralo para volver a capturar: macOS pedirá acceso otra vez y la app se reiniciará.",
     "macosPermissionUnknown": "No se pudo confirmar el permiso de Grabación de pantalla, así que las capturas están en pausa. Si Better Screenshoot ya está activado en Ajustes del Sistema, reinícialo.",
     "macosDevBinaryHint": " Si usas `pnpm dev`, autoriza también el binario en target/debug/better-screenshoot.",
-    "noDisplaysDetected": "No se detectaron pantallas.",
     "systemCapturesRestored": "Capturas del sistema restauradas.",
     "alreadyIndependent": "Ya se usan los atajos de Better Screenshoot.",
     "alreadyReplaced": "Las capturas del sistema ya están reemplazadas.",

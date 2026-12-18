@@ -241,10 +241,7 @@ fn permission_message_code(
             "displaysDetected",
             Some(serde_json::json!({ "count": displays_found })),
         ),
-        CaptureAccess::Granted if cfg!(target_os = "macos") => {
-            ("macosPermissionGrantedNoDisplays", None)
-        }
-        CaptureAccess::Granted => ("noDisplaysDetected", None),
+        CaptureAccess::Granted => ("macosPermissionGrantedNoDisplays", None),
     }
 }
 
