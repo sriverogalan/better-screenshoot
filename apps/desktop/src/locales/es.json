@@ -248,9 +248,12 @@
     "gifSaved": "Guardado en tu historial",
     "nextCaptureWaiting": "Tu nueva captura está esperando. Se abrirá cuando guardes o cierres esta.",
     "keptAsNewCapture": "Tus cambios en la captura anterior se guardaron como una captura nueva. Su archivo original no ha cambiado.",
+    "notSaved": "Sin guardar",
     "closeDialog": {
       "title": "¿Guardar los cambios?",
       "description": "Si no los guardas, se perderá lo que has dibujado en esta captura.",
+      "unsavedDescription": "No se pudo guardar en tu carpeta, así que aún no está en tu historial. Si no la guardas, se perderá.",
+      "unsavedTitle": "¿Guardar esta captura?",
       "discard": "No guardar"
     },
     "deleteDialog": {

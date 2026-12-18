@@ -248,9 +248,12 @@
     "gifSaved": "In deinem Verlauf gesichert",
     "nextCaptureWaiting": "Deine neue Aufnahme wartet. Sie öffnet sich, sobald du diese sicherst oder schließt.",
     "keptAsNewCapture": "Deine Änderungen an der vorherigen Aufnahme wurden als neue Aufnahme gesichert. Ihre ursprüngliche Datei bleibt unverändert.",
+    "notSaved": "Nicht gesichert",
     "closeDialog": {
       "title": "Änderungen sichern?",
       "description": "Sonst geht verloren, was du auf dieser Aufnahme gezeichnet hast.",
+      "unsavedDescription": "Sie konnte nicht in deinem Ordner gesichert werden und ist deshalb noch nicht in deinem Verlauf. Wenn du sie nicht sicherst, geht sie verloren.",
+      "unsavedTitle": "Diese Aufnahme sichern?",
       "discard": "Nicht sichern"
     },
     "deleteDialog": {

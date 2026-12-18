@@ -360,3 +360,43 @@ describe("EditorView: a new capture over unsaved edits", () => {
     expect(shownId()).toBe("c2");
   });
 });
+
+describe("EditorView: a capture that is not in the library", () => {
+  const unsaved = () => makeCapture({ in_library: false, file_path: "/cache/c1.png" });
+
+  it("says it is not saved and asks before closing when saving it automatically failed", async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ...DEFAULT_SETTINGS, auto_save: true });
+    await open(unsaved());
+
+    expect(wrapper!.text()).toContain(t("editor.notSaved"));
+
+    press("Escape");
+    await flushPromises();
+
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain(t("editor.closeDialog.unsavedTitle"));
+  });
+
+  it("closes without asking when saving is turned off on purpose", async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ...DEFAULT_SETTINGS, auto_save: false });
+    await open(unsaved());
+
+    expect(wrapper!.text()).not.toContain(t("editor.notSaved"));
+
+    press("Escape");
+    await flushPromises();
+
+    expect(closeEditorWindow).toHaveBeenCalled();
+  });
+
+  it("keeps it on screen when another capture arrives and it still cannot be saved", async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ...DEFAULT_SETTINGS, auto_save: true });
+    await open(unsaved());
+    vi.mocked(saveEditedImage).mockRejectedValueOnce(new Error("disk gone"));
+
+    await arrives(makeCapture({ id: "c2", file_path: "/captures/c2.png" }));
+
+    expect(shownId()).toBe("c1");
+    expect(wrapper!.text()).toContain(t("editor.nextCaptureWaiting"));
+  });
+});
