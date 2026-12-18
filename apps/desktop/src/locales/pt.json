@@ -125,10 +125,15 @@
       "recording": "A gravar…",
       "pressKeys": "Prima as teclas",
       "clickToRecord": "Clique para gravar",
-      "footer": "Clique num atalho e pressione a nova combinação de teclas. Pressione Esc para cancelar.",
+      "footer": "Clique num atalho e pressione as novas teclas. Inclua ⌘, ⌃ ou ⌥, ou use uma tecla de F1 a F20. Esc cancela e Retrocesso remove o atalho.",
       "captureWindow": "Capturar janela",
       "captureScroll": "Captura com scroll",
-      "captureGif": "Gravar GIF"
+      "captureGif": "Gravar GIF",
+      "needsModifier": "Adicione ⌘, ⌃ ou ⌥",
+      "alreadyUsed": "Já é usado por «{action}». Escolha outra combinação.",
+      "registrationFailed": "O macOS não aceitou este atalho. Provavelmente outra app já o usa. Escolha outra combinação.",
+      "missingModifier": "Sem ⌘, ⌃ ou ⌥, esta tecla deixa de funcionar nas outras apps. Grave um atalho novo.",
+      "restoreDefaults": "Repor atalhos originais"
     },
     "license": {
       "currentPlan": "Plano atual:",

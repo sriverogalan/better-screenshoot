@@ -125,10 +125,15 @@
       "recording": "Enregistrement…",
       "pressKeys": "Appuyez sur les touches",
       "clickToRecord": "Cliquer pour enregistrer",
-      "footer": "Cliquez sur un raccourci et appuyez sur la nouvelle combinaison de touches. Appuyez sur Échap pour annuler.",
+      "footer": "Cliquez sur un raccourci et appuyez sur les nouvelles touches. Ajoutez ⌘, ⌃ ou ⌥, ou utilisez une touche de F1 à F20. Échap annule et Retour arrière supprime le raccourci.",
       "captureWindow": "Capturer une fenêtre",
       "captureScroll": "Capture défilante",
-      "captureGif": "Enregistrer un GIF"
+      "captureGif": "Enregistrer un GIF",
+      "needsModifier": "Ajoutez ⌘, ⌃ ou ⌥",
+      "alreadyUsed": "Déjà utilisé par « {action} ». Choisissez une autre combinaison.",
+      "registrationFailed": "macOS n'a pas accepté ce raccourci. Une autre app l'utilise sans doute. Choisissez une autre combinaison.",
+      "missingModifier": "Sans ⌘, ⌃ ou ⌥, cette touche ne marche plus dans les autres apps. Enregistrez un nouveau raccourci.",
+      "restoreDefaults": "Rétablir les raccourcis par défaut"
     },
     "license": {
       "currentPlan": "Forfait actuel :",
