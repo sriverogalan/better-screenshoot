@@ -17,7 +17,7 @@ use crate::{capture_prep, display_geometry, native};
 const OVERLAY_LABEL: &str = "overlay";
 /// macOS gives a press on the topmost row of the screen to nobody, so the overlay starts
 /// a little above it. The view takes these rows into account.
-const ROWS_ABOVE_SCREEN: f64 = if cfg!(target_os = "macos") { 2.0 } else { 0.0 };
+const ROWS_ABOVE_SCREEN: f64 = 2.0;
 const FOLLOW_INTERVAL: Duration = Duration::from_millis(90);
 /// Longest wait for the overlay to leave the screen. It normally takes a frame or two.
 const LEAVE_TIMEOUT: Duration = Duration::from_millis(1_500);
