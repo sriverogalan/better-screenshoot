@@ -200,8 +200,6 @@ pub fn run() {
             commands::pin_capture_data,
             commands::close_pin_window,
             commands::extract_text,
-            commands::ocr_supported,
-            commands::desktop_cleanup_supported,
             commands::copy_text_to_clipboard,
             editor::take_pending_capture,
             editor::close_editor,

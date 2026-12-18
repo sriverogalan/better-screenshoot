@@ -29,7 +29,6 @@ import {
   extractText,
   getSettings,
   isGifPath,
-  ocrSupported,
   pinCapture,
   pinCaptureData,
   saveAsNewCapture,
@@ -52,7 +51,6 @@ const error = ref<string | null>(null);
 const notice = ref<string | null>(null);
 const copied = ref(false);
 const dialog = ref<"close" | "delete" | null>(null);
-const ocrAvailable = ref(false);
 const isMac = /Mac/i.test(navigator.userAgent);
 
 const history = useEditorHistory();
@@ -430,7 +428,6 @@ onMounted(async () => {
   ]);
   // The event may have come before anyone was listening.
   await loadPending();
-  ocrAvailable.value = await ocrSupported().catch(() => false);
 });
 
 onUnmounted(() => {
@@ -479,7 +476,6 @@ onUnmounted(() => {
         :height="isGif ? (capture?.height ?? 0) : displayLayout.imageHeight"
         :zoom-percent="displayLayout.zoomPercent"
         :is-cropped="crop !== null"
-        :ocr-supported="ocrAvailable"
         :copied="copied"
         :error="error"
         :notice="waiting.length > 0 ? t('editor.nextCaptureWaiting') : notice"
