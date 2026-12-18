@@ -103,7 +103,6 @@ pub struct SystemScreenshotShortcut {
 
 #[derive(Debug, Serialize, Clone)]
 pub struct SystemCaptureStatus {
-    pub platform_supported: bool,
     pub mode: SystemCaptureMode,
     pub effective_mode: SystemCaptureMode,
     pub drift_detected: bool,
@@ -334,7 +333,6 @@ pub fn build_status(
         detect_drift(settings.system_capture_mode, effective_mode, has_backup);
 
     Ok(SystemCaptureStatus {
-        platform_supported: true,
         mode: settings.system_capture_mode,
         effective_mode,
         drift_detected,
@@ -342,23 +340,6 @@ pub fn build_status(
         system_shortcuts,
         app_hotkeys: settings.hotkeys.clone(),
         message_code,
-    })
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn build_status(
-    _app_data_dir: &Path,
-    settings: &AppSettings,
-) -> Result<SystemCaptureStatus, String> {
-    Ok(SystemCaptureStatus {
-        platform_supported: false,
-        mode: settings.system_capture_mode,
-        effective_mode: settings.system_capture_mode,
-        drift_detected: false,
-        can_restore: false,
-        system_shortcuts: Vec::new(),
-        app_hotkeys: settings.hotkeys.clone(),
-        message_code: None,
     })
 }
 
@@ -531,25 +512,6 @@ pub fn apply_mode(
 
     Ok(SystemCaptureModeResult {
         message_code,
-        status,
-        settings: settings.clone(),
-    })
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn apply_mode(
-    _app_data_dir: &Path,
-    settings: &mut AppSettings,
-    target_mode: SystemCaptureMode,
-) -> Result<SystemCaptureModeResult, String> {
-    if target_mode == SystemCaptureMode::ReplaceSystem {
-        return Err(crate::errors::app_error("macosOnly"));
-    }
-
-    settings.system_capture_mode = SystemCaptureMode::Independent;
-    let status = build_status(_app_data_dir, settings)?;
-    Ok(SystemCaptureModeResult {
-        message_code: "independentModeActive".into(),
         status,
         settings: settings.clone(),
     })

@@ -1,8 +1,7 @@
 //! Text recognition (OCR) over a captured PNG.
 //!
-//! macOS uses the system Vision framework, which runs entirely on-device and needs
-//! no extra download or permission. Other platforms report `PlatformNotSupported`
-//! so callers can hide the affordance instead of failing mid-action.
+//! It uses the macOS Vision framework, which runs entirely on-device and needs
+//! no extra download or permission.
 
 use crate::error::CaptureResult;
 
@@ -196,11 +195,6 @@ pub fn recognize_png(png: &[u8]) -> CaptureResult<OcrResult> {
     Ok(OcrResult { text, blocks })
 }
 
-/// `true` when the running platform can extract text from a capture.
-pub const fn is_supported() -> bool {
-    cfg!(target_os = "macos")
-}
-
 #[cfg(target_os = "macos")]
 mod platform {
     use objc2::rc::autoreleasepool;
@@ -304,18 +298,6 @@ mod platform {
         }
 
         Ok(blocks)
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-mod platform {
-    use super::OcrBlock;
-    use crate::error::{CaptureError, CaptureResult};
-
-    pub fn recognize_png(_png: &[u8]) -> CaptureResult<Vec<OcrBlock>> {
-        Err(CaptureError::PlatformNotSupported(
-            "text recognition is only available on macOS".into(),
-        ))
     }
 }
 

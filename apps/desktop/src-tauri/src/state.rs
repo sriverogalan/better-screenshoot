@@ -74,7 +74,6 @@ pub struct AppSettings {
     pub allow_external_control: bool,
     pub system_capture_mode: SystemCaptureMode,
     pub hotkeys: HotkeyConfig,
-    pub tier: String,
     pub locale: String,
     pub onboarding_completed: bool,
     pub appearance: String,
@@ -82,6 +81,8 @@ pub struct AppSettings {
     pub capture_delay_secs: u32,
     /// Hide desktop icons while capturing. Restarts Finder, so it is opt-in.
     pub hide_desktop_icons: bool,
+    /// Look for a new version on GitHub at start and once a day. Never installs by itself.
+    pub check_updates_automatically: bool,
 }
 
 impl Default for AppSettings {
@@ -98,12 +99,12 @@ impl Default for AppSettings {
             allow_external_control: true,
             system_capture_mode: SystemCaptureMode::Independent,
             hotkeys: HotkeyConfig::default(),
-            tier: "community".into(),
             locale: default_locale(),
             onboarding_completed: false,
             appearance: default_appearance(),
             capture_delay_secs: 0,
             hide_desktop_icons: false,
+            check_updates_automatically: true,
         }
     }
 }
@@ -128,8 +129,6 @@ impl<'de> Deserialize<'de> for AppSettings {
             replace_system_screenshots: bool,
             #[serde(default)]
             hotkeys: HotkeyConfig,
-            #[serde(default = "default_tier")]
-            tier: String,
             #[serde(default = "default_locale")]
             locale: String,
             #[serde(default)]
@@ -140,14 +139,12 @@ impl<'de> Deserialize<'de> for AppSettings {
             capture_delay_secs: u32,
             #[serde(default)]
             hide_desktop_icons: bool,
+            #[serde(default = "default_true")]
+            check_updates_automatically: bool,
         }
 
         fn default_true() -> bool {
             true
-        }
-
-        fn default_tier() -> String {
-            "community".into()
         }
 
         let raw = AppSettingsRaw::deserialize(deserializer)?;
@@ -166,12 +163,12 @@ impl<'de> Deserialize<'de> for AppSettings {
             allow_external_control: raw.allow_external_control,
             system_capture_mode,
             hotkeys: raw.hotkeys,
-            tier: raw.tier,
             locale: normalize_locale(raw.locale),
             onboarding_completed: raw.onboarding_completed,
             appearance: raw.appearance,
             capture_delay_secs: raw.capture_delay_secs.min(crate::countdown::MAX_DELAY_SECS),
             hide_desktop_icons: raw.hide_desktop_icons,
+            check_updates_automatically: raw.check_updates_automatically,
         })
     }
 }
@@ -282,6 +279,17 @@ mod tests {
 
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert!(!settings.onboarding_completed);
+    }
+
+    #[test]
+    fn update_checks_stay_on_for_settings_saved_before_the_option() {
+        let json = r#"{ "save_directory": "/tmp" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert!(settings.check_updates_automatically);
+
+        let json = r#"{ "save_directory": "/tmp", "check_updates_automatically": false }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert!(!settings.check_updates_automatically);
     }
 
     #[test]

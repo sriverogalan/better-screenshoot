@@ -51,7 +51,6 @@ export interface SystemScreenshotShortcut {
 }
 
 export interface SystemCaptureStatus {
-  platform_supported: boolean;
   mode: SystemCaptureMode;
   effective_mode: SystemCaptureMode;
   drift_detected: boolean;
@@ -65,10 +64,6 @@ export interface SystemCaptureModeResult {
   messageCode: string;
   status: SystemCaptureStatus;
   settings: AppSettings;
-}
-
-export async function openSystemScreenshotShortcutsSettings(): Promise<void> {
-  return invoke("open_system_screenshot_shortcuts_settings");
 }
 
 export async function getSystemCaptureStatus(): Promise<SystemCaptureStatus> {
@@ -222,6 +217,11 @@ export async function updateSettings(settings: AppSettings): Promise<AppSettings
   return invoke("update_settings", { settings });
 }
 
+/** Settings keys of the global shortcuts macOS refused, usually taken by another app. */
+export async function getHotkeyFailures(): Promise<Array<keyof HotkeyConfig>> {
+  return invoke("get_hotkey_failures");
+}
+
 // Edited images go to the backend as raw PNG bytes: a full-screen capture as base64 inside
 // JSON took seconds.
 
@@ -242,6 +242,14 @@ export async function saveEditedImage(
   return invoke("save_edited_image", png, { headers: { "x-capture-id": captureId } });
 }
 
+/**
+ * Adds the edited image to the history as a capture of its own, and leaves the file it
+ * came from as it was. With no capture id, the backend has no file to replace.
+ */
+export async function saveAsNewCapture(png: Uint8Array): Promise<SavedCapture> {
+  return invoke("save_edited_image", png);
+}
+
 /** "Save as…" with the system dialog. `false` if the user cancelled. */
 export async function exportEditedImage(png: Uint8Array): Promise<boolean> {
   return invoke("export_edited_image", png);
@@ -251,21 +259,6 @@ export async function pickDirectory(
   current?: string | null,
 ): Promise<string | null> {
   return invoke("pick_directory", { current: current ?? null });
-}
-
-export interface LicenseValidationResult {
-  valid: boolean;
-  tier: string;
-  expiresAt: string | null;
-  messageCode: string;
-}
-
-export async function validateLicenseKey(key: string): Promise<LicenseValidationResult> {
-  return invoke("validate_license_key", { key });
-}
-
-export async function uploadForShare(filePath: string): Promise<{ url: string; expires_at: string }> {
-  return invoke("upload_for_share", { filePath });
 }
 
 export async function setLaunchAtLogin(enabled: boolean): Promise<void> {
@@ -279,7 +272,6 @@ export async function launchesAtLogin(): Promise<boolean> {
 export interface ExtractedText {
   text: string;
   blocks: number;
-  supported: boolean;
 }
 
 export async function extractText(png: Uint8Array): Promise<ExtractedText> {
@@ -291,37 +283,12 @@ export async function dismissMenubarPanel(): Promise<void> {
   await invoke("dismiss_menubar_panel");
 }
 
-export async function ocrSupported(): Promise<boolean> {
-  return invoke("ocr_supported");
-}
-
-export async function desktopCleanupSupported(): Promise<boolean> {
-  return invoke("desktop_cleanup_supported");
-}
-
 export async function copyTextToClipboard(text: string): Promise<void> {
   return invoke("copy_text_to_clipboard", { text });
 }
 
 export async function pinCaptureData(png: Uint8Array): Promise<void> {
   return invoke("pin_capture_data", png);
-}
-
-export interface CaptureWindowEntry {
-  id: number;
-  title: string;
-  app_name: string;
-  width: number;
-  height: number;
-  on_current_space: boolean;
-}
-
-export async function listCaptureWindows(): Promise<CaptureWindowEntry[]> {
-  return invoke("list_capture_windows");
-}
-
-export async function captureListedWindow(windowId: number): Promise<void> {
-  return invoke("capture_listed_window", { windowId });
 }
 
 export async function pinCapture(filePath: string): Promise<void> {

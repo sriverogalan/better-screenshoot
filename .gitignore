@@ -7,6 +7,15 @@ target/
 *.log
 .env
 .env.*
-!.env.example
 apps/desktop/src-tauri/gen/
 .turbo/
+
+# Local tool data and scratch folders
+.codegraph/
+.tmp-*/
+apps/desktop/src-tauri/target/
+apps/desktop/.impeccable/mocks/
+apps/desktop/.impeccable/briefs/
+apps/desktop/.impeccable/questions/
+apps/desktop/.impeccable/review/
+apps/desktop/.impeccable/decision-round.json

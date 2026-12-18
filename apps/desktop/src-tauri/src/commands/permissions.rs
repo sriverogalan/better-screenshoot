@@ -70,22 +70,21 @@ fn macos_screen_capture_granted() -> bool {
     unsafe { macos_screen_capture::CGPreflightScreenCaptureAccess() }
 }
 
-#[cfg(not(target_os = "macos"))]
-fn macos_screen_capture_granted() -> bool {
-    true
-}
-
 #[cfg(target_os = "macos")]
 fn macos_request_screen_capture() -> bool {
     unsafe { macos_screen_capture::CGRequestScreenCaptureAccess() }
 }
 
-#[cfg(not(target_os = "macos"))]
-fn macos_request_screen_capture() -> bool {
-    true
+/// The program macOS has to allow when running from `pnpm dev`. A published build has no
+/// use for it, and showing it there only confuses.
+fn dev_binary_hint() -> Option<String> {
+    dev_binary_hint_for(cfg!(debug_assertions))
 }
 
-fn dev_binary_hint() -> Option<String> {
+fn dev_binary_hint_for(debug_build: bool) -> Option<String> {
+    if !debug_build {
+        return None;
+    }
     std::env::current_exe()
         .ok()
         .map(|path| path.display().to_string())
@@ -162,16 +161,6 @@ fn check_titles() -> TitleCheck {
 #[cfg(target_os = "macos")]
 fn windows_look_blank() -> bool {
     capture_core::windows_look_blank().unwrap_or(false)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn windows_look_blank() -> bool {
-    false
-}
-
-#[cfg(not(target_os = "macos"))]
-fn check_titles() -> TitleCheck {
-    TitleCheck::NoWindows
 }
 
 /// With the first capture, macOS asks whether the app may keep capturing without its own
@@ -252,10 +241,7 @@ fn permission_message_code(
             "displaysDetected",
             Some(serde_json::json!({ "count": displays_found })),
         ),
-        CaptureAccess::Granted if cfg!(target_os = "macos") => {
-            ("macosPermissionGrantedNoDisplays", None)
-        }
-        CaptureAccess::Granted => ("noDisplaysDetected", None),
+        CaptureAccess::Granted => ("macosPermissionGrantedNoDisplays", None),
     }
 }
 
@@ -314,50 +300,27 @@ pub fn reset_screen_capture_permission(app: AppHandle) -> Result<(), String> {
 }
 
 #[cfg(target_os = "macos")]
-const SYSTEM_SCREENSHOT_SHORTCUTS_URL: &str =
-    "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Screenshots";
-
-#[cfg(target_os = "macos")]
 const SCREEN_RECORDING_PRIVACY_URL: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
 
 #[tauri::command]
 pub fn open_screen_recording_settings() -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(SCREEN_RECORDING_PRIVACY_URL)
-            .spawn()
-            .map_err(|_| app_error("openSystemSettingsFailed"))?;
-        Ok(())
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        Err(app_error("macosOnly"))
-    }
-}
-
-#[tauri::command]
-pub fn open_system_screenshot_shortcuts_settings() -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(SYSTEM_SCREENSHOT_SHORTCUTS_URL)
-            .spawn()
-            .map_err(|_| app_error("openSystemSettingsFailed"))?;
-        Ok(())
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        Err(app_error("macosShortcutsOnly"))
-    }
+    std::process::Command::new("open")
+        .arg(SCREEN_RECORDING_PRIVACY_URL)
+        .spawn()
+        .map_err(|_| app_error("openSystemSettingsFailed"))?;
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_development_build_names_its_binary() {
+        assert_eq!(dev_binary_hint_for(false), None);
+        assert!(dev_binary_hint_for(true).is_some());
+    }
 
     fn granted_by(version: &str) -> GrantRecord {
         GrantRecord {
