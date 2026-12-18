@@ -367,16 +367,6 @@
   "pin": {
     "close": "Fermer l'image épinglée"
   },
-  "windowPicker": {
-    "title": "Capturer une fenêtre",
-    "subtitle": "Choisissez la fenêtre voulue",
-    "back": "Retour",
-    "refresh": "Actualiser",
-    "search": "Filtrer par app ou titre",
-    "loading": "Recherche des fenêtres…",
-    "empty": "Aucune fenêtre à capturer",
-    "otherSpace": "un autre bureau"
-  },
   "countdown": {
     "waiting": "Capture dans {seconds}"
   },

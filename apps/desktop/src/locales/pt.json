@@ -367,16 +367,6 @@
   "pin": {
     "close": "Fechar imagem fixada"
   },
-  "windowPicker": {
-    "title": "Capturar janela",
-    "subtitle": "Escolhe a janela que queres",
-    "back": "Voltar",
-    "refresh": "Atualizar",
-    "search": "Filtrar por app ou título",
-    "loading": "A procurar janelas…",
-    "empty": "Não há janelas para capturar",
-    "otherSpace": "outro ambiente de trabalho"
-  },
   "countdown": {
     "waiting": "A capturar em {seconds}"
   },
