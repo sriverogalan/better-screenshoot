@@ -214,11 +214,7 @@ pub fn dismiss(app: &AppHandle) {
 
 /// The overlay's number, once the window server has given it one.
 fn overlay_number() -> Option<u32> {
-    #[cfg(target_os = "macos")]
-    return Some(OVERLAY_NUMBER.load(std::sync::atomic::Ordering::SeqCst))
-        .filter(|number| *number != 0);
-    #[cfg(not(target_os = "macos"))]
-    None
+    Some(OVERLAY_NUMBER.load(std::sync::atomic::Ordering::SeqCst)).filter(|number| *number != 0)
 }
 
 fn is_on_screen(app: &AppHandle) -> bool {
@@ -239,9 +235,6 @@ pub async fn wait_until_gone(app: &AppHandle) -> Result<(), String> {
         dismiss(app);
         return Err(crate::errors::app_error("captureFailed"));
     }
-    // Other systems only tell when a window was asked to hide, not when it has left.
-    #[cfg(not(target_os = "macos"))]
-    tokio::time::sleep(Duration::from_millis(90)).await;
     crate::app_trace!(
         "the overlay left the screen in {:?}, according to {}",
         started.elapsed(),

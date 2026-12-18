@@ -140,23 +140,3 @@ mod macos {
         })
     }
 }
-
-#[cfg(not(target_os = "macos"))]
-mod other {
-    use tauri::{AppHandle, WebviewWindow};
-
-    pub fn raise_above_everything(window: &WebviewWindow) {
-        let _ = window.set_always_on_top(true);
-    }
-
-    pub fn disable_window_animation(_window: &WebviewWindow) {}
-
-    pub fn activate_previous_app(_app: &AppHandle) {}
-
-    pub fn mouse_button_is_down() -> bool {
-        false
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-pub use other::*;

@@ -229,38 +229,6 @@ fn start_window_capture(app: &AppHandle) {
     });
 }
 
-#[cfg(target_os = "linux")]
-fn start_area_capture(app: &AppHandle) {
-    run_capture(app, |_app, _session| async move {
-        use ashpd::desktop::screenshot::Screenshot;
-        let response = Screenshot::request()
-            .interactive(true)
-            .send()
-            .await
-            .map_err(|error| error.to_string())?
-            .response()
-            .map_err(|error| error.to_string())?;
-        let path = response
-            .uri()
-            .to_file_path()
-            .map_err(|_| "invalid portal screenshot path".to_string())?;
-        let bytes = std::fs::read(&path).map_err(|error| error.to_string())?;
-        let _ = std::fs::remove_file(&path);
-        capture_from_png_bytes(bytes).map(Some)
-    });
-}
-
-#[cfg(target_os = "windows")]
-fn start_area_capture(app: &AppHandle) {
-    start_region_tool(app, "area");
-}
-
-/// Other systems have no window selector to borrow, so they get a list to choose from.
-#[cfg(not(target_os = "macos"))]
-fn start_window_capture(app: &AppHandle) {
-    show_main_window(app, "/capture-window");
-}
-
 /// Captures the window chosen in that list.
 #[tauri::command]
 pub fn capture_listed_window(app: AppHandle, window_id: u64) {

@@ -290,8 +290,6 @@
     "systemChangesFailed": "Could not apply system changes",
     "openSystemSettingsFailed": "Could not open system settings",
     "repairScreenRecordingPermissionFailed": "Could not reset Screen Recording permission",
-    "macosOnly": "This action is only available on macOS",
-    "macosShortcutsOnly": "System capture shortcuts can only be configured on macOS",
     "displaysDetected": "{count} display(s) detected.",
     "macosPermissionRequired": "macOS does not allow screen capture. Go to System Settings → Privacy & Security → Screen Recording and enable Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot was updated, and macOS no longer applies the Screen Recording permission it had, even if System Settings shows it as on. Repair it to capture again: macOS will ask for access once more and the app will restart.",

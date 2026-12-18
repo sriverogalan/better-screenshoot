@@ -290,8 +290,6 @@
     "systemChangesFailed": "No se pudieron aplicar los cambios del sistema",
     "openSystemSettingsFailed": "No se pudo abrir Ajustes del sistema",
     "repairScreenRecordingPermissionFailed": "No se pudo restablecer el permiso de Grabación de pantalla",
-    "macosOnly": "Esta acción solo está disponible en macOS",
-    "macosShortcutsOnly": "Los atajos de captura del sistema solo se pueden configurar en macOS",
     "displaysDetected": "{count} pantalla(s) detectada(s).",
     "macosPermissionRequired": "macOS no permite la captura de pantalla. Ve a Ajustes del sistema → Privacidad y seguridad → Grabación de pantalla y activa Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot se ha actualizado y macOS ya no le aplica el permiso de Grabación de pantalla que tenía, aunque Ajustes del Sistema lo muestre activado. Repáralo para volver a capturar: macOS pedirá acceso otra vez y la app se reiniciará.",
