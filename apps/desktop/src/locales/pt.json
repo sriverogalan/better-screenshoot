@@ -383,7 +383,8 @@
       "openSettings": "Abrir Ajustes do Sistema",
       "next": "Continuar",
       "waiting": "Aguardando permissão…",
-      "skip": "Pular (nenhuma tela detectada)"
+      "later": "Configurar mais tarde",
+      "laterHint": "As capturas não vão funcionar até você permitir a gravação de tela. A biblioteca vai mostrar como fazer."
     },
     "stepAutostart": {
       "title": "Iniciar ao fazer login",

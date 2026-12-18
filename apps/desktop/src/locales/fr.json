@@ -383,7 +383,8 @@
       "openSettings": "Ouvrir les réglages système",
       "next": "Continuer",
       "waiting": "En attente de l'autorisation…",
-      "skip": "Ignorer (aucun écran détecté)"
+      "later": "Configurer plus tard",
+      "laterHint": "Les captures ne fonctionneront pas tant que l'enregistrement de l'écran n'est pas autorisé. La bibliothèque vous montrera comment faire."
     },
     "stepAutostart": {
       "title": "Lancer au démarrage",

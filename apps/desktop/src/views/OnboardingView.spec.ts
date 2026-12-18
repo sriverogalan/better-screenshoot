@@ -13,6 +13,9 @@ vi.mock("vue-router", () => ({
 
 vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }))
 
+import { relaunch } from "@tauri-apps/plugin-process"
+import { clearOnboardingStep, saveOnboardingStep } from "../lib/onboarding-progress"
+
 vi.mock("../lib/tauri", () => ({
   getCaptureStatus: vi.fn(),
   openScreenRecordingSettings: vi.fn(),
@@ -65,14 +68,32 @@ async function mountAtPermissionStep(status = captureStatus("macosPermissionRequ
   return wrapper
 }
 
+/** Node 26 leaves jsdom without localStorage; the webview has one. */
+function memoryStorage(): Storage {
+  const values = new Map<string, string>()
+  return {
+    get length() {
+      return values.size
+    },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => [...values.keys()][index] ?? null,
+    removeItem: (key) => void values.delete(key),
+    setItem: (key, value) => void values.set(key, String(value)),
+  }
+}
+
 describe("OnboardingView", () => {
   beforeEach(() => {
+    vi.stubGlobal("localStorage", memoryStorage())
     vi.useFakeTimers()
     vi.clearAllMocks()
     vi.mocked(updateSettings).mockImplementation(async (settings) => settings)
   })
 
   afterEach(() => {
+    clearOnboardingStep()
+    vi.unstubAllGlobals()
     resetCapturePermissionRepair()
     vi.useRealTimers()
   })
@@ -191,6 +212,43 @@ describe("OnboardingView", () => {
     await flushPromises()
 
     expect(setLaunchAtLogin).toHaveBeenCalledExactlyOnceWith(false)
+    wrapper.unmount()
+  })
+
+  const buttonNamed = (wrapper: VueWrapper, name: string) =>
+    wrapper.findAll("button").find((candidate) => candidate.text() === name)
+
+  it("offers a restart when macOS cannot say whether the permission is there", async () => {
+    const wrapper = await mountAtPermissionStep(captureStatus("macosPermissionUnknown"))
+    const restart = buttonNamed(wrapper, "Restart Better Screenshoot")
+    expect(restart).toBeDefined()
+    await restart!.trigger("click")
+    expect(relaunch).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it("always lets the user set up the permission later and says what that means", async () => {
+    const wrapper = await mountAtPermissionStep()
+    expect(wrapper.text()).toContain("Capturing won't work until you allow Screen Recording")
+
+    await buttonNamed(wrapper, "Set up later")!.trigger("click")
+    await flushPromises()
+
+    expect(wrapper.text()).toContain("Launch at Login")
+    wrapper.unmount()
+  })
+
+  it("comes back to the step it was on after a restart", async () => {
+    saveOnboardingStep(2)
+    vi.mocked(getCaptureStatus).mockResolvedValue(captureStatus("macosPermissionRequired"))
+
+    const wrapper = mount(OnboardingView, {
+      global: { plugins: [createPinia(), i18n] },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain("needs Screen Recording permission")
+    expect(getCaptureStatus).toHaveBeenCalled()
     wrapper.unmount()
   })
 })

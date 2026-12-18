@@ -383,7 +383,8 @@
       "openSettings": "Abrir Ajustes del sistema",
       "next": "Continuar",
       "waiting": "Esperando permiso…",
-      "skip": "Omitir (sin pantalla detectada)"
+      "later": "Configurar más tarde",
+      "laterHint": "No podrás capturar hasta que permitas la grabación de pantalla. La biblioteca te indicará cómo hacerlo."
     },
     "stepAutostart": {
       "title": "Iniciar al arrancar",

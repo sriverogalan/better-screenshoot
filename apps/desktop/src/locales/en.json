@@ -383,7 +383,8 @@
       "openSettings": "Open System Settings",
       "next": "Continue",
       "waiting": "Waiting for permission…",
-      "skip": "Skip (no display detected)"
+      "later": "Set up later",
+      "laterHint": "Capturing won't work until you allow Screen Recording. The library will show you how."
     },
     "stepAutostart": {
       "title": "Launch at Login",
