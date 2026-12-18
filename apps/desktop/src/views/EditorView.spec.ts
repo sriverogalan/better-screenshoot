@@ -400,3 +400,71 @@ describe("EditorView: a capture that is not in the library", () => {
     expect(wrapper!.text()).toContain(t("editor.nextCaptureWaiting"));
   });
 });
+
+/** Esc typed inside the dialog, where the keyboard focus is. */
+function escapeInDialog() {
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+  );
+}
+
+describe("EditorView: Esc in its dialogs", () => {
+  it("Esc in the save dialog closes the dialog and leaves the editor open", async () => {
+    await open(makeCapture());
+    crop();
+    press("Escape");
+    await flushPromises();
+    expect(document.body.textContent).toContain(t("editor.closeDialog.title"));
+    expect(document.activeElement?.textContent?.trim()).toBe(t("editor.save"));
+
+    escapeInDialog();
+    await flushPromises();
+
+    expect(document.body.textContent).not.toContain(t("editor.closeDialog.title"));
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+  });
+
+  it("Esc in the delete dialog cancels the delete and leaves the editor open", async () => {
+    await open(makeCapture({ fresh: false }));
+    await wrapper!.find(`button[aria-label="${t("editor.delete")}"]`).trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain(t("editor.deleteDialog.title"));
+    expect(document.activeElement?.textContent?.trim()).toBe(t("common.cancel"));
+
+    escapeInDialog();
+    await flushPromises();
+
+    expect(document.body.textContent).not.toContain(t("editor.deleteDialog.title"));
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+  });
+
+  it("says the whole capture is at stake when it has edits and is not saved", async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ...DEFAULT_SETTINGS, auto_save: true });
+    await open(makeCapture({ in_library: false }));
+    crop();
+    press("Escape");
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(t("editor.closeDialog.unsavedTitle"));
+  });
+});
+
+describe("EditorView: captures waiting their turn", () => {
+  it("shows the oldest waiting capture first", async () => {
+    await open(makeCapture({ fresh: false }));
+    crop();
+    vi.mocked(saveAsNewCapture).mockRejectedValueOnce(new Error("disk gone"));
+    await arrives(makeCapture({ id: "c2", file_path: "/captures/c2.png" }));
+    expect(shownId()).toBe("c1");
+
+    // The edits go away, then a third capture comes in.
+    command("z");
+    await flushPromises();
+    await arrives(makeCapture({ id: "c3", file_path: "/captures/c3.png" }));
+    expect(shownId()).toBe("c2");
+
+    press("Escape");
+    await flushPromises();
+    expect(shownId()).toBe("c3");
+  });
+});
