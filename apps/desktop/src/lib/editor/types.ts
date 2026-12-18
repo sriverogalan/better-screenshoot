@@ -80,8 +80,6 @@ export const DEFAULT_EDITOR_STYLE: EditorStyle = {
   blurMode: "pixelate",
 };
 
-/** Fallback when the canvas host has not been measured yet (action bar). */
-export const HEADER_HEIGHT = 52;
 export const MIN_DRAW_SIZE = 4;
 export const HIGHLIGHT_OPACITY = 0.35;
 

@@ -81,7 +81,6 @@
       "integrations": "Integrações",
       "captureMode": "Modo de captura (macOS)",
       "globalShortcuts": "Atalhos globais",
-      "license": "Licença",
       "setup": "Configuração",
       "appearance": "Aparência",
       "afterCapture": "Depois de capturar"
@@ -134,18 +133,6 @@
       "registrationFailed": "O macOS não aceitou este atalho. Provavelmente outra app já o usa. Escolha outra combinação.",
       "missingModifier": "Sem ⌘, ⌃ ou ⌥, esta tecla deixa de funcionar nas outras apps. Grave um atalho novo.",
       "restoreDefaults": "Repor atalhos originais"
-    },
-    "license": {
-      "currentPlan": "Plano atual:",
-      "licenseKey": "Chave de licença",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Ativar licença",
-      "tierLabels": {
-        "community": "Community (grátis)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Atualizações",
@@ -274,56 +261,6 @@
     "willBeDisabled": "Será desativado",
     "confirm": "Substituir atalhos do sistema"
   },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Captura de ecrã, janela e região",
-          "Captura com scroll",
-          "Gravação de GIF",
-          "Copiar texto (OCR)",
-          "Fixar no ecrã",
-          "Histórico local",
-          "CLI, esquema de URL e atalhos globais"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Tudo do Community",
-          "Temas personalizados"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Tudo do Pro",
-          "Links compartilháveis",
-          "50 GB de armazenamento",
-          "Domínio personalizado",
-          "Expiração de links"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Tudo do Cloud",
-          "SSO",
-          "Marca da equipe",
-          "Painel de administração",
-          "Políticas de retenção"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Sem chave — modo Community",
-      "validPro": "Licença Pro válida",
-      "validCloud": "Licença Cloud válida",
-      "validTeam": "Licença Team válida",
-      "invalidKey": "Chave de licença inválida"
-    }
-  },
   "systemShortcuts": {
     "captureScreen": "Capturar tela (⌘⇧3)",
     "copyScreen": "Copiar tela para a área de transferência (⌃⌘⇧3)",
@@ -353,14 +290,11 @@
     "systemChangesFailed": "Não foi possível aplicar as alterações do sistema",
     "openSystemSettingsFailed": "Não foi possível abrir as Configurações do Sistema",
     "repairScreenRecordingPermissionFailed": "Não foi possível redefinir a permissão de Gravação de Tela",
-    "macosOnly": "Esta ação só está disponível no macOS",
-    "macosShortcutsOnly": "Os atalhos de captura do sistema só podem ser configurados no macOS",
     "displaysDetected": "{count} tela(s) detectada(s).",
     "macosPermissionRequired": "O macOS não permite captura de tela. Vá em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela e ative o Better Screenshoot.",
     "macosPermissionStale": "O Better Screenshoot foi atualizado e o macOS não aplica mais a permissão de Gravação de Tela que ele tinha, mesmo que os Ajustes do Sistema a mostrem ativada. Repare-a para voltar a capturar: o macOS pedirá acesso novamente e o app será reiniciado.",
     "macosPermissionUnknown": "Não foi possível confirmar a permissão de Gravação de Tela, por isso as capturas estão pausadas. Se o Better Screenshoot já estiver ativado nos Ajustes do Sistema, reinicie-o.",
     "macosDevBinaryHint": " Se você usa `pnpm dev`, autorize também o binário em target/debug/better-screenshoot.",
-    "noDisplaysDetected": "Nenhuma tela detectada.",
     "systemCapturesRestored": "Capturas do sistema restauradas.",
     "alreadyIndependent": "Já estão em uso os atalhos do Better Screenshoot.",
     "alreadyReplaced": "As capturas do sistema já foram substituídas.",
@@ -431,16 +365,6 @@
   },
   "pin": {
     "close": "Fechar imagem fixada"
-  },
-  "windowPicker": {
-    "title": "Capturar janela",
-    "subtitle": "Escolhe a janela que queres",
-    "back": "Voltar",
-    "refresh": "Atualizar",
-    "search": "Filtrar por app ou título",
-    "loading": "A procurar janelas…",
-    "empty": "Não há janelas para capturar",
-    "otherSpace": "outro ambiente de trabalho"
   },
   "countdown": {
     "waiting": "A capturar em {seconds}"

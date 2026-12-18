@@ -33,7 +33,6 @@ const props = defineProps<{
   height: number;
   zoomPercent: number;
   isCropped: boolean;
-  ocrSupported: boolean;
   copied: boolean;
   error: string | null;
   notice: string | null;
@@ -122,7 +121,7 @@ const iconButton =
           <IconCrop class="size-3.5" stroke-width="2" />
           {{ t("editor.resetCrop") }}
         </AppButton>
-        <AppTooltip v-if="!isGif && ocrSupported" :label="t('editor.copyText')">
+        <AppTooltip v-if="!isGif" :label="t('editor.copyText')">
           <button
             type="button"
             :class="iconButton"

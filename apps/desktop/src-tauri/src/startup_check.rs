@@ -172,12 +172,9 @@ fn locale(settings: &Path) -> String {
 }
 
 fn system_locale() -> String {
-    #[cfg(target_os = "macos")]
     let language = objc2_foundation::NSLocale::preferredLanguages()
         .firstObject()
         .map(|language| language.to_string());
-    #[cfg(not(target_os = "macos"))]
-    let language = std::env::var("LANG").ok();
     language
         .and_then(|language| language.get(..2).map(str::to_lowercase))
         .unwrap_or_else(|| "en".into())

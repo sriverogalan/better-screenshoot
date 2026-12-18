@@ -20,9 +20,6 @@ pub enum CaptureError {
     #[error("invalid region: {message}")]
     InvalidRegion { message: String },
 
-    #[error("platform not supported: {0}")]
-    PlatformNotSupported(String),
-
     #[error("permission denied: {0}")]
     PermissionDenied(String),
 

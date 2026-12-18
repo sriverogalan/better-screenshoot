@@ -1,37 +1,25 @@
 //! What can be done with a capture besides saving it: reading its text and pinning it.
-//! Also the window list for systems without a window selector.
 
 use std::path::PathBuf;
 
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, Manager, Monitor, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, Monitor, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
-
-use capture_core::types::WindowInfo;
 
 use crate::commands::capture::work_dir;
 use crate::errors::{app_error, AppErrorPayload};
-use crate::state::AppState;
 
 #[derive(Debug, Serialize)]
 pub struct ExtractedText {
     pub text: String,
     /// Number of text blocks Vision found. Zero means the capture had no text.
     pub blocks: usize,
-    pub supported: bool,
 }
 
 /// Recognizes the text of an image sent as raw bytes.
 #[tauri::command]
 pub async fn extract_text(request: Request<'_>) -> Result<ExtractedText, String> {
-    if !capture_core::is_ocr_supported() {
-        return Ok(ExtractedText {
-            text: String::new(),
-            blocks: 0,
-            supported: false,
-        });
-    }
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err(app_error("readImageFailed"));
     };
@@ -49,20 +37,7 @@ pub async fn extract_text(request: Request<'_>) -> Result<ExtractedText, String>
     Ok(ExtractedText {
         blocks: result.blocks.len(),
         text: result.text,
-        supported: true,
     })
-}
-
-/// `true` when this platform can extract text from a capture.
-#[tauri::command]
-pub fn ocr_supported() -> bool {
-    capture_core::is_ocr_supported()
-}
-
-/// `true` when this platform can leave desktop icons out of a capture.
-#[tauri::command]
-pub fn desktop_cleanup_supported() -> bool {
-    cfg!(target_os = "macos")
 }
 
 /// Copies plain text to the system clipboard.
@@ -73,50 +48,6 @@ pub fn copy_text_to_clipboard(app: AppHandle, text: String) -> Result<(), String
     app.clipboard()
         .write_text(text)
         .map_err(|_| app_error("clipboardCopyFailed"))
-}
-
-#[derive(Debug, Serialize)]
-pub struct CaptureWindowEntry {
-    pub id: u64,
-    pub title: String,
-    pub app_name: String,
-    pub width: u32,
-    pub height: u32,
-    pub on_current_space: bool,
-}
-
-impl From<WindowInfo> for CaptureWindowEntry {
-    fn from(window: WindowInfo) -> Self {
-        Self {
-            id: window.id,
-            title: window.title,
-            app_name: window.app_name,
-            width: window.width,
-            height: window.height,
-            on_current_space: window.on_current_space,
-        }
-    }
-}
-
-/// Windows the user can capture, those on the current desktop first.
-#[tauri::command]
-pub async fn list_capture_windows(
-    state: State<'_, AppState>,
-) -> Result<Vec<CaptureWindowEntry>, String> {
-    let mut windows: Vec<CaptureWindowEntry> = state
-        .provider
-        .list_windows()
-        .map_err(|error| error.to_string())?
-        .into_iter()
-        .map(CaptureWindowEntry::from)
-        .collect();
-
-    windows.sort_by(|a, b| {
-        b.on_current_space
-            .cmp(&a.on_current_space)
-            .then_with(|| a.app_name.to_lowercase().cmp(&b.app_name.to_lowercase()))
-    });
-    Ok(windows)
 }
 
 /// Shows a captured image in a floating, always-on-top window.
@@ -296,24 +227,5 @@ mod tests {
         let (width, height) = fit_pin_size(1.0, 1.0, 0.5, 0.5);
         assert!(width >= PIN_MIN_SIDE);
         assert!(height >= 1.0);
-    }
-
-    #[test]
-    fn window_entries_keep_the_fields_the_picker_needs() {
-        let info = WindowInfo {
-            id: 42,
-            title: "Inbox".into(),
-            app_name: "Mail".into(),
-            width: 800,
-            height: 600,
-            x: 10,
-            y: 20,
-            on_current_space: true,
-        };
-        let entry = CaptureWindowEntry::from(info);
-        assert_eq!(entry.id, 42);
-        assert_eq!(entry.app_name, "Mail");
-        assert_eq!(entry.title, "Inbox");
-        assert!(entry.on_current_space);
     }
 }

@@ -81,7 +81,6 @@
       "integrations": "Integrationen",
       "captureMode": "Aufnahmemodus (macOS)",
       "globalShortcuts": "Globale Tastenkürzel",
-      "license": "Lizenz",
       "setup": "Einrichtung",
       "appearance": "Erscheinungsbild",
       "afterCapture": "Nach der Aufnahme"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS hat diesen Kurzbefehl nicht angenommen. Vermutlich nutzt ihn eine andere App. Wähle eine andere Kombination.",
       "missingModifier": "Ohne ⌘, ⌃ oder ⌥ funktioniert diese Taste in anderen Apps nicht mehr. Nimm einen neuen Kurzbefehl auf.",
       "restoreDefaults": "Standard-Kurzbefehle wiederherstellen"
-    },
-    "license": {
-      "currentPlan": "Aktueller Plan:",
-      "licenseKey": "Lizenzschlüssel",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Lizenz aktivieren",
-      "tierLabels": {
-        "community": "Community (kostenlos)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Updates",
@@ -274,56 +261,6 @@
     "willBeDisabled": "Wird deaktiviert",
     "confirm": "System-Tastenkürzel ersetzen"
   },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Bildschirm-, Fenster- und Bereichsaufnahme",
-          "Scrollende Aufnahme",
-          "GIF-Aufnahme",
-          "Text kopieren (OCR)",
-          "Auf dem Bildschirm anheften",
-          "Lokaler Verlauf",
-          "CLI, URL-Schema und globale Tastenkürzel"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Alles aus Community",
-          "Eigene Designs"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Alles aus Pro",
-          "Teilbare Links",
-          "50 GB Speicher",
-          "Eigene Domain",
-          "Link-Ablauf"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Alles aus Cloud",
-          "SSO",
-          "Team-Branding",
-          "Administrationsbereich",
-          "Aufbewahrungsrichtlinien"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Kein Schlüssel — Community-Modus",
-      "validPro": "Gültige Pro-Lizenz",
-      "validCloud": "Gültige Cloud-Lizenz",
-      "validTeam": "Gültige Team-Lizenz",
-      "invalidKey": "Ungültiger Lizenzschlüssel"
-    }
-  },
   "systemShortcuts": {
     "captureScreen": "Bildschirm aufnehmen (⌘⇧3)",
     "copyScreen": "Bildschirm in Zwischenablage kopieren (⌃⌘⇧3)",
@@ -353,14 +290,11 @@
     "systemChangesFailed": "Systemänderungen konnten nicht angewendet werden",
     "openSystemSettingsFailed": "Systemeinstellungen konnten nicht geöffnet werden",
     "repairScreenRecordingPermissionFailed": "Bildschirmaufnahme-Berechtigung konnte nicht zurückgesetzt werden",
-    "macosOnly": "Diese Aktion ist nur auf macOS verfügbar",
-    "macosShortcutsOnly": "System-Aufnahme-Tastenkürzel können nur auf macOS konfiguriert werden",
     "displaysDetected": "{count} Bildschirm(e) erkannt.",
     "macosPermissionRequired": "macOS erlaubt keine Bildschirmaufnahme. Gehen Sie zu Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme und aktivieren Sie Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot wurde aktualisiert, und macOS wendet die bisherige Bildschirmaufnahme-Berechtigung nicht mehr an, auch wenn sie in den Systemeinstellungen aktiviert ist. Reparieren Sie sie, um wieder aufzunehmen: macOS fragt erneut nach dem Zugriff, und die App startet neu.",
     "macosPermissionUnknown": "Die Bildschirmaufnahme-Berechtigung konnte nicht bestätigt werden, daher sind Aufnahmen pausiert. Wenn Better Screenshoot in den Systemeinstellungen bereits aktiviert ist, starten Sie es neu.",
     "macosDevBinaryHint": " Wenn Sie `pnpm dev` verwenden, autorisieren Sie auch die Binary unter target/debug/better-screenshoot.",
-    "noDisplaysDetected": "Keine Bildschirme erkannt.",
     "systemCapturesRestored": "Systemaufnahmen wiederhergestellt.",
     "alreadyIndependent": "Better Screenshoot-Tastenkürzel werden bereits verwendet.",
     "alreadyReplaced": "Systemaufnahmen sind bereits ersetzt.",
@@ -431,16 +365,6 @@
   },
   "pin": {
     "close": "Angeheftetes Bild schließen"
-  },
-  "windowPicker": {
-    "title": "Fenster aufnehmen",
-    "subtitle": "Wähle das gewünschte Fenster",
-    "back": "Zurück",
-    "refresh": "Aktualisieren",
-    "search": "Nach App oder Titel filtern",
-    "loading": "Fenster werden gesucht…",
-    "empty": "Keine Fenster zum Aufnehmen",
-    "otherSpace": "anderer Schreibtisch"
   },
   "countdown": {
     "waiting": "Aufnahme in {seconds}"

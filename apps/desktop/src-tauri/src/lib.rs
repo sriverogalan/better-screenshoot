@@ -79,14 +79,6 @@ pub fn run() {
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(
-            tauri_plugin_sql::Builder::default()
-                .add_migrations(
-                    "sqlite:better-screenshoot.db",
-                    commands::history::migrations(),
-                )
-                .build(),
-        )
         .plugin(single_instance(|app, args, _cwd| {
             if let Some(url) = args.iter().find(|a| a.starts_with("betterscreenshoot://")) {
                 // `noop` is the wake-up below, not a user action.
@@ -154,12 +146,6 @@ pub fn run() {
                 app_warn!("no shortcuts: {error}");
             }
 
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
-            {
-                use tauri_plugin_deep_link::DeepLinkExt;
-                let _ = app.deep_link().register("betterscreenshoot");
-            }
-
             for window in app.webview_windows().values() {
                 native::disable_window_animation(window);
             }
@@ -210,13 +196,10 @@ pub fn run() {
             commands::save_edited_image,
             commands::export_edited_image,
             commands::read_capture_data_url,
-            commands::list_capture_windows,
             commands::pin_capture,
             commands::pin_capture_data,
             commands::close_pin_window,
             commands::extract_text,
-            commands::ocr_supported,
-            commands::desktop_cleanup_supported,
             commands::copy_text_to_clipboard,
             editor::take_pending_capture,
             editor::close_editor,
@@ -233,22 +216,18 @@ pub fn run() {
             commands::list_tags,
             commands::get_settings,
             commands::update_settings,
-            commands::reload_settings,
             commands::pick_directory,
-            commands::validate_license_key,
             commands::set_launch_at_login,
             commands::launches_at_login,
             commands::get_capture_status,
             commands::request_screen_capture_permission,
             commands::reset_screen_capture_permission,
             commands::open_screen_recording_settings,
-            commands::open_system_screenshot_shortcuts_settings,
             commands::get_system_capture_status,
             commands::set_system_capture_mode,
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
             shortcuts::get_hotkey_failures,
-            shortcuts::capture_listed_window,
             tray::update_tray_tooltip,
             update_guard::prepare_update,
         ])
