@@ -84,7 +84,23 @@ impl CaptureSessionGuard {
 
     /// `false` once the capture was aborted.
     pub fn is_current(&self) -> bool {
-        self.token != 0 && CURRENT.load(Ordering::SeqCst) == self.token
+        self.check().is_current()
+    }
+
+    /// A copy of [`Self::is_current`] the capture can carry into other tasks.
+    pub fn check(&self) -> SessionCheck {
+        SessionCheck(self.token)
+    }
+}
+
+/// Tells whether one capture session is still running, without owning it.
+#[derive(Debug, Clone, Copy)]
+pub struct SessionCheck(u64);
+
+impl SessionCheck {
+    /// `false` once the capture was aborted or has ended.
+    pub fn is_current(&self) -> bool {
+        self.0 != 0 && CURRENT.load(Ordering::SeqCst) == self.0
     }
 }
 
@@ -106,12 +122,18 @@ mod tests {
         let first = claim();
         assert_ne!(first, 0);
         assert_eq!(claim(), 0, "a running capture is not interrupted");
+        assert!(SessionCheck(first).is_current());
+        assert!(!SessionCheck(0).is_current());
 
         LAST_SIGN_OF_LIFE_MS.store(now_ms() - STALE_MS - 1, Ordering::SeqCst);
         let second = claim();
         assert_ne!(second, 0, "a dead session does not block the next capture");
 
         assert!(!release(first), "the dead capture cannot end the new one");
+        assert!(
+            !SessionCheck(first).is_current(),
+            "a replaced capture sees that it is no longer current"
+        );
         assert!(is_active());
         assert!(release(second));
         assert!(!is_active());
