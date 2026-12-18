@@ -31,6 +31,7 @@ import {
   ocrSupported,
   pinCapture,
   pinCaptureData,
+  saveAsNewCapture,
   saveEditedImage,
   takePendingCapture,
   type SavedCapture,
@@ -82,22 +83,53 @@ const isDirty = computed(
 
 // ── Opening and closing ──────────────────────────────────────────────────────
 
+/**
+ * Captures that came in while the one on screen could not be put away. They open, in
+ * order, once it is saved, deleted or closed.
+ */
+const waiting = ref<SavedCapture[]>([]);
+
 async function loadPending() {
   const next = await takePendingCapture();
   if (!next) return;
 
   const current = capture.value;
+  let keptAsNew = false;
   if (current && isDirty.value) {
     // Opened again from the library while it was being edited: carry on.
     if (current.id === next.id) return;
-    // Another capture takes the window. What was drawn on this one is kept.
-    try {
-      await saveEditedImage(current.id, await renderPng());
-    } catch (err) {
-      error.value = describeError(t, err, "errors.completeActionFailed");
+    // Another capture takes the window. What was drawn on this one is kept first.
+    const kept = waiting.value.length === 0 && (await keepBeforeLeaving(current));
+    if (!kept) {
+      waiting.value.push(next);
+      return;
     }
+    keptAsNew = !current.fresh;
   }
 
+  await show(next);
+  if (keptAsNew) notify(t("editor.keptAsNewCapture"), 6000);
+}
+
+/**
+ * Stores the edits of the capture on screen before another one replaces it. A capture
+ * from the library only changes when the user says so, so its edits become a new
+ * capture and its file stays as it was. `false`, with the error shown, if it failed.
+ */
+async function keepBeforeLeaving(current: SavedCapture): Promise<boolean> {
+  try {
+    const png = await renderPng();
+    if (current.fresh) await saveEditedImage(current.id, png);
+    else await saveAsNewCapture(png);
+    return true;
+  } catch (err) {
+    const reason = describeError(t, err, "errors.completeActionFailed");
+    error.value = `${reason} ${t("editor.nextCaptureWaiting")}`;
+    return false;
+  }
+}
+
+async function show(next: SavedCapture) {
   reset();
   capture.value = next;
   if (!isGifPath(next.file_path)) await lifecycle.loadCapture(next);
@@ -114,6 +146,11 @@ function reset() {
 }
 
 async function close() {
+  const next = waiting.value.shift();
+  if (next) {
+    await show(next);
+    return;
+  }
   await closeEditorWindow();
   reset();
   capture.value = null;
@@ -418,7 +455,7 @@ onUnmounted(() => {
         :ocr-supported="ocrAvailable"
         :copied="copied"
         :error="error"
-        :notice="notice"
+        :notice="waiting.length > 0 ? t('editor.nextCaptureWaiting') : notice"
         :inset-window-buttons="isGif && isMac"
         @copy="copy"
         @save="save"

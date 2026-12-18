@@ -246,6 +246,8 @@
     "zoomFit": "Fit to window",
     "gifAlt": "Recorded GIF",
     "gifSaved": "Saved in your history",
+    "nextCaptureWaiting": "Your new capture is waiting. It opens when you save or close this one.",
+    "keptAsNewCapture": "Your changes to the previous capture were saved as a new capture. Its original file was not changed.",
     "closeDialog": {
       "title": "Save your changes?",
       "description": "If you don’t save, what you drew on this capture is lost.",

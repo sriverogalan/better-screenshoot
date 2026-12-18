@@ -246,6 +246,8 @@
     "zoomFit": "Ajuster à la fenêtre",
     "gifAlt": "GIF enregistré",
     "gifSaved": "Enregistré dans votre historique",
+    "nextCaptureWaiting": "Votre nouvelle capture attend. Elle s’ouvrira quand vous aurez enregistré ou fermé celle-ci.",
+    "keptAsNewCapture": "Vos modifications de la capture précédente ont été enregistrées comme nouvelle capture. Son fichier d’origine n’a pas changé.",
     "closeDialog": {
       "title": "Enregistrer vos modifications ?",
       "description": "Sinon, ce que vous avez dessiné sur cette capture sera perdu.",

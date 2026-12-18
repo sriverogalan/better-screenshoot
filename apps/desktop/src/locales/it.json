@@ -246,6 +246,8 @@
     "zoomFit": "Adatta alla finestra",
     "gifAlt": "GIF registrata",
     "gifSaved": "Salvata nella tua cronologia",
+    "nextCaptureWaiting": "La tua nuova cattura è in attesa. Si aprirà quando salvi o chiudi questa.",
+    "keptAsNewCapture": "Le modifiche alla cattura precedente sono state salvate come nuova cattura. Il file originale non è cambiato.",
     "closeDialog": {
       "title": "Salvare le modifiche?",
       "description": "Altrimenti perderai ciò che hai disegnato su questa cattura.",

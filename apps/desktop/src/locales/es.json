@@ -246,6 +246,8 @@
     "zoomFit": "Ajustar a la ventana",
     "gifAlt": "GIF grabado",
     "gifSaved": "Guardado en tu historial",
+    "nextCaptureWaiting": "Tu nueva captura está esperando. Se abrirá cuando guardes o cierres esta.",
+    "keptAsNewCapture": "Tus cambios en la captura anterior se guardaron como una captura nueva. Su archivo original no ha cambiado.",
     "closeDialog": {
       "title": "¿Guardar los cambios?",
       "description": "Si no los guardas, se perderá lo que has dibujado en esta captura.",
