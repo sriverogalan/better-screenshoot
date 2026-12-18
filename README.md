@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.9.1-0A84FF?style=flat-square" alt="v0.9.1"></a>
+  <a href="https://github.com/sriverogalan/better-screenshoot/releases/latest"><img src="https://img.shields.io/github/v/release/sriverogalan/better-screenshoot?style=flat-square&label=version&color=0A84FF" alt="Latest version"></a>
   <a href="#install"><img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat-square" alt="macOS 12+"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Homebrew-cask-0A84FF?style=flat-square" alt="Homebrew"></a>
   <a href="https://github.com/sriverogalan/better-screenshoot/issues/new/choose"><img src="https://img.shields.io/badge/Feedback-open%20an%20issue-success?style=flat-square" alt="Feedback"></a>
@@ -182,4 +182,4 @@ Fallback only if Actions is down: `pnpm release:mac vX.Y.Z --all-arch` (see [doc
 
 ## License
 
-Open core — Community (OSS) + paid Pro / Cloud / Team tiers.
+Free and open source under the [MIT License](LICENSE). There are no paid plans.
