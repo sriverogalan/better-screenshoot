@@ -149,8 +149,7 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
         .build()
         .map_err(|error| error.to_string())?;
 
-    if let Some((x, y)) = pin_window_origin(&app, monitor.as_ref(), logical_width, logical_height)
-    {
+    if let Some((x, y)) = pin_window_origin(&app, monitor.as_ref(), logical_width, logical_height) {
         let _ = crate::display_geometry::set_window_origin(&window, x, y);
     }
     let _ = window.show();
