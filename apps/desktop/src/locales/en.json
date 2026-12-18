@@ -125,10 +125,15 @@
       "recording": "Recording…",
       "pressKeys": "Press keys",
       "clickToRecord": "Click to record",
-      "footer": "Click a shortcut and press the new key combination. Press Esc to cancel.",
+      "footer": "Click a shortcut and press the new keys. Include ⌘, ⌃ or ⌥, or use a key from F1 to F20. Esc cancels, and Backspace removes the shortcut.",
       "captureWindow": "Capture window",
       "captureScroll": "Scrolling capture",
-      "captureGif": "Record GIF"
+      "captureGif": "Record GIF",
+      "needsModifier": "Add ⌘, ⌃ or ⌥",
+      "alreadyUsed": "Already used by «{action}». Choose another combination.",
+      "registrationFailed": "macOS did not accept this shortcut. Another app is probably using it. Choose another combination.",
+      "missingModifier": "Without ⌘, ⌃ or ⌥, this key stops working in other apps. Record a new shortcut.",
+      "restoreDefaults": "Restore default shortcuts"
     },
     "license": {
       "currentPlan": "Current plan:",
