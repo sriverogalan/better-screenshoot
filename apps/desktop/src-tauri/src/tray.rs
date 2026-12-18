@@ -104,12 +104,7 @@ fn toggle_menubar_panel(menubar: &WebviewWindow, icon_rect: Rect) {
 fn menubar_panel_origin(menubar: &WebviewWindow, icon_rect: Rect) -> Option<(f64, f64)> {
     let app = menubar.app_handle();
     let (monitor, x, y) = display_geometry::locate_scaled_position(app, icon_rect.position)?;
-    let icon_scale = if cfg!(target_os = "macos") {
-        monitor.scale_factor()
-    } else {
-        1.0
-    };
-    let icon_size = icon_rect.size.to_logical::<f64>(icon_scale);
+    let icon_size = icon_rect.size.to_logical::<f64>(monitor.scale_factor());
     let anchor = DesktopRect {
         x,
         y,

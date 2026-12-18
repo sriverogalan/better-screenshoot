@@ -36,11 +36,7 @@ pub fn fit_editor_window(window: &WebviewWindow, image_width: u32, image_height:
         return;
     };
     let area = display_geometry::monitor_work_area(&monitor);
-    let scale = if cfg!(target_os = "macos") {
-        monitor.scale_factor().max(1.0)
-    } else {
-        1.0
-    };
+    let scale = monitor.scale_factor().max(1.0);
     let (width, height) = editor_size(
         (image_width as f64 / scale, image_height as f64 / scale),
         area,
