@@ -34,6 +34,7 @@ Requires: git checkout on main, pnpm, gh, rustup targets, and the updater key at
 ~/.tauri/better-screenshoot.key (or TAURI_SIGNING_PRIVATE_KEY_PATH). The script stops if
 that key is not the one in tauri.conf.json. The key password comes from
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD, or else ~/.better-screenshoot-signing/updater/password.txt.
+What changed goes in docs/release-notes/<version>.md.
 
 Signs with the project's certificate when MACOS_CERTIFICATE and MACOS_CERTIFICATE_PASSWORD
 are set, and ad-hoc otherwise (see docs/signing.md).
@@ -139,6 +140,11 @@ fi
 if [[ -z "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD+set}" && -f "$KEY_PASSWORD_FILE" ]]; then
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat "$KEY_PASSWORD_FILE")"
   export TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+fi
+
+# Stops with the reason when docs/release-notes/$VERSION.md is missing or still a draft.
+if ! node "$ROOT/scripts/release-notes.mjs" changes "$VERSION" >/dev/null; then
+  exit 1
 fi
 
 # Sign a small file and compare the key ID in the signature with tauri.conf.json, so a
@@ -258,19 +264,16 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 PUB_DATE="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 LATEST_JSON="$STAGING/latest.json"
 node "$ROOT/scripts/generate-latest-json.mjs" "$LATEST_JSON" "$VERSION" "$PUB_DATE" "${LATEST_ARGS[@]}"
+node "$ROOT/scripts/release-notes.mjs" set-latest "$LATEST_JSON" "$VERSION"
 
 RELEASE_ARGS=(release create "$TAG" --repo "$REPO" --title "Better Screenshoot $TAG")
 if [[ "$DRAFT" == true ]]; then
   RELEASE_ARGS+=(--draft)
 fi
 
-INSTALL_NOTES_FILE="$ROOT/docs/release-install-notes.md"
-if [[ ! -f "$INSTALL_NOTES_FILE" ]]; then
-  echo "Missing release notes template: $INSTALL_NOTES_FILE" >&2
-  exit 1
-fi
-
-RELEASE_ARGS+=(--notes-file "$INSTALL_NOTES_FILE")
+RELEASE_NOTES_FILE="$(mktemp)"
+node "$ROOT/scripts/release-notes.mjs" body "$VERSION" > "$RELEASE_NOTES_FILE"
+RELEASE_ARGS+=(--notes-file "$RELEASE_NOTES_FILE")
 
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   echo "Release $TAG already exists — uploading assets"
@@ -286,3 +289,4 @@ if [[ "$DRAFT" == true ]]; then
 fi
 
 rm -rf "$STAGING"
+rm -f "$RELEASE_NOTES_FILE"
