@@ -10,7 +10,8 @@
     "release:mac": "bash scripts/release-mac.sh",
     "sync-version": "node scripts/sync-version.mjs",
     "lint": "pnpm -r lint",
-    "test": "pnpm -r --filter '!@better-screenshoot/cli' test",
+    "test": "pnpm -r --filter '!@better-screenshoot/cli' test && pnpm test:scripts",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "typecheck": "pnpm -r typecheck",
     "raycast:dev": "bash scripts/raycast-dev.sh"
   },
