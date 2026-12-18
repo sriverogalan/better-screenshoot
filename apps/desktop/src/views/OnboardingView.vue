@@ -109,15 +109,18 @@ async function repairPermission() {
   }
 }
 
-// Step 3: Launch at Login
+// Step 3: Launch at Login. Proposed on, and applied only when the user presses Next.
 const autostartEnabled = ref(true);
 
-async function toggleAutostart(value: boolean) {
+function toggleAutostart(value: boolean) {
   autostartEnabled.value = value;
+}
+
+async function applyAutostart() {
   try {
-    await setLaunchAtLogin(value);
+    await setLaunchAtLogin(autostartEnabled.value);
   } catch {
-    // Non-critical — setting can be changed later
+    // Not critical: it can be changed later in the settings.
   }
 }
 
@@ -147,6 +150,9 @@ async function onLocaleChange(value: string) {
 // Step navigation
 async function nextStep() {
   if (currentStep.value < TOTAL_STEPS) {
+    if (currentStep.value === 3) {
+      await applyAutostart();
+    }
     currentStep.value += 1;
     if (currentStep.value === 2) {
       await checkCaptureStatus();
@@ -154,12 +160,6 @@ async function nextStep() {
     }
     if (currentStep.value === 3) {
       clearPermissionTimers();
-      try {
-        await setLaunchAtLogin(true);
-        autostartEnabled.value = true;
-      } catch {
-        // Plugin may not be available in dev
-      }
     }
   }
 }
@@ -169,17 +169,9 @@ async function completeOnboarding() {
   await router.replace("/settings");
 }
 
-async function skipPermissionStep() {
+function skipPermissionStep() {
   clearPermissionTimers();
   currentStep.value += 1;
-  if (currentStep.value === 3) {
-    try {
-      await setLaunchAtLogin(true);
-      autostartEnabled.value = true;
-    } catch {
-      // Plugin may not be available in dev
-    }
-  }
 }
 
 watch(permissionGranted, (granted) => {
