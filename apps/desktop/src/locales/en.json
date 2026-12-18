@@ -145,13 +145,15 @@
     "updates": {
       "title": "Updates",
       "currentVersion": "Current version:",
-      "description": "The app checks for signed updates when it starts and from this screen.",
+      "description": "Updates are signed. Nothing is installed until you choose to.",
       "checkForUpdates": "Check for updates",
       "installVersion": "Install v{version}",
       "updateNow": "Update now",
       "later": "Later",
       "downloadingAction": "Downloading…",
       "dismissNotification": "Dismiss update notification",
+      "automatic": "Check for updates automatically",
+      "automaticDescription": "Asks GitHub, where new versions are published, when the app starts and once a day.",
       "status": {
         "checking": "Checking for updates…",
         "downloading": "Downloading update…",
@@ -411,6 +413,7 @@
     "recentCaptures": "Recent captures",
     "history": "History",
     "settings": "Settings",
+    "updateAvailable": "Version {version} is available",
     "quit": "Quit",
     "copy": "Copy",
     "revealInFinder": "Show in Finder"
