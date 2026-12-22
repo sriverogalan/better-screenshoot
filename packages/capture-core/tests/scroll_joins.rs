@@ -482,6 +482,11 @@ fn rows_painted_late_join_exactly() {
     assert_exact(&PAGES, &["wheel"], &["late rows"]);
 }
 
+#[test]
+fn scrolling_back_up_adds_nothing() {
+    assert_exact(&PAGES, &["down up down"], &["plain"]);
+}
+
 /// Every combination, to see what still fails. `EFFECT=late` runs only the effects with
 /// that in their name.
 #[test]

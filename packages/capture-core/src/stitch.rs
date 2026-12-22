@@ -42,6 +42,8 @@ const EDGE: usize = 3;
 const DOUBT: f32 = 5.0;
 /// Share of the error of staying put under which a move is believed instead.
 const STILL: f32 = 0.6;
+/// Share of the error of the best move down under which a move up is believed instead.
+const UP: f32 = 0.5;
 /// Most that one column of a row counts against a move. A scroll bar in the middle of the
 /// region differs a lot in one column; a wrong label, less but in more rows.
 const CAP: f32 = 32.0;
@@ -292,7 +294,7 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
 }
 
 /// The move that explains `new` best, if any explains it well; 0 is staying put. Rows of
-/// `old` marked in `skipped` are not compared.
+/// `old` marked in `skipped` are not compared. A move back up adds nothing, so it is 0 too.
 #[allow(clippy::too_many_arguments)]
 fn best_shift(
     old: &[Signature],
@@ -323,6 +325,21 @@ fn best_shift(
         if let Some(error) = total_error(&narrow_old, &narrow_new, shift, &rows, bottom, most) {
             best = Some((shift, error));
         }
+    }
+
+    // On repeated rows a move up also looks like some move down. Equally good, down wins.
+    let down = best.map_or(f32::MAX, |(_, error)| error);
+    let shown: Vec<usize> = (top..bottom)
+        .filter(|&row| !skipped[row] && has_detail(old, row, columns))
+        .collect();
+    // Up by nearly a whole view leaves too few rows to tell it from a jump.
+    let up = (1..(bottom - top) * 3 / 4).any(|shift| {
+        total_error(&narrow_new, &narrow_old, shift, &shown, bottom, down * UP).is_some()
+            && score(new, old, shift, &shown, bottom, columns, keep)
+                .is_some_and(|error| error <= TOLERANCE)
+    });
+    if up {
+        return Some(0);
     }
 
     let (shift, _) = best?;
