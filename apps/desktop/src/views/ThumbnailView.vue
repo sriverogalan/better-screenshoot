@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, type Component } from "vue";
 import { useI18n } from "vue-i18n";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import { IconCheck, IconCopy, IconDeviceFloppy, IconPencil, IconPin, IconX } from "@tabler/icons-vue";
+import { useFileDrag } from "../composables/useFileDrag";
 import { describeError } from "../i18n/resolveError";
 import {
   captureFileSrc,
@@ -91,14 +92,14 @@ async function pin() {
   await closeThumbnail();
 }
 
-function drag() {
+const dragListeners = useFileDrag(() => {
   void run(async () => {
     const { capture, drag_icon } = state.value!;
     await startDrag({ item: [capture.file_path], icon: drag_icon }, ({ result }) => {
       if (result === "Dropped") void closeThumbnail();
     });
   });
-}
+});
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") void closeThumbnail();
@@ -125,10 +126,9 @@ onUnmounted(() => {
     <div class="relative min-h-0 flex-1 bg-win">
       <div
         class="h-full w-full cursor-grab p-1.5"
-        draggable="true"
         data-test="drag"
         :title="t('thumbnail.dragHint')"
-        @dragstart.prevent="drag"
+        v-on="dragListeners"
       >
         <img
           :src="captureFileSrc(state.capture.file_path)"

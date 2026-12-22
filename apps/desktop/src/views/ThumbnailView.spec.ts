@@ -97,7 +97,11 @@ describe("ThumbnailView", () => {
 
   it("leaves after a drop and stays after a cancelled drag", async () => {
     await open();
-    await wrapper.get("[data-test=drag]").trigger("dragstart");
+    const image = wrapper.get("[data-test=drag]");
+    expect(image.attributes("draggable")).toBeUndefined();
+    const at = { button: 0, buttons: 1, clientY: 10 };
+    image.element.dispatchEvent(new MouseEvent("pointerdown", { ...at, clientX: 10 }));
+    image.element.dispatchEvent(new MouseEvent("pointermove", { ...at, clientX: 30 }));
     await flushPromises();
     const [options, onEvent] = startDrag.mock.calls[0];
     expect(options).toEqual({ item: ["/shots/a.png"], icon: "/cache/icon.png" });
