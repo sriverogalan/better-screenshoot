@@ -17,8 +17,8 @@ pub enum SystemCaptureMode {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum AfterCapture {
-    #[default]
     Editor,
+    #[default]
     Thumbnail,
 }
 
@@ -308,14 +308,18 @@ mod tests {
     }
 
     #[test]
-    fn captures_keep_opening_the_editor_until_the_user_chooses_the_thumbnail() {
+    fn captures_show_the_thumbnail_unless_the_user_chose_the_editor() {
         let json = r#"{ "save_directory": "/tmp" }"#;
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
-        assert_eq!(settings.after_capture, AfterCapture::Editor);
-
-        let json = r#"{ "save_directory": "/tmp", "after_capture": "thumbnail" }"#;
-        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert_eq!(settings.after_capture, AfterCapture::Thumbnail);
+        assert_eq!(
+            AppSettings::default().after_capture,
+            AfterCapture::Thumbnail
+        );
+
+        let json = r#"{ "save_directory": "/tmp", "after_capture": "editor" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert_eq!(settings.after_capture, AfterCapture::Editor);
     }
 
     #[test]

@@ -90,5 +90,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   capture_delay_secs: 0,
   hide_desktop_icons: false,
   check_updates_automatically: true,
-  after_capture: "editor",
+  after_capture: "thumbnail",
 };

@@ -14,7 +14,7 @@ Raycast, la CLI y el esquema de URL son capacidades para quien ya las usa. No de
 
 ## Product Purpose
 
-Better Screenshoot toma capturas en macOS, las abre en un editor integrado y las deja copiadas o guardadas. Vive en la barra de menú para estar disponible sin ser una ventana de trabajo.
+Better Screenshoot toma capturas en macOS, las muestra en una miniatura flotante o en un editor integrado y las deja copiadas o guardadas. Vive en la barra de menú para estar disponible sin ser una ventana de trabajo.
 
 Éxito: de un atajo o del icono de la barra a una imagen anotada, copiada o guardada, en pocos segundos. El historial solo muestra lo que la persona guardó desde el editor.
 
@@ -46,7 +46,7 @@ Construido y en uso:
 - OCR local con Vision de macOS: extrae el texto del compositado final y lo copia al portapapeles en orden de lectura.
 - Captura con scroll: el usuario desplaza la página mientras la app une los fotogramas hasta que deja de haber contenido nuevo.
 - Grabación de GIF: un fotograma cada 80 ms, hasta 60 segundos y hasta 1280 px de lado, en bucle infinito, guardada junto al resto de capturas.
-- Miniatura flotante (opcional; por defecto la captura abre el editor): la captura aparece en la esquina inferior derecha de la pantalla en uso, sin quitar el foco. Se arrastra a otras apps, se copia, se guarda si no lo estaba, se edita o se fija. Desaparece a los 6 segundos, salvo que el ratón esté encima o que la captura no esté ni guardada ni copiada. Si falla el copiado o el guardado automático, se abre el editor.
+- Miniatura flotante (activada por defecto; en Ajustes > Captura se puede elegir abrir el editor): la captura aparece en la esquina inferior derecha de la pantalla en uso, sin quitar el foco. Se arrastra a otras apps, se copia, se guarda si no lo estaba, se edita o se fija. Desaparece a los 6 segundos, salvo que el ratón esté encima o que la captura no esté ni guardada ni copiada. Si falla el copiado o el guardado automático, se abre el editor.
 - Fijar en pantalla: la imagen sale en una ventana flotante siempre encima, arrastrable, que se cierra con Esc.
 - Historial de capturas guardadas, reabrir en el editor, borrar, copiar, fijar, mostrar en el Finder. Búsqueda por nombre, fecha o etiqueta, filtro de favoritos y etiquetas editables por captura.
 - Panel de la barra de menú: capturar región, pantalla, ventana, scroll y GIF, recientes, historial, ajustes, salir.

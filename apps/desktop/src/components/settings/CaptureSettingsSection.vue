@@ -26,7 +26,7 @@ const delayOptions = computed(() =>
 );
 
 const afterCaptureOptions = computed(() =>
-  (["editor", "thumbnail"] as const).map((value) => ({
+  (["thumbnail", "editor"] as const).map((value) => ({
     value,
     label: t(`settings.showCapture.${value}`),
   })),
