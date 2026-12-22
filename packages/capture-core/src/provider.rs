@@ -13,9 +13,9 @@ pub trait CaptureProvider: Send + Sync {
 
     fn capture_window(&self, window_id: u64) -> CaptureResult<CaptureImage>;
 
-    /// Raw pixels of `region`, which is given in the units [`DisplayInfo`] uses for its
-    /// size: points on macOS, pixels elsewhere. On a Retina screen the returned image is
-    /// therefore larger than the region.
+    /// Raw pixels of `region`, which is given in points, the units [`DisplayInfo`] uses
+    /// for its size. On a Retina screen the returned image is therefore larger than the
+    /// region.
     fn capture_region_rgba(
         &self,
         display_id: u32,

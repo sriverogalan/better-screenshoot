@@ -81,7 +81,6 @@
       "integrations": "Integrationen",
       "captureMode": "Aufnahmemodus (macOS)",
       "globalShortcuts": "Globale Tastenkürzel",
-      "license": "Lizenz",
       "setup": "Einrichtung",
       "appearance": "Erscheinungsbild",
       "afterCapture": "Nach der Aufnahme"
@@ -125,33 +124,28 @@
       "recording": "Aufnahme…",
       "pressKeys": "Tasten drücken",
       "clickToRecord": "Klicken zum Aufnehmen",
-      "footer": "Klicke auf einen Kurzbefehl und drücke die neue Tastenkombination. Mit Esc abbrechen.",
+      "footer": "Klicke auf einen Kurzbefehl und drücke die neuen Tasten. Nimm ⌘, ⌃ oder ⌥ dazu oder eine Taste von F1 bis F20. Esc bricht ab, die Rückschritttaste entfernt den Kurzbefehl.",
       "captureWindow": "Fenster aufnehmen",
       "captureScroll": "Scroll-Aufnahme",
-      "captureGif": "GIF aufnehmen"
-    },
-    "license": {
-      "currentPlan": "Aktueller Plan:",
-      "licenseKey": "Lizenzschlüssel",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Lizenz aktivieren",
-      "tierLabels": {
-        "community": "Community (kostenlos)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
+      "captureGif": "GIF aufnehmen",
+      "needsModifier": "⌘, ⌃ oder ⌥ dazunehmen",
+      "alreadyUsed": "Wird schon von «{action}» verwendet. Wähle eine andere Kombination.",
+      "registrationFailed": "macOS hat diesen Kurzbefehl nicht angenommen. Vermutlich nutzt ihn eine andere App. Wähle eine andere Kombination.",
+      "missingModifier": "Ohne ⌘, ⌃ oder ⌥ funktioniert diese Taste in anderen Apps nicht mehr. Nimm einen neuen Kurzbefehl auf.",
+      "restoreDefaults": "Standard-Kurzbefehle wiederherstellen"
     },
     "updates": {
       "title": "Updates",
       "currentVersion": "Aktuelle Version:",
-      "description": "Die App sucht beim Start und auf diesem Bildschirm nach signierten Updates.",
+      "description": "Updates sind signiert. Installiert wird erst, wenn du es willst.",
       "checkForUpdates": "Nach Updates suchen",
       "installVersion": "v{version} installieren",
       "updateNow": "Jetzt aktualisieren",
       "later": "Später",
       "downloadingAction": "Wird heruntergeladen…",
       "dismissNotification": "Update-Benachrichtigung schließen",
+      "automatic": "Automatisch nach Updates suchen",
+      "automaticDescription": "Fragt beim Start und einmal am Tag bei GitHub nach, wo neue Versionen veröffentlicht werden.",
       "status": {
         "checking": "Es wird nach Updates gesucht…",
         "downloading": "Update wird heruntergeladen…",
@@ -191,6 +185,12 @@
       "title": "Schreibtisch",
       "label": "Schreibtischsymbole beim Aufnehmen ausblenden",
       "footer": "Lässt die Symbole in Vollbildaufnahmen weg. Dein Schreibtisch bleibt unverändert."
+    },
+    "showCapture": {
+      "label": "Aufnahme anzeigen in",
+      "editor": "Editor",
+      "thumbnail": "Miniatur",
+      "footer": "Die Miniatur erscheint in einer Bildschirmecke, ohne dich zu unterbrechen. Zieh sie in eine andere App oder ignoriere sie, dann verschwindet sie nach ein paar Sekunden."
     }
   },
   "overlay": {
@@ -246,9 +246,14 @@
     "zoomFit": "An Fenster anpassen",
     "gifAlt": "Aufgenommenes GIF",
     "gifSaved": "In deinem Verlauf gesichert",
+    "nextCaptureWaiting": "Deine neue Aufnahme wartet. Sie öffnet sich, sobald du diese sicherst oder schließt.",
+    "keptAsNewCapture": "Deine Änderungen an der vorherigen Aufnahme wurden als neue Aufnahme gesichert. Ihre ursprüngliche Datei bleibt unverändert.",
+    "notSaved": "Nicht gesichert",
     "closeDialog": {
       "title": "Änderungen sichern?",
       "description": "Sonst geht verloren, was du auf dieser Aufnahme gezeichnet hast.",
+      "unsavedDescription": "Sie konnte nicht in deinem Ordner gesichert werden und ist deshalb noch nicht in deinem Verlauf. Wenn du sie nicht sicherst, geht sie verloren.",
+      "unsavedTitle": "Diese Aufnahme sichern?",
       "discard": "Nicht sichern"
     },
     "deleteDialog": {
@@ -261,56 +266,6 @@
     "description": "Better Screenshoot deaktiviert die nativen macOS-Tastenkürzel und weist sie eigenen Aufnahmen zu. Wir behalten ein Backup, um sie bei Bedarf wiederherzustellen.",
     "willBeDisabled": "Wird deaktiviert",
     "confirm": "System-Tastenkürzel ersetzen"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Bildschirm-, Fenster- und Bereichsaufnahme",
-          "Scrollende Aufnahme",
-          "GIF-Aufnahme",
-          "Text kopieren (OCR)",
-          "Auf dem Bildschirm anheften",
-          "Lokaler Verlauf",
-          "CLI, URL-Schema und globale Tastenkürzel"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Alles aus Community",
-          "Eigene Designs"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Alles aus Pro",
-          "Teilbare Links",
-          "50 GB Speicher",
-          "Eigene Domain",
-          "Link-Ablauf"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Alles aus Cloud",
-          "SSO",
-          "Team-Branding",
-          "Administrationsbereich",
-          "Aufbewahrungsrichtlinien"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Kein Schlüssel — Community-Modus",
-      "validPro": "Gültige Pro-Lizenz",
-      "validCloud": "Gültige Cloud-Lizenz",
-      "validTeam": "Gültige Team-Lizenz",
-      "invalidKey": "Ungültiger Lizenzschlüssel"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Bildschirm aufnehmen (⌘⇧3)",
@@ -341,14 +296,11 @@
     "systemChangesFailed": "Systemänderungen konnten nicht angewendet werden",
     "openSystemSettingsFailed": "Systemeinstellungen konnten nicht geöffnet werden",
     "repairScreenRecordingPermissionFailed": "Bildschirmaufnahme-Berechtigung konnte nicht zurückgesetzt werden",
-    "macosOnly": "Diese Aktion ist nur auf macOS verfügbar",
-    "macosShortcutsOnly": "System-Aufnahme-Tastenkürzel können nur auf macOS konfiguriert werden",
     "displaysDetected": "{count} Bildschirm(e) erkannt.",
     "macosPermissionRequired": "macOS erlaubt keine Bildschirmaufnahme. Gehen Sie zu Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme und aktivieren Sie Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot wurde aktualisiert, und macOS wendet die bisherige Bildschirmaufnahme-Berechtigung nicht mehr an, auch wenn sie in den Systemeinstellungen aktiviert ist. Reparieren Sie sie, um wieder aufzunehmen: macOS fragt erneut nach dem Zugriff, und die App startet neu.",
     "macosPermissionUnknown": "Die Bildschirmaufnahme-Berechtigung konnte nicht bestätigt werden, daher sind Aufnahmen pausiert. Wenn Better Screenshoot in den Systemeinstellungen bereits aktiviert ist, starten Sie es neu.",
     "macosDevBinaryHint": " Wenn Sie `pnpm dev` verwenden, autorisieren Sie auch die Binary unter target/debug/better-screenshoot.",
-    "noDisplaysDetected": "Keine Bildschirme erkannt.",
     "systemCapturesRestored": "Systemaufnahmen wiederhergestellt.",
     "alreadyIndependent": "Better Screenshoot-Tastenkürzel werden bereits verwendet.",
     "alreadyReplaced": "Systemaufnahmen sind bereits ersetzt.",
@@ -381,7 +333,8 @@
       "openSettings": "Systemeinstellungen öffnen",
       "next": "Weiter",
       "waiting": "Warte auf Berechtigung…",
-      "skip": "Überspringen (kein Bildschirm erkannt)"
+      "later": "Später einrichten",
+      "laterHint": "Aufnahmen funktionieren erst, wenn du die Bildschirmaufnahme erlaubst. Die Bibliothek zeigt dir, wie das geht."
     },
     "stepAutostart": {
       "title": "Beim Anmelden starten",
@@ -411,22 +364,13 @@
     "recentCaptures": "Letzte Aufnahmen",
     "history": "Verlauf",
     "settings": "Einstellungen",
+    "updateAvailable": "Version {version} ist verfügbar",
     "quit": "Beenden",
     "copy": "Kopieren",
     "revealInFinder": "Im Finder anzeigen"
   },
   "pin": {
     "close": "Angeheftetes Bild schließen"
-  },
-  "windowPicker": {
-    "title": "Fenster aufnehmen",
-    "subtitle": "Wähle das gewünschte Fenster",
-    "back": "Zurück",
-    "refresh": "Aktualisieren",
-    "search": "Nach App oder Titel filtern",
-    "loading": "Fenster werden gesucht…",
-    "empty": "Keine Fenster zum Aufnehmen",
-    "otherSpace": "anderer Schreibtisch"
   },
   "countdown": {
     "waiting": "Aufnahme in {seconds}"
@@ -440,5 +384,15 @@
     "scrollHint": "Scrolle im Rahmen langsam nach unten",
     "scrollProgress": "{height} px erfasst · weiterscrollen",
     "scrollLost": "Zu schnell. Scrolle etwas zurück"
+  },
+  "thumbnail": {
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "save": "Sichern",
+    "saved": "Gesichert",
+    "edit": "Bearbeiten",
+    "pin": "Anheften",
+    "close": "Schließen",
+    "dragHint": "In eine andere App ziehen"
   }
 }

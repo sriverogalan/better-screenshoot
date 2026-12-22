@@ -27,10 +27,11 @@ import {
   discardCapture,
   exportEditedImage,
   extractText,
+  getSettings,
   isGifPath,
-  ocrSupported,
   pinCapture,
   pinCaptureData,
+  saveAsNewCapture,
   saveEditedImage,
   takePendingCapture,
   type SavedCapture,
@@ -50,7 +51,6 @@ const error = ref<string | null>(null);
 const notice = ref<string | null>(null);
 const copied = ref(false);
 const dialog = ref<"close" | "delete" | null>(null);
-const ocrAvailable = ref(false);
 const isMac = /Mac/i.test(navigator.userAgent);
 
 const history = useEditorHistory();
@@ -72,33 +72,91 @@ const isGif = computed(() => !!capture.value && isGifPath(capture.value.file_pat
 const gifSrc = computed(() =>
   capture.value && isGif.value ? captureFileSrc(capture.value.file_path) : "",
 );
-/** There is something on the image that its file does not have. */
-const isEdited = computed(() => annotations.value.length > 0 || crop.value !== null);
+/** The file on disk is what the editor shows, so it can be used as it is. */
+const showsFile = computed(() => isGif.value || history.matchesFile.value);
+/** Saving only has to close: the file is in the library and is what is shown. */
+const canSaveFromFile = computed(() => !!capture.value?.in_library && showsFile.value);
 const isDirty = computed(
   () => !isGif.value && (history.hasUnsavedEdits.value || !!textEditor.value?.value.trim()),
 );
+/**
+ * Saving it automatically was on but failed, so the capture is only a working file that
+ * the app forgets. With saving turned off on purpose this stays false.
+ */
+const autoSaveFailed = ref(false);
+/** Closing or replacing the capture now would lose something. */
+const needsSaving = computed(() => isDirty.value || (autoSaveFailed.value && !isGif.value));
 
 // ── Opening and closing ──────────────────────────────────────────────────────
+
+/**
+ * Captures that came in while the one on screen could not be put away. They open, in
+ * order, once it is saved, deleted or closed.
+ */
+const waiting = ref<SavedCapture[]>([]);
 
 async function loadPending() {
   const next = await takePendingCapture();
   if (!next) return;
 
   const current = capture.value;
-  if (current && isDirty.value) {
+  let keptAsNew = false;
+  if (current && needsSaving.value) {
     // Opened again from the library while it was being edited: carry on.
     if (current.id === next.id) return;
-    // Another capture takes the window. What was drawn on this one is kept.
-    try {
-      await saveEditedImage(current.id, await renderPng());
-    } catch (err) {
-      error.value = describeError(t, err, "errors.completeActionFailed");
+    // Another capture takes the window. What was drawn on this one is kept first.
+    const kept = waiting.value.length === 0 && (await keepBeforeLeaving(current));
+    if (!kept) {
+      waiting.value.push(next);
+      return;
     }
+    keptAsNew = !current.fresh;
   }
 
+  // Captures already waiting go first.
+  if (waiting.value.length > 0) {
+    waiting.value.push(next);
+    await show(waiting.value.shift()!);
+  } else {
+    await show(next);
+  }
+  if (keptAsNew) notify(t("editor.keptAsNewCapture"), 6000);
+}
+
+/**
+ * Stores the edits of the capture on screen before another one replaces it. A capture
+ * from the library only changes when the user says so, so its edits become a new
+ * capture and its file stays as it was. `false`, with the error shown, if it failed.
+ */
+async function keepBeforeLeaving(current: SavedCapture): Promise<boolean> {
+  try {
+    const png = await renderPng();
+    if (current.fresh) await saveEditedImage(current.id, png);
+    else await saveAsNewCapture(png);
+    return true;
+  } catch (err) {
+    const reason = describeError(t, err, "errors.completeActionFailed");
+    error.value = `${reason} ${t("editor.nextCaptureWaiting")}`;
+    return false;
+  }
+}
+
+async function show(next: SavedCapture) {
   reset();
   capture.value = next;
+  const unsaved = next.fresh && !next.in_library;
+  // What this window knows now, corrected once the current setting is read.
+  autoSaveFailed.value = unsaved && settingsStore.settings.auto_save;
+  if (unsaved) void checkAutoSave(next);
   if (!isGifPath(next.file_path)) await lifecycle.loadCapture(next);
+}
+
+/** Read now, not at startup: the setting may have changed since this window opened. */
+async function checkAutoSave(next: SavedCapture) {
+  const autoSave = await getSettings()
+    .then((settings) => settings.auto_save)
+    .catch(() => settingsStore.settings.auto_save);
+  if (capture.value?.id === next.id) autoSaveFailed.value = autoSave;
 }
 
 function reset() {
@@ -112,6 +170,11 @@ function reset() {
 }
 
 async function close() {
+  const next = waiting.value.shift();
+  if (next) {
+    await show(next);
+    return;
+  }
   await closeEditorWindow();
   reset();
   capture.value = null;
@@ -126,7 +189,7 @@ function requestClose() {
     closeWhenIdle = true;
     return;
   }
-  if (isDirty.value) {
+  if (needsSaving.value) {
     editing.commitTextEdit();
     dialog.value = "close";
     return;
@@ -136,9 +199,17 @@ function requestClose() {
 
 // ── Actions ──────────────────────────────────────────────────────────────────
 
-async function run(action: () => Promise<void>, fallbackKey = "errors.completeActionFailed") {
+/**
+ * Runs an action of the toolbar, one at a time. `needsImage` is false for those that can
+ * work from the file alone, so they do not wait for the image to load.
+ */
+async function run(
+  action: () => Promise<void>,
+  fallbackKey = "errors.completeActionFailed",
+  needsImage = true,
+) {
   if (busy.value || !capture.value) return;
-  if (!isGif.value && !konvaImage.value) return;
+  if (needsImage && !isGif.value && !konvaImage.value) return;
   busy.value = true;
   error.value = null;
   try {
@@ -177,9 +248,9 @@ function flashCopied() {
  */
 async function keepEdits(png: Uint8Array) {
   const current = capture.value!;
-  if (current.fresh && current.in_library && history.hasUnsavedEdits.value) {
+  if (current.fresh && current.in_library && !history.matchesFile.value) {
     await saveEditedImage(current.id, png);
-    history.markClean();
+    history.markWritten();
   }
 }
 
@@ -187,7 +258,7 @@ function copy() {
   return run(async () => {
     const current = capture.value!;
     editing.commitTextEdit();
-    if (isGif.value || !isEdited.value) {
+    if (showsFile.value) {
       await copyCaptureFile(current.file_path);
     } else {
       const png = await renderPng();
@@ -196,7 +267,7 @@ function copy() {
       history.markClean();
     }
     flashCopied();
-  }, "errors.clipboardCopyFailed");
+  }, "errors.clipboardCopyFailed", !showsFile.value);
 }
 
 function save() {
@@ -204,15 +275,17 @@ function save() {
   return run(async () => {
     const current = capture.value!;
     editing.commitTextEdit();
-    if (isEdited.value || !current.in_library) {
+    const changed = !showsFile.value;
+    if (changed || !current.in_library) {
       const png = await renderPng();
       await saveEditedImage(current.id, png);
-      if (current.fresh && isEdited.value && settingsStore.settings.auto_copy) {
+      // The clipboard may still hold an earlier version, copied before an undo.
+      if (current.fresh && changed && settingsStore.settings.auto_copy) {
         await copyEditedImage(png);
       }
     }
     await close();
-  });
+  }, undefined, !canSaveFromFile.value);
 }
 
 function saveAs() {
@@ -262,7 +335,7 @@ function copyText() {
 function pin() {
   return run(async () => {
     editing.commitTextEdit();
-    if (isEdited.value) {
+    if (!showsFile.value) {
       const png = await renderPng();
       await pinCaptureData(png);
       await keepEdits(png);
@@ -270,7 +343,7 @@ function pin() {
       await pinCapture(capture.value!.file_path);
     }
     // The pinned image is what the user wants to see now.
-    if (!isDirty.value) await close();
+    if (!needsSaving.value) await close();
   }, "errors.pinFailed");
 }
 
@@ -355,7 +428,6 @@ onMounted(async () => {
   ]);
   // The event may have come before anyone was listening.
   await loadPending();
-  ocrAvailable.value = await ocrSupported().catch(() => false);
 });
 
 onUnmounted(() => {
@@ -397,14 +469,16 @@ onUnmounted(() => {
         :is-gif="isGif"
         :busy="busy"
         :ready="isGif || !!imagePreviewSrc"
+        :can-copy="showsFile"
+        :can-save="canSaveFromFile"
+        :unsaved="autoSaveFailed && !isGif"
         :width="isGif ? (capture?.width ?? 0) : displayLayout.imageWidth"
         :height="isGif ? (capture?.height ?? 0) : displayLayout.imageHeight"
         :zoom-percent="displayLayout.zoomPercent"
         :is-cropped="crop !== null"
-        :ocr-supported="ocrAvailable"
         :copied="copied"
         :error="error"
-        :notice="notice"
+        :notice="waiting.length > 0 ? t('editor.nextCaptureWaiting') : notice"
         :inset-window-buttons="isGif && isMac"
         @copy="copy"
         @save="save"
@@ -473,8 +547,14 @@ onUnmounted(() => {
 
     <AppDialog
       :open="dialog === 'close'"
-      :title="t('editor.closeDialog.title')"
-      :description="t('editor.closeDialog.description')"
+      :title="
+        autoSaveFailed ? t('editor.closeDialog.unsavedTitle') : t('editor.closeDialog.title')
+      "
+      :description="
+        autoSaveFailed
+          ? t('editor.closeDialog.unsavedDescription')
+          : t('editor.closeDialog.description')
+      "
       @close="dialog = null"
     >
       <template #footer>
@@ -482,7 +562,9 @@ onUnmounted(() => {
           {{ t("editor.closeDialog.discard") }}
         </AppButton>
         <AppButton @click="dialog = null">{{ t("common.cancel") }}</AppButton>
-        <AppButton variant="primary" @click="save">{{ t("editor.save") }}</AppButton>
+        <AppButton variant="primary" data-autofocus @click="save">
+          {{ t("editor.save") }}
+        </AppButton>
       </template>
     </AppDialog>
 
@@ -493,7 +575,7 @@ onUnmounted(() => {
       @close="dialog = null"
     >
       <template #footer>
-        <AppButton @click="dialog = null">{{ t("common.cancel") }}</AppButton>
+        <AppButton data-autofocus @click="dialog = null">{{ t("common.cancel") }}</AppButton>
         <AppButton variant="danger" @click="remove">{{ t("editor.delete") }}</AppButton>
       </template>
     </AppDialog>

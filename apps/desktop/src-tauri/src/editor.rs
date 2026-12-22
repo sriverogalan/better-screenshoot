@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::commands::capture::SavedCapture;
 use crate::errors::app_error;
 use crate::state::AppState;
-use crate::{capture_prep, native, window_activation, window_layout};
+use crate::{capture_prep, native, thumbnail, window_activation, window_layout};
 
 pub const EDITOR_LABEL: &str = "editor";
 
@@ -30,6 +30,8 @@ pub fn present(app: &AppHandle, record: &SavedCapture) -> Result<(), String> {
         window_layout::fit_editor_window(&editor, record.width, record.height);
     }
     capture_prep::forget_hidden_editor();
+    // One place at a time for the capture just taken.
+    thumbnail::dismiss(app);
 
     window_activation::activate_app_for_window(app);
     let _ = editor.unminimize();

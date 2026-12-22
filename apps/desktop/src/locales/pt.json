@@ -81,7 +81,6 @@
       "integrations": "Integrações",
       "captureMode": "Modo de captura (macOS)",
       "globalShortcuts": "Atalhos globais",
-      "license": "Licença",
       "setup": "Configuração",
       "appearance": "Aparência",
       "afterCapture": "Depois de capturar"
@@ -125,33 +124,28 @@
       "recording": "A gravar…",
       "pressKeys": "Prima as teclas",
       "clickToRecord": "Clique para gravar",
-      "footer": "Clique num atalho e pressione a nova combinação de teclas. Pressione Esc para cancelar.",
+      "footer": "Clique num atalho e pressione as novas teclas. Inclua ⌘, ⌃ ou ⌥, ou use uma tecla de F1 a F20. Esc cancela e Retrocesso remove o atalho.",
       "captureWindow": "Capturar janela",
       "captureScroll": "Captura com scroll",
-      "captureGif": "Gravar GIF"
-    },
-    "license": {
-      "currentPlan": "Plano atual:",
-      "licenseKey": "Chave de licença",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Ativar licença",
-      "tierLabels": {
-        "community": "Community (grátis)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
+      "captureGif": "Gravar GIF",
+      "needsModifier": "Adicione ⌘, ⌃ ou ⌥",
+      "alreadyUsed": "Já é usado por «{action}». Escolha outra combinação.",
+      "registrationFailed": "O macOS não aceitou este atalho. Provavelmente outra app já o usa. Escolha outra combinação.",
+      "missingModifier": "Sem ⌘, ⌃ ou ⌥, esta tecla deixa de funcionar nas outras apps. Grave um atalho novo.",
+      "restoreDefaults": "Repor atalhos originais"
     },
     "updates": {
       "title": "Atualizações",
       "currentVersion": "Versão atual:",
-      "description": "O aplicativo verifica atualizações assinadas ao iniciar e a partir desta tela.",
+      "description": "As atualizações são assinadas. Nada é instalado até você decidir.",
       "checkForUpdates": "Verificar atualizações",
       "installVersion": "Instalar v{version}",
       "updateNow": "Atualizar agora",
       "later": "Mais tarde",
       "downloadingAction": "Baixando…",
       "dismissNotification": "Dispensar notificação de atualização",
+      "automatic": "Verificar atualizações automaticamente",
+      "automaticDescription": "Consulta o GitHub, onde as novas versões são publicadas, ao iniciar e uma vez por dia.",
       "status": {
         "checking": "Verificando atualizações…",
         "downloading": "Baixando atualização…",
@@ -191,6 +185,12 @@
       "title": "Ambiente de trabalho",
       "label": "Ocultar os ícones do ambiente de trabalho ao capturar",
       "footer": "Deixa os ícones fora das capturas de ecrã inteiro. A sua secretária não muda."
+    },
+    "showCapture": {
+      "label": "Mostrar a captura em",
+      "editor": "Editor",
+      "thumbnail": "Miniatura",
+      "footer": "A miniatura aparece num canto do ecrã sem o interromper. Arraste-a para outra app, ou ignore-a e ela desaparece após alguns segundos."
     }
   },
   "overlay": {
@@ -246,9 +246,14 @@
     "zoomFit": "Ajustar à janela",
     "gifAlt": "GIF gravado",
     "gifSaved": "Guardado no seu histórico",
+    "nextCaptureWaiting": "A sua nova captura está à espera. Abre quando guardar ou fechar esta.",
+    "keptAsNewCapture": "As alterações à captura anterior foram guardadas como uma nova captura. O ficheiro original não foi alterado.",
+    "notSaved": "Não guardada",
     "closeDialog": {
       "title": "Guardar as alterações?",
       "description": "Se não guardar, perde o que desenhou nesta captura.",
+      "unsavedDescription": "Não foi possível guardá-la na sua pasta, por isso ainda não está no seu histórico. Se não a guardar, perde-a.",
+      "unsavedTitle": "Guardar esta captura?",
       "discard": "Não guardar"
     },
     "deleteDialog": {
@@ -261,56 +266,6 @@
     "description": "O Better Screenshoot desativará os atalhos nativos do macOS e os reatribuirá às suas próprias capturas. Manteremos um backup para restaurá-los se você mudar de ideia.",
     "willBeDisabled": "Será desativado",
     "confirm": "Substituir atalhos do sistema"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Captura de ecrã, janela e região",
-          "Captura com scroll",
-          "Gravação de GIF",
-          "Copiar texto (OCR)",
-          "Fixar no ecrã",
-          "Histórico local",
-          "CLI, esquema de URL e atalhos globais"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Tudo do Community",
-          "Temas personalizados"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Tudo do Pro",
-          "Links compartilháveis",
-          "50 GB de armazenamento",
-          "Domínio personalizado",
-          "Expiração de links"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Tudo do Cloud",
-          "SSO",
-          "Marca da equipe",
-          "Painel de administração",
-          "Políticas de retenção"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Sem chave — modo Community",
-      "validPro": "Licença Pro válida",
-      "validCloud": "Licença Cloud válida",
-      "validTeam": "Licença Team válida",
-      "invalidKey": "Chave de licença inválida"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Capturar tela (⌘⇧3)",
@@ -341,14 +296,11 @@
     "systemChangesFailed": "Não foi possível aplicar as alterações do sistema",
     "openSystemSettingsFailed": "Não foi possível abrir as Configurações do Sistema",
     "repairScreenRecordingPermissionFailed": "Não foi possível redefinir a permissão de Gravação de Tela",
-    "macosOnly": "Esta ação só está disponível no macOS",
-    "macosShortcutsOnly": "Os atalhos de captura do sistema só podem ser configurados no macOS",
     "displaysDetected": "{count} tela(s) detectada(s).",
     "macosPermissionRequired": "O macOS não permite captura de tela. Vá em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela e ative o Better Screenshoot.",
     "macosPermissionStale": "O Better Screenshoot foi atualizado e o macOS não aplica mais a permissão de Gravação de Tela que ele tinha, mesmo que os Ajustes do Sistema a mostrem ativada. Repare-a para voltar a capturar: o macOS pedirá acesso novamente e o app será reiniciado.",
     "macosPermissionUnknown": "Não foi possível confirmar a permissão de Gravação de Tela, por isso as capturas estão pausadas. Se o Better Screenshoot já estiver ativado nos Ajustes do Sistema, reinicie-o.",
     "macosDevBinaryHint": " Se você usa `pnpm dev`, autorize também o binário em target/debug/better-screenshoot.",
-    "noDisplaysDetected": "Nenhuma tela detectada.",
     "systemCapturesRestored": "Capturas do sistema restauradas.",
     "alreadyIndependent": "Já estão em uso os atalhos do Better Screenshoot.",
     "alreadyReplaced": "As capturas do sistema já foram substituídas.",
@@ -381,7 +333,8 @@
       "openSettings": "Abrir Ajustes do Sistema",
       "next": "Continuar",
       "waiting": "Aguardando permissão…",
-      "skip": "Pular (nenhuma tela detectada)"
+      "later": "Configurar mais tarde",
+      "laterHint": "As capturas não vão funcionar até você permitir a gravação de tela. A biblioteca vai mostrar como fazer."
     },
     "stepAutostart": {
       "title": "Iniciar ao fazer login",
@@ -411,22 +364,13 @@
     "recentCaptures": "Capturas recentes",
     "history": "Histórico",
     "settings": "Configurações",
+    "updateAvailable": "A versão {version} está disponível",
     "quit": "Sair",
     "copy": "Copiar",
     "revealInFinder": "Mostrar no Finder"
   },
   "pin": {
     "close": "Fechar imagem fixada"
-  },
-  "windowPicker": {
-    "title": "Capturar janela",
-    "subtitle": "Escolhe a janela que queres",
-    "back": "Voltar",
-    "refresh": "Atualizar",
-    "search": "Filtrar por app ou título",
-    "loading": "A procurar janelas…",
-    "empty": "Não há janelas para capturar",
-    "otherSpace": "outro ambiente de trabalho"
   },
   "countdown": {
     "waiting": "A capturar em {seconds}"
@@ -440,5 +384,15 @@
     "scrollHint": "Desça devagar dentro da moldura",
     "scrollProgress": "{height} px capturados · continue",
     "scrollLost": "Demasiado rápido. Suba um pouco"
+  },
+  "thumbnail": {
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "save": "Guardar",
+    "saved": "Guardada",
+    "edit": "Editar",
+    "pin": "Fixar",
+    "close": "Fechar",
+    "dragHint": "Arraste-a para outra app"
   }
 }

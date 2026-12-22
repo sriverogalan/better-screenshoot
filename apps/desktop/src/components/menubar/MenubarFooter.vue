@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { exit } from "@tauri-apps/plugin-process";
+import { useSettingsStore } from "../../stores/settings";
+import { formatHotkey } from "../../lib/format-hotkey";
 
 const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const historyHotkey = computed(() => formatHotkey(settingsStore.settings.hotkeys.open_history));
 
 async function navigateTo(route: string) {
   await invoke("open_main_route", { route });
@@ -27,7 +32,7 @@ const shortcutClass =
 
     <button type="button" :class="itemClass" @click="navigateTo('/history')">
       <span>{{ t("menubar.history") }}</span>
-      <kbd :class="shortcutClass">⌘⇧H</kbd>
+      <kbd v-if="historyHotkey" :class="shortcutClass">{{ historyHotkey }}</kbd>
     </button>
 
     <button type="button" :class="itemClass" @click="navigateTo('/settings')">

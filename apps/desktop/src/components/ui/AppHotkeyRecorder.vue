@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatHotkey } from "../../lib/format-hotkey";
+import { hotkeyHasModifier } from "../../lib/hotkey-rules";
 import { parseHotkeyEvent } from "../../lib/parse-hotkey-event";
 
 const props = withDefaults(
@@ -24,6 +25,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const recording = ref(false);
+/** Set after a key without ⌘, ⌃ or ⌥; recording continues so the user can try again. */
+const needsModifier = ref(false);
 
 const displayValue = computed(() => {
   if (props.lockedLabel) return props.lockedLabel;
@@ -34,14 +37,24 @@ const displayValue = computed(() => {
 function startRecording() {
   if (props.disabled) return;
   recording.value = true;
+  needsModifier.value = false;
 }
 
 function stopRecording() {
   recording.value = false;
+  needsModifier.value = false;
 }
 
 function onKeydown(event: KeyboardEvent) {
   if (!recording.value || props.disabled) return;
+
+  const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+
+  // Tab moves to the next control, as everywhere else. It is never recorded.
+  if (event.key === "Tab" && plain) {
+    stopRecording();
+    return;
+  }
 
   event.preventDefault();
   event.stopPropagation();
@@ -51,8 +64,21 @@ function onKeydown(event: KeyboardEvent) {
     return;
   }
 
+  // Backspace or Delete on their own remove the shortcut.
+  if ((event.key === "Backspace" || event.key === "Delete") && plain && !event.shiftKey) {
+    emit("update:modelValue", "");
+    stopRecording();
+    return;
+  }
+
   const accelerator = parseHotkeyEvent(event);
   if (!accelerator) return;
+
+  // A key without ⌘, ⌃ or ⌥ would stop working in every other app.
+  if (!hotkeyHasModifier(accelerator)) {
+    needsModifier.value = true;
+    return;
+  }
 
   emit("update:modelValue", accelerator);
   stopRecording();
@@ -85,7 +111,9 @@ function onBlur() {
       class="flex items-center gap-1.5 text-subhead font-medium"
     >
       <span class="size-1.5 animate-pulse rounded-full bg-sidebar" aria-hidden="true" />
-      {{ t("settings.hotkeys.pressKeys") }}
+      <span aria-live="polite">{{
+        needsModifier ? t("settings.hotkeys.needsModifier") : t("settings.hotkeys.pressKeys")
+      }}</span>
     </span>
     <span
       v-else

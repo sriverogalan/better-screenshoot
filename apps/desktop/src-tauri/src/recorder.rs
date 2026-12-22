@@ -15,11 +15,11 @@ use image::RgbaImage;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::commands::capture::{finalize_capture, library_file_path, SavedCapture};
+use crate::commands::capture::{finalize_capture, library_file_path, show_result, SavedCapture};
 use crate::display_geometry::{self, DesktopRect};
 use crate::errors::{app_error, parse_invoke_error};
 use crate::state::AppState;
-use crate::{capture_prep, capture_session, editor, native};
+use crate::{capture_prep, capture_session, native};
 
 const BAR_LABEL: &str = "recorder";
 const FRAME_LABEL: &str = "recorder-frame";
@@ -126,7 +126,7 @@ pub fn recorder_cancel() {
     }
 }
 
-/// Runs a recording from the chosen region to the editor.
+/// Runs a recording from the chosen region to the editor or the thumbnail.
 pub async fn record(app: AppHandle, kind: Kind, display_id: u32, region: Region) {
     let session = capture_session::CaptureSessionGuard::begin(&app);
     if !session.is_owner() || is_running() {
@@ -233,11 +233,12 @@ async fn run(
             )
             .await?;
             let _ = app.emit("history-changed", ());
-            if crate::shortcuts::setting(app, |settings| settings.auto_copy) {
+            let auto_copy = crate::shortcuts::setting(app, |settings| settings.auto_copy);
+            if auto_copy {
                 crate::clipboard::copy_file(app, Path::new(&record.file_path))?;
             }
             close_windows(app);
-            editor::present(app, &record)?;
+            show_result(app, &record, auto_copy, true).await?;
         }
         Kind::Scroll => {
             let stitched = tauri::async_runtime::spawn_blocking(move || {
@@ -299,10 +300,7 @@ impl LiveScreen {
         self.uniform += u32::from(uniform);
         if self.size != frame.dimensions() {
             self.size = frame.dimensions();
-            #[cfg(target_os = "macos")]
             let layout = capture_core::last_pixel_layout();
-            #[cfg(not(target_os = "macos"))]
-            let layout = "";
             crate::app_trace!(
                 "frame {}: {}x{} {layout}, uniform: {uniform}",
                 self.frames,
@@ -614,9 +612,6 @@ fn draw_pointer(app: &AppHandle, frame: &mut RgbaImage, display: &DisplayInfo, r
         ((y - sprite.hot_y) * pixels_per_point).round() as i64,
     );
 }
-
-#[cfg(not(target_os = "macos"))]
-fn draw_pointer(_: &AppHandle, _: &mut RgbaImage, _: &DisplayInfo, _: Region) {}
 
 fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Result<(), String> {
     close_windows(app);

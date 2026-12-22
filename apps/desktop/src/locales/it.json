@@ -81,7 +81,6 @@
       "integrations": "Integrazioni",
       "captureMode": "Modalità di cattura (macOS)",
       "globalShortcuts": "Scorciatoie globali",
-      "license": "Licenza",
       "setup": "Configurazione",
       "appearance": "Aspetto",
       "afterCapture": "Dopo la cattura"
@@ -125,33 +124,28 @@
       "recording": "Registrazione…",
       "pressKeys": "Premi i tasti",
       "clickToRecord": "Clicca per registrare",
-      "footer": "Fai clic su una scorciatoia e premi la nuova combinazione di tasti. Premi Esc per annullare.",
+      "footer": "Fai clic su una scorciatoia e premi i nuovi tasti. Includi ⌘, ⌃ o ⌥, oppure usa un tasto da F1 a F20. Esc annulla e Backspace rimuove la scorciatoia.",
       "captureWindow": "Cattura finestra",
       "captureScroll": "Cattura con scroll",
-      "captureGif": "Registra GIF"
-    },
-    "license": {
-      "currentPlan": "Piano attuale:",
-      "licenseKey": "Chiave di licenza",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Attiva licenza",
-      "tierLabels": {
-        "community": "Community (gratuito)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
+      "captureGif": "Registra GIF",
+      "needsModifier": "Aggiungi ⌘, ⌃ o ⌥",
+      "alreadyUsed": "Già usata da «{action}». Scegli un'altra combinazione.",
+      "registrationFailed": "macOS non ha accettato questa scorciatoia. Probabilmente la usa un'altra app. Scegli un'altra combinazione.",
+      "missingModifier": "Senza ⌘, ⌃ o ⌥, questo tasto smette di funzionare nelle altre app. Registra una nuova scorciatoia.",
+      "restoreDefaults": "Ripristina scorciatoie originali"
     },
     "updates": {
       "title": "Aggiornamenti",
       "currentVersion": "Versione attuale:",
-      "description": "L'app verifica la presenza di aggiornamenti firmati all'avvio e da questa schermata.",
+      "description": "Gli aggiornamenti sono firmati. Non viene installato nulla finché non lo decidi tu.",
       "checkForUpdates": "Controlla aggiornamenti",
       "installVersion": "Installa v{version}",
       "updateNow": "Aggiorna ora",
       "later": "Più tardi",
       "downloadingAction": "Download…",
       "dismissNotification": "Ignora notifica di aggiornamento",
+      "automatic": "Cerca aggiornamenti automaticamente",
+      "automaticDescription": "Contatta GitHub, dove vengono pubblicate le nuove versioni, all'avvio e una volta al giorno.",
       "status": {
         "checking": "Controllo aggiornamenti…",
         "downloading": "Download aggiornamento…",
@@ -191,6 +185,12 @@
       "title": "Scrivania",
       "label": "Nascondi le icone della scrivania durante la cattura",
       "footer": "Lascia le icone fuori dalle catture a schermo intero. La tua scrivania non cambia."
+    },
+    "showCapture": {
+      "label": "Mostra la cattura in",
+      "editor": "Editor",
+      "thumbnail": "Miniatura",
+      "footer": "La miniatura appare in un angolo dello schermo senza interromperti. Trascinala in un’altra app, oppure ignorala e sparisce dopo qualche secondo."
     }
   },
   "overlay": {
@@ -246,9 +246,14 @@
     "zoomFit": "Adatta alla finestra",
     "gifAlt": "GIF registrata",
     "gifSaved": "Salvata nella tua cronologia",
+    "nextCaptureWaiting": "La tua nuova cattura è in attesa. Si aprirà quando salvi o chiudi questa.",
+    "keptAsNewCapture": "Le modifiche alla cattura precedente sono state salvate come nuova cattura. Il file originale non è cambiato.",
+    "notSaved": "Non salvata",
     "closeDialog": {
       "title": "Salvare le modifiche?",
       "description": "Altrimenti perderai ciò che hai disegnato su questa cattura.",
+      "unsavedDescription": "Non è stato possibile salvarla nella tua cartella, quindi non è ancora nella tua cronologia. Se non la salvi, andrà persa.",
+      "unsavedTitle": "Salvare questa cattura?",
       "discard": "Non salvare"
     },
     "deleteDialog": {
@@ -261,56 +266,6 @@
     "description": "Better Screenshoot disattiverà le scorciatoie native di macOS e le riassegnerà alle proprie catture. Conserveremo un backup per ripristinarle se cambi idea.",
     "willBeDisabled": "Sarà disattivato",
     "confirm": "Sostituisci scorciatoie di sistema"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Cattura schermo, finestra e regione",
-          "Cattura con scroll",
-          "Registrazione GIF",
-          "Copia testo (OCR)",
-          "Fissa sullo schermo",
-          "Cronologia locale",
-          "CLI, schema URL e scorciatoie globali"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Tutto di Community",
-          "Temi personalizzati"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Tutto di Pro",
-          "Link condivisibili",
-          "50 GB di archiviazione",
-          "Dominio personalizzato",
-          "Scadenza link"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Tutto di Cloud",
-          "SSO",
-          "Branding del team",
-          "Pannello di amministrazione",
-          "Politiche di conservazione"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Nessuna chiave — modalità Community",
-      "validPro": "Licenza Pro valida",
-      "validCloud": "Licenza Cloud valida",
-      "validTeam": "Licenza Team valida",
-      "invalidKey": "Chiave di licenza non valida"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Cattura schermo (⌘⇧3)",
@@ -341,14 +296,11 @@
     "systemChangesFailed": "Impossibile applicare le modifiche di sistema",
     "openSystemSettingsFailed": "Impossibile aprire Impostazioni di sistema",
     "repairScreenRecordingPermissionFailed": "Impossibile reimpostare l'autorizzazione di Registrazione schermo",
-    "macosOnly": "Questa azione è disponibile solo su macOS",
-    "macosShortcutsOnly": "Le scorciatoie di cattura di sistema possono essere configurate solo su macOS",
     "displaysDetected": "{count} schermo/i rilevato/i.",
     "macosPermissionRequired": "macOS non consente la cattura dello schermo. Vai in Impostazioni di sistema → Privacy e sicurezza → Registrazione schermo e attiva Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot è stato aggiornato e macOS non applica più l'autorizzazione di Registrazione schermo che aveva, anche se Impostazioni di Sistema la mostra attiva. Riparala per tornare a catturare: macOS chiederà di nuovo l'accesso e l'app si riavvierà.",
     "macosPermissionUnknown": "Impossibile confermare l'autorizzazione di Registrazione schermo, quindi le catture sono in pausa. Se Better Screenshoot è già attivo in Impostazioni di Sistema, riavvialo.",
     "macosDevBinaryHint": " Se usi `pnpm dev`, autorizza anche il binario in target/debug/better-screenshoot.",
-    "noDisplaysDetected": "Nessuno schermo rilevato.",
     "systemCapturesRestored": "Catture di sistema ripristinate.",
     "alreadyIndependent": "Sono già in uso le scorciatoie di Better Screenshoot.",
     "alreadyReplaced": "Le catture di sistema sono già sostituite.",
@@ -381,7 +333,8 @@
       "openSettings": "Apri Impostazioni di sistema",
       "next": "Continua",
       "waiting": "In attesa del permesso…",
-      "skip": "Salta (nessuno schermo rilevato)"
+      "later": "Configura più tardi",
+      "laterHint": "Le catture non funzioneranno finché non consenti la registrazione dello schermo. La libreria ti mostrerà come fare."
     },
     "stepAutostart": {
       "title": "Avvia all'accesso",
@@ -411,22 +364,13 @@
     "recentCaptures": "Catture recenti",
     "history": "Cronologia",
     "settings": "Impostazioni",
+    "updateAvailable": "La versione {version} è disponibile",
     "quit": "Esci",
     "copy": "Copia",
     "revealInFinder": "Mostra nel Finder"
   },
   "pin": {
     "close": "Chiudi immagine fissata"
-  },
-  "windowPicker": {
-    "title": "Cattura finestra",
-    "subtitle": "Scegli la finestra che vuoi",
-    "back": "Indietro",
-    "refresh": "Aggiorna",
-    "search": "Filtra per app o titolo",
-    "loading": "Ricerca finestre…",
-    "empty": "Nessuna finestra da catturare",
-    "otherSpace": "un altro desktop"
   },
   "countdown": {
     "waiting": "Cattura tra {seconds}"
@@ -440,5 +384,15 @@
     "scrollHint": "Scorri lentamente dentro la cornice",
     "scrollProgress": "{height} px catturati · continua",
     "scrollLost": "Troppo veloce. Torna un po’ su"
+  },
+  "thumbnail": {
+    "copy": "Copia",
+    "copied": "Copiata",
+    "save": "Salva",
+    "saved": "Salvata",
+    "edit": "Modifica",
+    "pin": "Fissa",
+    "close": "Chiudi",
+    "dragHint": "Trascinala in un’altra app"
   }
 }

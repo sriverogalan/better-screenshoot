@@ -16,12 +16,6 @@ export interface Region {
   height: number;
 }
 
-export interface CaptureImage {
-  width: number;
-  height: number;
-  png_bytes: number[];
-}
-
 export interface CaptureRecord {
   id: string;
   file_path: string;
@@ -32,9 +26,10 @@ export interface CaptureRecord {
   favorite: boolean;
 }
 
-export type CaptureMode = "screen" | "area";
-
 export type SystemCaptureMode = "independent" | "replace_system";
+
+/** Where a capture goes once it is taken. */
+export type AfterCapture = "editor" | "thumbnail";
 
 export interface AppSettings {
   save_directory: string;
@@ -43,12 +38,15 @@ export interface AppSettings {
   allow_external_control: boolean;
   system_capture_mode: SystemCaptureMode;
   hotkeys: HotkeyConfig;
-  tier: LicenseTier;
   locale: AppLocale;
   onboarding_completed: boolean;
   appearance: AppAppearance;
   capture_delay_secs: number;
   hide_desktop_icons: boolean;
+  /** Look for a new version on GitHub at start and once a day. Never installs by itself. */
+  check_updates_automatically: boolean;
+  /** Open each capture in the editor, or show it as a floating thumbnail. */
+  after_capture: AfterCapture;
 }
 
 export interface HotkeyConfig {
@@ -60,19 +58,9 @@ export interface HotkeyConfig {
   open_history: string;
 }
 
-export type LicenseTier = "community" | "pro" | "cloud" | "team";
-
 export type AppAppearance = "auto" | "light" | "dark";
 
 export type AppLocale = "en" | "es" | "fr" | "de" | "pt" | "it";
-
-export type DeepLinkAction =
-  | "capture-area"
-  | "capture-screen"
-  | "capture-window"
-  | "capture-scroll"
-  | "open-history"
-  | "open-settings";
 
 export const DEFAULT_HOTKEYS: HotkeyConfig = {
   capture_area: "CommandOrControl+Shift+X",
@@ -96,10 +84,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   allow_external_control: true,
   system_capture_mode: "independent",
   hotkeys: DEFAULT_HOTKEYS,
-  tier: "community",
   locale: "en",
   onboarding_completed: false,
   appearance: "auto",
   capture_delay_secs: 0,
   hide_desktop_icons: false,
+  check_updates_automatically: true,
+  after_capture: "thumbnail",
 };

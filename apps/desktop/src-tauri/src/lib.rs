@@ -16,9 +16,11 @@ mod recorder;
 mod region_selector;
 mod shortcuts;
 mod startup_check;
+mod startup_window;
 mod state;
 mod system_capture;
 mod system_shortcuts;
+mod thumbnail;
 mod tray;
 mod update_guard;
 mod window_activation;
@@ -68,7 +70,7 @@ pub fn run() {
         .manage(app_state)
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
-            None,
+            Some(vec![startup_window::AUTOSTART_ARG]),
         ))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -78,14 +80,6 @@ pub fn run() {
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(
-            tauri_plugin_sql::Builder::default()
-                .add_migrations(
-                    "sqlite:better-screenshoot.db",
-                    commands::history::migrations(),
-                )
-                .build(),
-        )
         .plugin(single_instance(|app, args, _cwd| {
             if let Some(url) = args.iter().find(|a| a.starts_with("betterscreenshoot://")) {
                 // `noop` is the wake-up below, not a user action.
@@ -97,6 +91,8 @@ pub fn run() {
                     #[cfg(target_os = "macos")]
                     wake_instance_listener();
                 }
+            } else if startup_window::started_at_login(&args) {
+                // The login item never means "show me the app".
             } else if !capture_session::is_active() {
                 // Opening the app again means "show me the app".
                 shortcuts::show_main_window(app, "/history");
@@ -113,6 +109,7 @@ pub fn run() {
             let settings_loaded = load_settings(&handle, state.inner());
             if let Err(error) = &settings_loaded {
                 app_warn!("settings could not be read, using the defaults: {error}");
+                startup_window::note_notice();
                 if let Ok(path) = state::settings_path(&handle) {
                     startup_check::keep_unreadable_settings(&path);
                 }
@@ -137,6 +134,8 @@ pub fn run() {
             if settings_loaded.is_ok() {
                 match commands::reconcile_system_capture(&handle, state.inner()) {
                     Ok(Some(message)) => {
+                        // Shown in the library window, so that window has to open.
+                        startup_window::note_notice();
                         let _ = handle.emit("system-capture-drift", message);
                     }
                     Ok(None) => {}
@@ -148,17 +147,12 @@ pub fn run() {
                 app_warn!("no shortcuts: {error}");
             }
 
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
-            {
-                use tauri_plugin_deep_link::DeepLinkExt;
-                let _ = app.deep_link().register("betterscreenshoot");
-            }
-
             for window in app.webview_windows().values() {
                 native::disable_window_animation(window);
             }
             region_selector::prepare(&handle);
-            window_layout::present_hub(&handle);
+            startup_window::present_at_start(&handle);
+            startup_window::refresh_login_item(&handle);
             commands::capture::clean_work_dirs(&handle);
 
             // macOS delivers betterscreenshoot:// to the running app as an
@@ -203,16 +197,18 @@ pub fn run() {
             commands::save_edited_image,
             commands::export_edited_image,
             commands::read_capture_data_url,
-            commands::list_capture_windows,
             commands::pin_capture,
             commands::pin_capture_data,
             commands::close_pin_window,
             commands::extract_text,
-            commands::ocr_supported,
-            commands::desktop_cleanup_supported,
             commands::copy_text_to_clipboard,
             editor::take_pending_capture,
             editor::close_editor,
+            thumbnail::thumbnail_state,
+            thumbnail::thumbnail_ready,
+            thumbnail::close_thumbnail,
+            thumbnail::edit_thumbnail,
+            thumbnail::save_thumbnail,
             tray::dismiss_menubar_panel,
             recorder::recorder_state,
             recorder::recorder_advance,
@@ -226,22 +222,18 @@ pub fn run() {
             commands::list_tags,
             commands::get_settings,
             commands::update_settings,
-            commands::reload_settings,
             commands::pick_directory,
-            commands::validate_license_key,
-            commands::upload_for_share,
             commands::set_launch_at_login,
             commands::launches_at_login,
             commands::get_capture_status,
             commands::request_screen_capture_permission,
             commands::reset_screen_capture_permission,
             commands::open_screen_recording_settings,
-            commands::open_system_screenshot_shortcuts_settings,
             commands::get_system_capture_status,
             commands::set_system_capture_mode,
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
-            shortcuts::capture_listed_window,
+            shortcuts::get_hotkey_failures,
             tray::update_tray_tooltip,
             update_guard::prepare_update,
         ])

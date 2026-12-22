@@ -1,0 +1,89 @@
+# Decisions
+
+A dated log of the decisions that shape Better Screenshoot. Add new ones at the end. When a decision changes, add a new entry and say which one it replaces; do not rewrite old entries.
+
+"Date not recorded" means the decision is older than this log and no commit or note dates it.
+
+## macOS only, Apple Silicon only
+
+- **Date:** not recorded. The README says "Apple Silicon only" since 2026-12-16.
+- **Decision:** The app is built and supported for macOS 12 (Monterey) or later, on Apple Silicon only. There is no Intel, Windows or Linux build.
+- **Why:** The product relies on macOS itself: the menu bar, the system region selector, Vision for OCR, Screen Recording permissions and system capture shortcuts. One platform and one architecture keep testing and releases small.
+- **Consequences:** Platform code for other systems is not a goal. The release workflow builds arm64 only, and the Homebrew cask points to that build. An Intel build would be a new decision.
+
+## Local first, no telemetry
+
+- **Date:** not recorded.
+- **Decision:** Captures, history, tags and settings stay on the Mac. The app sends no telemetry and has no accounts or cloud.
+- **Why:** Screenshots often hold private data. Keeping everything local is the main promise of the product.
+- **Consequences:** OCR runs on device with macOS Vision. No feature may upload captures, including AI-based redaction or search. The only network calls are the update check and the update download, from the project's GitHub releases.
+
+## Free and MIT, no paid plans for now
+
+- **Date:** 2026-12-18
+- **Decision:** The app is free and open source under the MIT License. There are no paid plans, licence keys or licence screens.
+- **Why:** The open core plans (Community, Pro, Cloud, Team) described features that were never built. Showing them promised things the app does not do.
+- **Consequences:** Nothing that is free today becomes paid. The README, PRODUCT.md and the app must not present plans or unbuilt features. Revisit only with a new entry here.
+
+## One self-signed certificate, no Apple Developer account
+
+- **Date:** 2026-12-17 (stable certificate from 0.9.2 on); Apple Developer declined 2026-12-18.
+- **Decision:** Every release is signed with the same self-signed certificate. The project has no Apple Developer account and does not notarize.
+- **Why:** macOS ties Screen Recording to the app's signature. Ad-hoc signatures change in every build, so users lost the permission after each update. A stable certificate keeps it. Moving to an Apple Developer certificate would be another identity change, and every user would grant Screen Recording again. It also costs 99 USD a year.
+- **Consequences:** Gatekeeper still blocks a direct DMG download, so Homebrew is the recommended install and the DMG needs `xattr -cr`. The certificate must never be regenerated: a new one means a new identity and every user losing the permission once more. See [signing.md](signing.md). Revisit Apple Developer only if the cask migration fails or the app needs an audience outside Homebrew.
+
+## The updater key never changes
+
+- **Date:** key in use since release 0.3.2; rule confirmed 2026-12-18.
+- **Decision:** In-app updates are verified with the updater key whose public key ID is `8E28BF6987E5F9CD`. It must never be regenerated. The private key is kept outside the repository.
+- **Why:** Installed apps trust only this public key. With a new key, every installed copy would refuse all later updates and users would have to reinstall by hand.
+- **Consequences:** Release scripts and the workflow stop when the signing key is not the one the app trusts. Never commit the private key or its password.
+
+## Own Homebrew tap
+
+- **Date:** 2026-07-02 (tap updated by the release workflow), 2026-12-18 (monorepo copy of the cask removed).
+- **Decision:** The app is distributed through the project's own tap, `sriverogalan/homebrew-tap`: `brew install --cask sriverogalan/tap/better-screenshoot`. The cask lives only in that repository.
+- **Why:** Homebrew removes the quarantine flag that blocks an app without Apple notarization. One copy of the cask avoids two versions drifting apart.
+- **Consequences:** The release workflow sends an event to the tap, which updates itself. This repository holds no cask file.
+
+## Branches and releases
+
+- **Date:** not recorded. Release builds only from tags on `main` since 2026-12-18.
+- **Decision:** `main` is production and `develop` is integration. Work goes on `feat/*`, `fix/*` and `chore/*` branches and merges through PRs. Releases are built only from `v*` tags on `main`, by GitHub Actions.
+- **Why:** One path to a release keeps builds signed the same way and versions in sync.
+- **Consequences:** Bump the version only in the root `package.json`; CI syncs the rest. `pnpm release:mac` is an emergency fallback. See [branching.md](branching.md).
+
+## Global shortcuts need no Accessibility permission
+
+- **Date:** 2026-12-18
+- **Decision:** The app does not ask for the Accessibility permission for global shortcuts.
+- **Why:** Global shortcuts work without it. Asking for a permission the app does not need adds friction and looks suspicious.
+- **Consequences:** The app, README and PRODUCT.md mention only Screen Recording. A shortcut macOS refuses shows a warning on its row instead.
+
+## The macOS region selector stays the default
+
+- **Date:** 2026-12-17
+- **Decision:** A region capture uses the built-in macOS selector. The app's own selector is used for scrolling capture and GIF recording, which need the region's coordinates.
+- **Why:** The macOS selector works well, highlights windows and is what users know.
+- **Consequences:** Features that need the region afterwards, such as repeating the last region, use the own selector as an option and do not replace the native one.
+
+## Copy keeps the editor open, Save closes it
+
+- **Date:** 2026-12-17
+- **Decision:** In the editor, Copy copies the image with its annotations and leaves the editor open. Save saves to the history and closes the editor.
+- **Why:** People often copy, paste, then keep editing. Save is the end of the task.
+- **Consequences:** The editor tracks which edit is in the file and saves exactly what is on screen, also after copying and undoing.
+
+## Edits to library captures are saved as new captures
+
+- **Date:** 2026-12-18 (ships in 0.10.0)
+- **Decision:** When you edit a capture that is already in the library, the result is saved as a new capture. The original file does not change.
+- **Why:** Saving flattens the annotations into the image. Overwriting would lose the original for good.
+- **Consequences:** Fresh captures are still updated in place. If annotations become re-editable later, this can be revisited.
+
+## Captures show a floating thumbnail by default
+
+- **Date:** 2026-12-22
+- **Decision:** After a capture the app shows a floating thumbnail instead of opening the editor. This applies to new installs and to people who update. Settings > Capture brings the editor back.
+- **Why:** The thumbnail does not interrupt what you are doing, and few people would find it if it were off.
+- **Consequences:** The release notes must say that the editor no longer opens by itself and how to go back. If copying or saving fails, the editor still opens.

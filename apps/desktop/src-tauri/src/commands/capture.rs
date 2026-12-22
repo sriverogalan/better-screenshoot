@@ -14,8 +14,8 @@ use uuid::Uuid;
 
 use crate::errors::{app_error, AppErrorPayload};
 use crate::shortcuts::setting;
-use crate::state::AppState;
-use crate::{capture_prep, capture_session, clipboard, editor};
+use crate::state::{AfterCapture, AppState};
+use crate::{capture_prep, capture_session, clipboard, editor, thumbnail};
 
 const EXPORT_JPEG_QUALITY: u8 = 90;
 /// Working files are kept this long in case something still points at them.
@@ -114,7 +114,7 @@ fn image_dimensions(bytes: &[u8]) -> Result<(u32, u32), String> {
         .map_err(|error| error.to_string())
 }
 
-async fn add_to_library(
+pub(crate) async fn add_to_library(
     app: &AppHandle,
     bytes: &[u8],
     width: u32,
@@ -145,7 +145,7 @@ async fn add_to_library(
     Ok(record)
 }
 
-/// Stores a capture according to the settings and opens it in the editor.
+/// Stores a capture according to the settings and shows it: in the editor or as a thumbnail.
 ///
 /// With "save captures" on there is one file and one history entry, the one the editor
 /// works on. With it off the capture is a working file until the user saves it.
@@ -169,7 +169,8 @@ pub(crate) async fn finalize_capture(
         Some(record) => record,
         None => {
             let id = Uuid::new_v4().to_string();
-            let path = work_dir(app, "captures")?.join(format!("capture-{id}.png"));
+            // Named like the saved ones: this is the file that gets dragged into other apps.
+            let path = unique_path(&work_dir(app, "captures")?, Local::now(), "png");
             write_file(&path, &image.png_bytes)?;
             SavedCapture {
                 id,
@@ -183,15 +184,35 @@ pub(crate) async fn finalize_capture(
         }
     };
 
-    if auto_copy && clipboard::copy_image(app, &image.png_bytes).is_err() {
+    let copied = auto_copy && clipboard::copy_image(app, &image.png_bytes).is_ok();
+    if auto_copy && !copied {
         let _ = app.emit(
             "capture-warning",
             AppErrorPayload::new("clipboardCopyFailed"),
         );
     }
 
-    editor::present(app, &record)?;
+    let as_asked = copied == auto_copy && record.in_library == auto_save;
+    show_result(app, &record, copied, as_asked).await?;
     Ok(record)
+}
+
+/// Shows a capture where the settings say. `as_asked` is false when copying or saving it
+/// failed: only the editor has room to say so and lets the user save it.
+pub(crate) async fn show_result(
+    app: &AppHandle,
+    record: &SavedCapture,
+    copied: bool,
+    as_asked: bool,
+) -> Result<(), String> {
+    let after = setting(app, |settings| settings.after_capture);
+    if after == AfterCapture::Thumbnail && as_asked {
+        match thumbnail::present(app, record, copied || record.in_library).await {
+            Ok(()) => return Ok(()),
+            Err(error) => crate::app_warn!("no thumbnail, opening the editor: {error}"),
+        }
+    }
+    editor::present(app, record)
 }
 
 pub(crate) fn capture_from_png_bytes(bytes: Vec<u8>) -> Result<CaptureImage, String> {

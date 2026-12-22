@@ -17,7 +17,7 @@ use crate::{capture_prep, display_geometry, native};
 const OVERLAY_LABEL: &str = "overlay";
 /// macOS gives a press on the topmost row of the screen to nobody, so the overlay starts
 /// a little above it. The view takes these rows into account.
-const ROWS_ABOVE_SCREEN: f64 = if cfg!(target_os = "macos") { 2.0 } else { 0.0 };
+const ROWS_ABOVE_SCREEN: f64 = 2.0;
 const FOLLOW_INTERVAL: Duration = Duration::from_millis(90);
 /// Longest wait for the overlay to leave the screen. It normally takes a frame or two.
 const LEAVE_TIMEOUT: Duration = Duration::from_millis(1_500);
@@ -37,6 +37,8 @@ pub struct SelectorState {
 /// and stay, dimming the screen and whatever was being recorded.
 struct Selector {
     turn: u64,
+    /// From the moment it is asked for, before it has a screen.
+    open: bool,
     state: Option<SelectorState>,
 }
 
@@ -44,18 +46,21 @@ impl Selector {
     const fn new() -> Self {
         Self {
             turn: 0,
+            open: false,
             state: None,
         }
     }
 
     fn open(&mut self) -> u64 {
         self.turn += 1;
+        self.open = true;
         self.state = None;
         self.turn
     }
 
     fn close(&mut self) {
         self.turn += 1;
+        self.open = false;
         self.state = None;
     }
 
@@ -83,6 +88,11 @@ fn selector() -> std::sync::MutexGuard<'static, Selector> {
     SELECTOR
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// `true` from the moment the selector is asked for until it is closed.
+pub fn is_open() -> bool {
+    selector().open
 }
 
 /// The display under the mouse, or the main one.
@@ -113,6 +123,7 @@ pub fn open(app: &AppHandle, tool: &str) {
         tauri::async_runtime::block_on(async move {
             capture_prep::hide_app_windows_before_capture(&app).await;
             let Some(display) = active_display(&app) else {
+                selector().close();
                 capture_prep::restore_hidden_windows(&app);
                 let _ = app.emit(
                     "capture-error",
@@ -214,11 +225,7 @@ pub fn dismiss(app: &AppHandle) {
 
 /// The overlay's number, once the window server has given it one.
 fn overlay_number() -> Option<u32> {
-    #[cfg(target_os = "macos")]
-    return Some(OVERLAY_NUMBER.load(std::sync::atomic::Ordering::SeqCst))
-        .filter(|number| *number != 0);
-    #[cfg(not(target_os = "macos"))]
-    None
+    Some(OVERLAY_NUMBER.load(std::sync::atomic::Ordering::SeqCst)).filter(|number| *number != 0)
 }
 
 fn is_on_screen(app: &AppHandle) -> bool {
@@ -239,9 +246,6 @@ pub async fn wait_until_gone(app: &AppHandle) -> Result<(), String> {
         dismiss(app);
         return Err(crate::errors::app_error("captureFailed"));
     }
-    // Other systems only tell when a window was asked to hide, not when it has left.
-    #[cfg(not(target_os = "macos"))]
-    tokio::time::sleep(Duration::from_millis(90)).await;
     crate::app_trace!(
         "the overlay left the screen in {:?}, according to {}",
         started.elapsed(),

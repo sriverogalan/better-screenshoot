@@ -19,7 +19,7 @@
    git pull origin develop
    git checkout -b feat/my-change
    ```
-2. Small, descriptive commits (Conventional Commits: `feat:`, `fix:`, `chore:`…).
+2. Small, descriptive commits (Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `ci:`, `test:`, `refactor:`). One PR has one goal.
 3. Open a PR to `develop` (or `main` for hotfixes). Title: `[better-screenshoot] Clear description`.
 4. Wait for green CI (`sync-version`, `frontend`, `rust` → `ci-success`).
 5. Merge (squash recommended for a clean history).
@@ -55,10 +55,10 @@ After `gh auth login`:
 
 Pushing a `v*` tag on `main` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
 
-1. Verifies the tag matches `package.json`
-2. Builds a draft GitHub Release (DMG + updater artifacts), checks its signature, and publishes it. See [signing.md](signing.md).
-3. Dispatches an update to the live Homebrew tap (`sriverogalan/homebrew-tap`)
-4. Opens a `chore/sync-homebrew-cask-<version>` PR to `develop` so the monorepo cask stays aligned
+1. Checks that the tag commit is on `main` and that the tag matches `package.json`
+2. Builds the release notes from `docs/release-notes/<version>.md` (what changed) and `docs/release-install-notes.md`. It stops if the first file is missing or still has `TODO` lines.
+3. Builds a draft GitHub Release (DMG + updater artifacts), checks its signature, puts what changed in `latest.json`, and publishes it. See [signing.md](signing.md).
+4. Dispatches an update to the Homebrew tap, which lives in its own repository (`sriverogalan/homebrew-tap`)
 
 ```bash
 git checkout main
@@ -73,7 +73,7 @@ git push origin v0.2.0
 If Actions cannot publish (signing secrets down, runner outage), use the local script. Prefer fixing Actions and re-tagging when possible.
 
 ```bash
-pnpm release:mac v0.2.0 --all-arch
+pnpm release:mac v0.2.0
 ```
 
 To keep the app's identity, set `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD` and `MACOS_CERTIFICATE_SHA1` first (see [signing.md](signing.md)). Without them the build is signed ad-hoc and users lose the Screen Recording permission.

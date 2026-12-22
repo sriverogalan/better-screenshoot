@@ -81,7 +81,6 @@
       "integrations": "Integraciones",
       "captureMode": "Modo de captura (macOS)",
       "globalShortcuts": "Atajos globales",
-      "license": "Licencia",
       "setup": "Configuración",
       "appearance": "Apariencia",
       "afterCapture": "Después de capturar"
@@ -125,33 +124,28 @@
       "recording": "Grabando…",
       "pressKeys": "Pulsa teclas",
       "clickToRecord": "Clic para grabar",
-      "footer": "Haz clic en un atajo y pulsa la nueva combinación de teclas. Pulsa Esc para cancelar.",
+      "footer": "Haz clic en un atajo y pulsa las teclas nuevas. Incluye ⌘, ⌃ u ⌥, o usa una tecla de F1 a F20. Esc cancela y Retroceso quita el atajo.",
       "captureWindow": "Capturar ventana",
       "captureScroll": "Capturar con scroll",
-      "captureGif": "Grabar GIF"
-    },
-    "license": {
-      "currentPlan": "Plan actual:",
-      "licenseKey": "Clave de licencia",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Activar licencia",
-      "tierLabels": {
-        "community": "Community (gratis)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
+      "captureGif": "Grabar GIF",
+      "needsModifier": "Añade ⌘, ⌃ u ⌥",
+      "alreadyUsed": "Ya lo usa «{action}». Elige otra combinación.",
+      "registrationFailed": "macOS no ha aceptado este atajo. Seguramente lo usa otra app. Elige otra combinación.",
+      "missingModifier": "Sin ⌘, ⌃ u ⌥, esta tecla deja de funcionar en las demás apps. Graba un atajo nuevo.",
+      "restoreDefaults": "Restaurar atajos originales"
     },
     "updates": {
       "title": "Actualizaciones",
       "currentVersion": "Versión actual:",
-      "description": "La aplicación busca actualizaciones firmadas al iniciarse y desde esta pantalla.",
+      "description": "Las actualizaciones van firmadas. No se instala nada hasta que tú lo decides.",
       "checkForUpdates": "Buscar actualizaciones",
       "installVersion": "Instalar v{version}",
       "updateNow": "Actualizar ahora",
       "later": "Más tarde",
       "downloadingAction": "Descargando…",
       "dismissNotification": "Descartar notificación de actualización",
+      "automatic": "Buscar actualizaciones automáticamente",
+      "automaticDescription": "Consulta GitHub, donde se publican las versiones nuevas, al iniciarse y una vez al día.",
       "status": {
         "checking": "Buscando actualizaciones…",
         "downloading": "Descargando actualización…",
@@ -191,6 +185,12 @@
       "title": "Escritorio",
       "label": "Ocultar los iconos del escritorio al capturar",
       "footer": "Deja los iconos fuera de las capturas de pantalla completa. Tu escritorio no cambia."
+    },
+    "showCapture": {
+      "label": "Mostrar la captura en",
+      "editor": "Editor",
+      "thumbnail": "Miniatura",
+      "footer": "La miniatura aparece en una esquina de la pantalla sin interrumpirte. Arrástrala a otra app, o ignórala y se irá a los pocos segundos."
     }
   },
   "overlay": {
@@ -246,9 +246,14 @@
     "zoomFit": "Ajustar a la ventana",
     "gifAlt": "GIF grabado",
     "gifSaved": "Guardado en tu historial",
+    "nextCaptureWaiting": "Tu nueva captura está esperando. Se abrirá cuando guardes o cierres esta.",
+    "keptAsNewCapture": "Tus cambios en la captura anterior se guardaron como una captura nueva. Su archivo original no ha cambiado.",
+    "notSaved": "Sin guardar",
     "closeDialog": {
       "title": "¿Guardar los cambios?",
       "description": "Si no los guardas, se perderá lo que has dibujado en esta captura.",
+      "unsavedDescription": "No se pudo guardar en tu carpeta, así que aún no está en tu historial. Si no la guardas, se perderá.",
+      "unsavedTitle": "¿Guardar esta captura?",
       "discard": "No guardar"
     },
     "deleteDialog": {
@@ -261,56 +266,6 @@
     "description": "Better Screenshoot desactivará los atajos nativos de macOS y los reasignará a sus propias capturas. Guardaremos una copia de seguridad para restaurarlos si cambias de opinión.",
     "willBeDisabled": "Se desactivará",
     "confirm": "Reemplazar atajos del sistema"
-  },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Captura de pantalla, ventana y región",
-          "Captura con scroll",
-          "Grabación GIF",
-          "Copiar texto (OCR)",
-          "Fijar en pantalla",
-          "Historial local",
-          "CLI, esquema de URL y atajos globales"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Todo lo de Community",
-          "Temas personalizados"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Todo lo de Pro",
-          "Enlaces compartibles",
-          "50 GB de almacenamiento",
-          "Dominio personalizado",
-          "Caducidad de enlaces"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Todo lo de Cloud",
-          "SSO",
-          "Marca de equipo",
-          "Panel de administración",
-          "Políticas de retención"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Sin clave — modo Community",
-      "validPro": "Licencia Pro válida",
-      "validCloud": "Licencia Cloud válida",
-      "validTeam": "Licencia Team válida",
-      "invalidKey": "Clave de licencia no válida"
-    }
   },
   "systemShortcuts": {
     "captureScreen": "Capturar pantalla (⌘⇧3)",
@@ -341,14 +296,11 @@
     "systemChangesFailed": "No se pudieron aplicar los cambios del sistema",
     "openSystemSettingsFailed": "No se pudo abrir Ajustes del sistema",
     "repairScreenRecordingPermissionFailed": "No se pudo restablecer el permiso de Grabación de pantalla",
-    "macosOnly": "Esta acción solo está disponible en macOS",
-    "macosShortcutsOnly": "Los atajos de captura del sistema solo se pueden configurar en macOS",
     "displaysDetected": "{count} pantalla(s) detectada(s).",
     "macosPermissionRequired": "macOS no permite la captura de pantalla. Ve a Ajustes del sistema → Privacidad y seguridad → Grabación de pantalla y activa Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot se ha actualizado y macOS ya no le aplica el permiso de Grabación de pantalla que tenía, aunque Ajustes del Sistema lo muestre activado. Repáralo para volver a capturar: macOS pedirá acceso otra vez y la app se reiniciará.",
     "macosPermissionUnknown": "No se pudo confirmar el permiso de Grabación de pantalla, así que las capturas están en pausa. Si Better Screenshoot ya está activado en Ajustes del Sistema, reinícialo.",
     "macosDevBinaryHint": " Si usas `pnpm dev`, autoriza también el binario en target/debug/better-screenshoot.",
-    "noDisplaysDetected": "No se detectaron pantallas.",
     "systemCapturesRestored": "Capturas del sistema restauradas.",
     "alreadyIndependent": "Ya se usan los atajos de Better Screenshoot.",
     "alreadyReplaced": "Las capturas del sistema ya están reemplazadas.",
@@ -381,7 +333,8 @@
       "openSettings": "Abrir Ajustes del sistema",
       "next": "Continuar",
       "waiting": "Esperando permiso…",
-      "skip": "Omitir (sin pantalla detectada)"
+      "later": "Configurar más tarde",
+      "laterHint": "No podrás capturar hasta que permitas la grabación de pantalla. La biblioteca te indicará cómo hacerlo."
     },
     "stepAutostart": {
       "title": "Iniciar al arrancar",
@@ -411,22 +364,13 @@
     "recentCaptures": "Capturas recientes",
     "history": "Historial",
     "settings": "Ajustes",
+    "updateAvailable": "La versión {version} está disponible",
     "quit": "Salir",
     "copy": "Copiar",
     "revealInFinder": "Mostrar en Finder"
   },
   "pin": {
     "close": "Cerrar imagen fijada"
-  },
-  "windowPicker": {
-    "title": "Capturar ventana",
-    "subtitle": "Elige la ventana que quieres",
-    "back": "Volver",
-    "refresh": "Actualizar",
-    "search": "Filtrar por app o título",
-    "loading": "Buscando ventanas…",
-    "empty": "No hay ventanas para capturar",
-    "otherSpace": "otro escritorio"
   },
   "countdown": {
     "waiting": "Capturando en {seconds}"
@@ -440,5 +384,15 @@
     "scrollHint": "Baja despacio por la página del marco",
     "scrollProgress": "{height} px capturados · sigue bajando",
     "scrollLost": "Demasiado rápido. Sube un poco"
+  },
+  "thumbnail": {
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "save": "Guardar",
+    "saved": "Guardada",
+    "edit": "Editar",
+    "pin": "Fijar",
+    "close": "Cerrar",
+    "dragHint": "Arrástrala a otra app"
   }
 }
