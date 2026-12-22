@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.9.1-0A84FF?style=flat-square" alt="v0.9.1"></a>
+  <a href="https://github.com/sriverogalan/better-screenshoot/releases/latest"><img src="https://img.shields.io/github/v/release/sriverogalan/better-screenshoot?style=flat-square&label=version&color=0A84FF" alt="Latest version"></a>
   <a href="#install"><img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat-square" alt="macOS 12+"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Homebrew-cask-0A84FF?style=flat-square" alt="Homebrew"></a>
   <a href="https://github.com/sriverogalan/better-screenshoot/issues/new/choose"><img src="https://img.shields.io/badge/Feedback-open%20an%20issue-success?style=flat-square" alt="Feedback"></a>
@@ -133,7 +133,7 @@ System Settings → Privacy & Security → Screen Recording → enable Better Sc
 macOS kept the permission for the previous version. Open the library and press **Repair permission**: macOS asks once more and the app restarts.
 
 **Global shortcuts do not respond**  
-System Settings → Privacy & Security → Accessibility → add Better Screenshoot.
+Open Settings → Global shortcuts. A shortcut that macOS refused shows a warning on its row; record a different combination. If no row shows a warning, another app may still be catching those keys first, so try a different combination as well. Global shortcuts do not need the Accessibility permission.
 
 **Where your history and settings are**  
 In `~/Library/Application Support/com.betterscreenshoot.app`. Before each in-app update the app copies them to `~/Library/Application Support/Better Screenshoot Backups` and keeps the last three copies. If the data goes missing in an update, the next start restores it; if it goes missing later, the app asks first. To remove everything, delete both folders.
@@ -173,13 +173,13 @@ API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching
 
 ### Publishing a release
 
-1. Bump the root `package.json` version and open a PR to `develop`.
+1. Bump the root `package.json` version, write what changed in `docs/release-notes/X.Y.Z.md`, and open a PR to `develop`.
 2. Merge `develop` → `main` (CI must pass).
 3. On `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release, updates `sriverogalan/homebrew-tap`, and opens a chore PR to sync the monorepo cask.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release with those notes, and updates `sriverogalan/homebrew-tap`.
 
 Fallback only if Actions is down: `pnpm release:mac vX.Y.Z --all-arch` (see [docs/branching.md](docs/branching.md)).
 
 ## License
 
-Open core — Community (OSS) + paid Pro / Cloud / Team tiers.
+Free and open source under the [MIT License](LICENSE). There are no paid plans.

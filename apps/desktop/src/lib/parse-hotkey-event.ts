@@ -39,6 +39,8 @@ const CODE_TO_KEY: Record<string, string> = {
 /**
  * Converts a KeyboardEvent into a tauri-plugin-global-shortcut accelerator string.
  * Returns null for incomplete chords (modifiers only) or Escape (cancel).
+ *
+ * ⌘ is saved as CommandOrControl and ⌃ as Control, so ⌃⇧4 never turns into ⌘⇧4.
  */
 export function parseHotkeyEvent(event: KeyboardEvent): string | null {
   if (event.key === "Escape") return null;
@@ -46,8 +48,11 @@ export function parseHotkeyEvent(event: KeyboardEvent): string | null {
 
   const parts: string[] = [];
 
-  if (event.metaKey || event.ctrlKey) {
+  if (event.metaKey) {
     parts.push("CommandOrControl");
+  }
+  if (event.ctrlKey) {
+    parts.push("Control");
   }
   if (event.shiftKey) {
     parts.push("Shift");
@@ -64,7 +69,7 @@ export function parseHotkeyEvent(event: KeyboardEvent): string | null {
 }
 
 function keyFromEvent(event: KeyboardEvent): string | null {
-  if (/^F\d{1,2}$/.test(event.key)) {
+  if (isFunctionKey(event.key)) {
     return event.key;
   }
 
@@ -83,4 +88,12 @@ function keyFromEvent(event: KeyboardEvent): string | null {
   }
 
   return CODE_TO_KEY[event.code] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
+}
+
+/** F1 to F20, the keys that work as a shortcut without ⌘, ⌃ or ⌥. */
+export function isFunctionKey(key: string): boolean {
+  const match = /^F(\d{1,2})$/.exec(key);
+  if (!match) return false;
+  const number = Number(match[1]);
+  return number >= 1 && number <= 20;
 }

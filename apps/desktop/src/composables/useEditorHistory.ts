@@ -26,9 +26,17 @@ export function useEditorHistory() {
   let nextSnapshotId = 0;
   /** Snapshot the user last saved or copied. */
   const cleanSnapshotId = ref(-1);
+  /**
+   * Snapshot whose image is in the capture's file. Not the same as the clean one: a copy
+   * marks the edits as kept without always writing them, and undo can step away from
+   * what was written.
+   */
+  const diskSnapshotId = ref(-1);
 
   const currentSnapshotId = computed(() => history.value[historyIndex.value]?.id ?? -1);
   const hasUnsavedEdits = computed(() => currentSnapshotId.value !== cleanSnapshotId.value);
+  /** The file shows exactly what the editor shows. */
+  const matchesFile = computed(() => currentSnapshotId.value === diskSnapshotId.value);
 
   const canUndo = computed(() => historyIndex.value > 0);
   const canRedo = computed(
@@ -70,17 +78,24 @@ export function useEditorHistory() {
     history.value = [];
     historyIndex.value = -1;
     cleanSnapshotId.value = -1;
+    diskSnapshotId.value = -1;
   }
 
   function markClean() {
     cleanSnapshotId.value = currentSnapshotId.value;
   }
 
+  /** What is shown now was written to the capture's file. */
+  function markWritten() {
+    diskSnapshotId.value = currentSnapshotId.value;
+    markClean();
+  }
+
   /** Starts from an untouched capture. */
   function initHistory() {
     resetHistory();
     pushHistory();
-    markClean();
+    markWritten();
   }
 
   return {
@@ -91,7 +106,9 @@ export function useEditorHistory() {
     canUndo,
     canRedo,
     hasUnsavedEdits,
+    matchesFile,
     markClean,
+    markWritten,
     pushHistory,
     undo,
     redo,

@@ -125,10 +125,15 @@
       "recording": "A gravar…",
       "pressKeys": "Prima as teclas",
       "clickToRecord": "Clique para gravar",
-      "footer": "Clique num atalho e pressione a nova combinação de teclas. Pressione Esc para cancelar.",
+      "footer": "Clique num atalho e pressione as novas teclas. Inclua ⌘, ⌃ ou ⌥, ou use uma tecla de F1 a F20. Esc cancela e Retrocesso remove o atalho.",
       "captureWindow": "Capturar janela",
       "captureScroll": "Captura com scroll",
-      "captureGif": "Gravar GIF"
+      "captureGif": "Gravar GIF",
+      "needsModifier": "Adicione ⌘, ⌃ ou ⌥",
+      "alreadyUsed": "Já é usado por «{action}». Escolha outra combinação.",
+      "registrationFailed": "O macOS não aceitou este atalho. Provavelmente outra app já o usa. Escolha outra combinação.",
+      "missingModifier": "Sem ⌘, ⌃ ou ⌥, esta tecla deixa de funcionar nas outras apps. Grave um atalho novo.",
+      "restoreDefaults": "Repor atalhos originais"
     },
     "license": {
       "currentPlan": "Plano atual:",
@@ -145,13 +150,15 @@
     "updates": {
       "title": "Atualizações",
       "currentVersion": "Versão atual:",
-      "description": "O aplicativo verifica atualizações assinadas ao iniciar e a partir desta tela.",
+      "description": "As atualizações são assinadas. Nada é instalado até você decidir.",
       "checkForUpdates": "Verificar atualizações",
       "installVersion": "Instalar v{version}",
       "updateNow": "Atualizar agora",
       "later": "Mais tarde",
       "downloadingAction": "Baixando…",
       "dismissNotification": "Dispensar notificação de atualização",
+      "automatic": "Verificar atualizações automaticamente",
+      "automaticDescription": "Consulta o GitHub, onde as novas versões são publicadas, ao iniciar e uma vez por dia.",
       "status": {
         "checking": "Verificando atualizações…",
         "downloading": "Baixando atualização…",
@@ -246,9 +253,14 @@
     "zoomFit": "Ajustar à janela",
     "gifAlt": "GIF gravado",
     "gifSaved": "Guardado no seu histórico",
+    "nextCaptureWaiting": "A sua nova captura está à espera. Abre quando guardar ou fechar esta.",
+    "keptAsNewCapture": "As alterações à captura anterior foram guardadas como uma nova captura. O ficheiro original não foi alterado.",
+    "notSaved": "Não guardada",
     "closeDialog": {
       "title": "Guardar as alterações?",
       "description": "Se não guardar, perde o que desenhou nesta captura.",
+      "unsavedDescription": "Não foi possível guardá-la na sua pasta, por isso ainda não está no seu histórico. Se não a guardar, perde-a.",
+      "unsavedTitle": "Guardar esta captura?",
       "discard": "Não guardar"
     },
     "deleteDialog": {
@@ -381,7 +393,8 @@
       "openSettings": "Abrir Ajustes do Sistema",
       "next": "Continuar",
       "waiting": "Aguardando permissão…",
-      "skip": "Pular (nenhuma tela detectada)"
+      "later": "Configurar mais tarde",
+      "laterHint": "As capturas não vão funcionar até você permitir a gravação de tela. A biblioteca vai mostrar como fazer."
     },
     "stepAutostart": {
       "title": "Iniciar ao fazer login",
@@ -411,6 +424,7 @@
     "recentCaptures": "Capturas recentes",
     "history": "Histórico",
     "settings": "Configurações",
+    "updateAvailable": "A versão {version} está disponível",
     "quit": "Sair",
     "copy": "Copiar",
     "revealInFinder": "Mostrar no Finder"

@@ -125,10 +125,15 @@
       "recording": "Recording…",
       "pressKeys": "Press keys",
       "clickToRecord": "Click to record",
-      "footer": "Click a shortcut and press the new key combination. Press Esc to cancel.",
+      "footer": "Click a shortcut and press the new keys. Include ⌘, ⌃ or ⌥, or use a key from F1 to F20. Esc cancels, and Backspace removes the shortcut.",
       "captureWindow": "Capture window",
       "captureScroll": "Scrolling capture",
-      "captureGif": "Record GIF"
+      "captureGif": "Record GIF",
+      "needsModifier": "Add ⌘, ⌃ or ⌥",
+      "alreadyUsed": "Already used by «{action}». Choose another combination.",
+      "registrationFailed": "macOS did not accept this shortcut. Another app is probably using it. Choose another combination.",
+      "missingModifier": "Without ⌘, ⌃ or ⌥, this key stops working in other apps. Record a new shortcut.",
+      "restoreDefaults": "Restore default shortcuts"
     },
     "license": {
       "currentPlan": "Current plan:",
@@ -145,13 +150,15 @@
     "updates": {
       "title": "Updates",
       "currentVersion": "Current version:",
-      "description": "The app checks for signed updates when it starts and from this screen.",
+      "description": "Updates are signed. Nothing is installed until you choose to.",
       "checkForUpdates": "Check for updates",
       "installVersion": "Install v{version}",
       "updateNow": "Update now",
       "later": "Later",
       "downloadingAction": "Downloading…",
       "dismissNotification": "Dismiss update notification",
+      "automatic": "Check for updates automatically",
+      "automaticDescription": "Asks GitHub, where new versions are published, when the app starts and once a day.",
       "status": {
         "checking": "Checking for updates…",
         "downloading": "Downloading update…",
@@ -246,9 +253,14 @@
     "zoomFit": "Fit to window",
     "gifAlt": "Recorded GIF",
     "gifSaved": "Saved in your history",
+    "nextCaptureWaiting": "Your new capture is waiting. It opens when you save or close this one.",
+    "keptAsNewCapture": "Your changes to the previous capture were saved as a new capture. Its original file was not changed.",
+    "notSaved": "Not saved",
     "closeDialog": {
       "title": "Save your changes?",
       "description": "If you don’t save, what you drew on this capture is lost.",
+      "unsavedDescription": "It could not be saved to your folder, so it is not in your history yet. If you don’t save it, it is lost.",
+      "unsavedTitle": "Save this capture?",
       "discard": "Don’t save"
     },
     "deleteDialog": {
@@ -381,7 +393,8 @@
       "openSettings": "Open System Settings",
       "next": "Continue",
       "waiting": "Waiting for permission…",
-      "skip": "Skip (no display detected)"
+      "later": "Set up later",
+      "laterHint": "Capturing won't work until you allow Screen Recording. The library will show you how."
     },
     "stepAutostart": {
       "title": "Launch at Login",
@@ -411,6 +424,7 @@
     "recentCaptures": "Recent captures",
     "history": "History",
     "settings": "Settings",
+    "updateAvailable": "Version {version} is available",
     "quit": "Quit",
     "copy": "Copy",
     "revealInFinder": "Show in Finder"

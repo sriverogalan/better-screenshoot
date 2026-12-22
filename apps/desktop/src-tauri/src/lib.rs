@@ -16,6 +16,7 @@ mod recorder;
 mod region_selector;
 mod shortcuts;
 mod startup_check;
+mod startup_window;
 mod state;
 mod system_capture;
 mod system_shortcuts;
@@ -68,7 +69,7 @@ pub fn run() {
         .manage(app_state)
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
-            None,
+            Some(vec![startup_window::AUTOSTART_ARG]),
         ))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -97,6 +98,8 @@ pub fn run() {
                     #[cfg(target_os = "macos")]
                     wake_instance_listener();
                 }
+            } else if startup_window::started_at_login(&args) {
+                // The login item never means "show me the app".
             } else if !capture_session::is_active() {
                 // Opening the app again means "show me the app".
                 shortcuts::show_main_window(app, "/history");
@@ -113,6 +116,7 @@ pub fn run() {
             let settings_loaded = load_settings(&handle, state.inner());
             if let Err(error) = &settings_loaded {
                 app_warn!("settings could not be read, using the defaults: {error}");
+                startup_window::note_notice();
                 if let Ok(path) = state::settings_path(&handle) {
                     startup_check::keep_unreadable_settings(&path);
                 }
@@ -137,6 +141,8 @@ pub fn run() {
             if settings_loaded.is_ok() {
                 match commands::reconcile_system_capture(&handle, state.inner()) {
                     Ok(Some(message)) => {
+                        // Shown in the library window, so that window has to open.
+                        startup_window::note_notice();
                         let _ = handle.emit("system-capture-drift", message);
                     }
                     Ok(None) => {}
@@ -158,7 +164,8 @@ pub fn run() {
                 native::disable_window_animation(window);
             }
             region_selector::prepare(&handle);
-            window_layout::present_hub(&handle);
+            startup_window::present_at_start(&handle);
+            startup_window::refresh_login_item(&handle);
             commands::capture::clean_work_dirs(&handle);
 
             // macOS delivers betterscreenshoot:// to the running app as an
@@ -229,7 +236,6 @@ pub fn run() {
             commands::reload_settings,
             commands::pick_directory,
             commands::validate_license_key,
-            commands::upload_for_share,
             commands::set_launch_at_login,
             commands::launches_at_login,
             commands::get_capture_status,
@@ -241,6 +247,7 @@ pub fn run() {
             commands::set_system_capture_mode,
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
+            shortcuts::get_hotkey_failures,
             shortcuts::capture_listed_window,
             tray::update_tray_tooltip,
             update_guard::prepare_update,

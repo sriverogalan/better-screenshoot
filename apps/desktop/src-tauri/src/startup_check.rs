@@ -87,7 +87,8 @@ fn bring_back_lost_data(data_dir: &Path, root: &Path) {
     }
     match data_backup::restore(data_dir, &backup) {
         Ok(files) => {
-            crate::app_warn!("data was missing, restored {} from {}", files.join(", "), backup.id)
+            crate::app_warn!("data was missing, restored {} from {}", files.join(", "), backup.id);
+            crate::startup_window::note_notice();
         }
         Err(error) => {
             crate::app_warn!("data is missing and {} was not restored: {error}", backup.id);
@@ -130,6 +131,7 @@ pub fn report_failed_start(error: &dyn std::fmt::Display) {
 }
 
 fn tell(title: &str, message: &str) {
+    crate::startup_window::note_notice();
     MessageDialog::new()
         .set_level(MessageLevel::Warning)
         .set_title(title)

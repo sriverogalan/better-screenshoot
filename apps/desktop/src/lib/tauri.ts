@@ -222,6 +222,11 @@ export async function updateSettings(settings: AppSettings): Promise<AppSettings
   return invoke("update_settings", { settings });
 }
 
+/** Settings keys of the global shortcuts macOS refused, usually taken by another app. */
+export async function getHotkeyFailures(): Promise<Array<keyof HotkeyConfig>> {
+  return invoke("get_hotkey_failures");
+}
+
 // Edited images go to the backend as raw PNG bytes: a full-screen capture as base64 inside
 // JSON took seconds.
 
@@ -240,6 +245,14 @@ export async function saveEditedImage(
   png: Uint8Array,
 ): Promise<SavedCapture> {
   return invoke("save_edited_image", png, { headers: { "x-capture-id": captureId } });
+}
+
+/**
+ * Adds the edited image to the history as a capture of its own, and leaves the file it
+ * came from as it was. With no capture id, the backend has no file to replace.
+ */
+export async function saveAsNewCapture(png: Uint8Array): Promise<SavedCapture> {
+  return invoke("save_edited_image", png);
 }
 
 /** "Save as…" with the system dialog. `false` if the user cancelled. */
@@ -262,10 +275,6 @@ export interface LicenseValidationResult {
 
 export async function validateLicenseKey(key: string): Promise<LicenseValidationResult> {
   return invoke("validate_license_key", { key });
-}
-
-export async function uploadForShare(filePath: string): Promise<{ url: string; expires_at: string }> {
-  return invoke("upload_for_share", { filePath });
 }
 
 export async function setLaunchAtLogin(enabled: boolean): Promise<void> {

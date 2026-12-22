@@ -13,6 +13,11 @@ import {
 import { SUPPORTED_LOCALES, setLocale } from "../i18n";
 import { useCapturePermissionRepair } from "../composables/useCapturePermissionRepair";
 import {
+  clearOnboardingStep,
+  readOnboardingStep,
+  saveOnboardingStep,
+} from "../lib/onboarding-progress";
+import {
   IconCircleCheckFilled,
   IconPower,
   IconScreenShare,
@@ -33,27 +38,25 @@ const settingsStore = useSettingsStore();
 const settings = computed(() => settingsStore.settings);
 
 const TOTAL_STEPS = 5;
-const currentStep = ref(1);
+/** Picks up where the user was if macOS restarted the app to apply the permission. */
+const currentStep = ref(readOnboardingStep(TOTAL_STEPS));
+watch(currentStep, saveOnboardingStep);
 
 // Step 2: Screen recording permission polling
 const captureMessageCode = ref<string | null>(null);
 const permissionGranted = ref(false);
 /** Setting up again after an update: asking is not enough, the old entry has to go first. */
 const permissionStale = computed(() => captureMessageCode.value === "macosPermissionStale");
+/** macOS could not be asked properly; only a restart gets a real answer. */
+const permissionUnknown = computed(() => captureMessageCode.value === "macosPermissionUnknown");
 const { repairState, repair, restartApp } = useCapturePermissionRepair();
-const showSkipLink = ref(false);
 
 let pollInterval: ReturnType<typeof setInterval> | null = null;
-let skipTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearPermissionTimers() {
   if (pollInterval !== null) {
     clearInterval(pollInterval);
     pollInterval = null;
-  }
-  if (skipTimer !== null) {
-    clearTimeout(skipTimer);
-    skipTimer = null;
   }
 }
 
@@ -69,19 +72,11 @@ async function checkCaptureStatus() {
 
 function startPermissionPolling() {
   clearPermissionTimers();
-  showSkipLink.value = false;
   if (permissionGranted.value) return;
 
   pollInterval = setInterval(async () => {
     await checkCaptureStatus();
   }, 2000);
-
-  // Show skip link after 30s only if "macosPermissionGrantedNoDisplays"
-  skipTimer = setTimeout(() => {
-    if (captureMessageCode.value === "macosPermissionGrantedNoDisplays") {
-      showSkipLink.value = true;
-    }
-  }, 30_000);
 }
 
 async function handleOpenScreenRecordingSettings() {
@@ -109,15 +104,18 @@ async function repairPermission() {
   }
 }
 
-// Step 3: Launch at Login
+// Step 3: Launch at Login. Proposed on, and applied only when the user presses Next.
 const autostartEnabled = ref(true);
 
-async function toggleAutostart(value: boolean) {
+function toggleAutostart(value: boolean) {
   autostartEnabled.value = value;
+}
+
+async function applyAutostart() {
   try {
-    await setLaunchAtLogin(value);
+    await setLaunchAtLogin(autostartEnabled.value);
   } catch {
-    // Non-critical — setting can be changed later
+    // Not critical: it can be changed later in the settings.
   }
 }
 
@@ -147,6 +145,9 @@ async function onLocaleChange(value: string) {
 // Step navigation
 async function nextStep() {
   if (currentStep.value < TOTAL_STEPS) {
+    if (currentStep.value === 3) {
+      await applyAutostart();
+    }
     currentStep.value += 1;
     if (currentStep.value === 2) {
       await checkCaptureStatus();
@@ -154,32 +155,20 @@ async function nextStep() {
     }
     if (currentStep.value === 3) {
       clearPermissionTimers();
-      try {
-        await setLaunchAtLogin(true);
-        autostartEnabled.value = true;
-      } catch {
-        // Plugin may not be available in dev
-      }
     }
   }
 }
 
 async function completeOnboarding() {
   await settingsStore.save({ ...settings.value, onboarding_completed: true });
+  clearOnboardingStep();
   await router.replace("/settings");
 }
 
-async function skipPermissionStep() {
+/** Always possible. The library keeps reminding the user until the permission is there. */
+function skipPermissionStep() {
   clearPermissionTimers();
   currentStep.value += 1;
-  if (currentStep.value === 3) {
-    try {
-      await setLaunchAtLogin(true);
-      autostartEnabled.value = true;
-    } catch {
-      // Plugin may not be available in dev
-    }
-  }
 }
 
 watch(permissionGranted, (granted) => {
@@ -282,7 +271,7 @@ onUnmounted(() => {
                   ? t("history.repairWaiting")
                   : t(`errors.${captureMessageCode}`, { count: 0 })
               }}
-              <template v-if="repairState === 'waiting'" #actions>
+              <template v-if="repairState === 'waiting' || permissionUnknown" #actions>
                 <AppButton size="sm" @click="restartApp">{{ t("history.restartApp") }}</AppButton>
               </template>
             </AlertBanner>
@@ -313,15 +302,6 @@ onUnmounted(() => {
                 </AppButton>
               </SettingsRow>
             </SettingsGroup>
-
-            <button
-              v-if="showSkipLink"
-              type="button"
-              class="mt-4 text-subhead text-accent hover:underline"
-              @click="skipPermissionStep"
-            >
-              {{ t("onboarding.stepPermission.skip") }}
-            </button>
           </template>
 
           <!-- Step 3: Launch at Login -->
@@ -406,6 +386,19 @@ onUnmounted(() => {
             : t("onboarding.stepPermission.waiting")
         }}
       </AppButton>
+      <div
+        v-if="currentStep === 2 && !permissionGranted"
+        class="-mt-2 flex max-w-[460px] flex-col items-center gap-1 text-center"
+      >
+        <button
+          type="button"
+          class="text-subhead text-accent hover:underline"
+          @click="skipPermissionStep"
+        >
+          {{ t("onboarding.stepPermission.later") }}
+        </button>
+        <p class="text-caption text-fg-muted">{{ t("onboarding.stepPermission.laterHint") }}</p>
+      </div>
       <AppButton
         v-else-if="currentStep === 3"
         variant="primary"
