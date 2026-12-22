@@ -471,6 +471,12 @@ fn a_jump_past_the_view_is_reported() {
     }
 }
 
+#[test]
+fn a_scroll_bar_inside_the_region_does_not_break_the_joins() {
+    let pages = ["palette rows", "zebra", "list", "cards", "table"];
+    assert_exact(&pages, &["wheel"], &["scroller inside"]);
+}
+
 /// Every combination, to see what still fails. `EFFECT=late` runs only the effects with
 /// that in their name.
 #[test]

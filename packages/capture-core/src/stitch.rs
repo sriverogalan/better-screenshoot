@@ -42,6 +42,9 @@ const EDGE: usize = 3;
 const DOUBT: f32 = 5.0;
 /// Share of the error of staying put under which a move is believed instead.
 const STILL: f32 = 0.6;
+/// Most that one column of a row counts against a move. A scroll bar in the middle of the
+/// region differs a lot in one column; a wrong label, less but in more rows.
+const CAP: f32 = 32.0;
 /// Share of the frame a blank run must cover to be taken for content not painted yet.
 const UNPAINTED: usize = 8;
 /// Tallest image produced, in pixels. Past this, editors and browsers stop coping.
@@ -416,13 +419,13 @@ fn total_error(
     Some(total / shared.len() as f32)
 }
 
-/// Mean difference between two rows.
+/// Mean difference between two rows, `CAP` at most per column.
 fn difference(a: &Signature, b: &Signature) -> f32 {
     // In lanes, which the compiler turns into vector instructions.
     let mut sums = [0f32; 8];
     for (a, b) in a.chunks_exact(8).zip(b.chunks_exact(8)) {
         for lane in 0..8 {
-            sums[lane] += (a[lane] - b[lane]).abs();
+            sums[lane] += (a[lane] - b[lane]).abs().min(CAP);
         }
     }
     sums.iter().sum::<f32>() / COLUMNS as f32
