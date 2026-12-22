@@ -76,7 +76,7 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 
 ## Edits to library captures are saved as new captures
 
-- **Date:** 2026-12-18 (release 0.9.3)
+- **Date:** 2026-12-18 (ships in 0.10.0)
 - **Decision:** When you edit a capture that is already in the library, the result is saved as a new capture. The original file does not change.
 - **Why:** Saving flattens the annotations into the image. Overwriting would lose the original for good.
 - **Consequences:** Fresh captures are still updated in place. If annotations become re-editable later, this can be revisited.
