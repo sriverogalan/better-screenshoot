@@ -74,7 +74,6 @@ pub struct AppSettings {
     pub allow_external_control: bool,
     pub system_capture_mode: SystemCaptureMode,
     pub hotkeys: HotkeyConfig,
-    pub tier: String,
     pub locale: String,
     pub onboarding_completed: bool,
     pub appearance: String,
@@ -100,7 +99,6 @@ impl Default for AppSettings {
             allow_external_control: true,
             system_capture_mode: SystemCaptureMode::Independent,
             hotkeys: HotkeyConfig::default(),
-            tier: "community".into(),
             locale: default_locale(),
             onboarding_completed: false,
             appearance: default_appearance(),
@@ -131,8 +129,6 @@ impl<'de> Deserialize<'de> for AppSettings {
             replace_system_screenshots: bool,
             #[serde(default)]
             hotkeys: HotkeyConfig,
-            #[serde(default = "default_tier")]
-            tier: String,
             #[serde(default = "default_locale")]
             locale: String,
             #[serde(default)]
@@ -151,10 +147,6 @@ impl<'de> Deserialize<'de> for AppSettings {
             true
         }
 
-        fn default_tier() -> String {
-            "community".into()
-        }
-
         let raw = AppSettingsRaw::deserialize(deserializer)?;
         let system_capture_mode =
             raw.system_capture_mode
@@ -171,7 +163,6 @@ impl<'de> Deserialize<'de> for AppSettings {
             allow_external_control: raw.allow_external_control,
             system_capture_mode,
             hotkeys: raw.hotkeys,
-            tier: raw.tier,
             locale: normalize_locale(raw.locale),
             onboarding_completed: raw.onboarding_completed,
             appearance: raw.appearance,

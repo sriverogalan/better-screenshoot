@@ -81,7 +81,6 @@
       "integrations": "Intégrations",
       "captureMode": "Mode de capture (macOS)",
       "globalShortcuts": "Raccourcis globaux",
-      "license": "Licence",
       "setup": "Configuration",
       "appearance": "Apparence",
       "afterCapture": "Après la capture"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS n'a pas accepté ce raccourci. Une autre app l'utilise sans doute. Choisissez une autre combinaison.",
       "missingModifier": "Sans ⌘, ⌃ ou ⌥, cette touche ne marche plus dans les autres apps. Enregistrez un nouveau raccourci.",
       "restoreDefaults": "Rétablir les raccourcis par défaut"
-    },
-    "license": {
-      "currentPlan": "Forfait actuel :",
-      "licenseKey": "Clé de licence",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Activer la licence",
-      "tierLabels": {
-        "community": "Community (gratuit)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Mises à jour",
@@ -274,56 +261,6 @@
     "willBeDisabled": "Sera désactivé",
     "confirm": "Remplacer les raccourcis système"
   },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Capture d'écran, de fenêtre et de zone",
-          "Capture défilante",
-          "Enregistrement GIF",
-          "Copier le texte (OCR)",
-          "Épingler à l'écran",
-          "Historique local",
-          "CLI, schéma d'URL et raccourcis globaux"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Tout Community",
-          "Thèmes personnalisés"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Tout Pro",
-          "Liens partageables",
-          "50 Go de stockage",
-          "Domaine personnalisé",
-          "Expiration des liens"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Tout Cloud",
-          "SSO",
-          "Image de marque d'équipe",
-          "Panneau d'administration",
-          "Politiques de rétention"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "Aucune clé — mode Community",
-      "validPro": "Licence Pro valide",
-      "validCloud": "Licence Cloud valide",
-      "validTeam": "Licence Team valide",
-      "invalidKey": "Clé de licence invalide"
-    }
-  },
   "systemShortcuts": {
     "captureScreen": "Capturer l'écran (⌘⇧3)",
     "copyScreen": "Copier l'écran dans le presse-papiers (⌃⌘⇧3)",
@@ -353,14 +290,11 @@
     "systemChangesFailed": "Impossible d'appliquer les modifications système",
     "openSystemSettingsFailed": "Impossible d'ouvrir les réglages système",
     "repairScreenRecordingPermissionFailed": "Impossible de réinitialiser l'autorisation d'enregistrement de l'écran",
-    "macosOnly": "Cette action n'est disponible que sur macOS",
-    "macosShortcutsOnly": "Les raccourcis de capture système ne peuvent être configurés que sur macOS",
     "displaysDetected": "{count} écran(s) détecté(s).",
     "macosPermissionRequired": "macOS n'autorise pas la capture d'écran. Allez dans Réglages système → Confidentialité et sécurité → Enregistrement d'écran et activez Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot a été mis à jour et macOS n'applique plus son autorisation d'enregistrement de l'écran, même si Réglages Système l'affiche comme activée. Réparez-la pour capturer à nouveau : macOS redemandera l'accès et l'app redémarrera.",
     "macosPermissionUnknown": "Impossible de confirmer l'autorisation d'enregistrement de l'écran, les captures sont donc suspendues. Si Better Screenshoot est déjà activé dans Réglages Système, redémarrez-le.",
     "macosDevBinaryHint": " Si vous utilisez `pnpm dev`, autorisez aussi le binaire dans target/debug/better-screenshoot.",
-    "noDisplaysDetected": "Aucun écran détecté.",
     "systemCapturesRestored": "Captures système restaurées.",
     "alreadyIndependent": "Les raccourcis Better Screenshoot sont déjà utilisés.",
     "alreadyReplaced": "Les captures système sont déjà remplacées.",
@@ -431,16 +365,6 @@
   },
   "pin": {
     "close": "Fermer l'image épinglée"
-  },
-  "windowPicker": {
-    "title": "Capturer une fenêtre",
-    "subtitle": "Choisissez la fenêtre voulue",
-    "back": "Retour",
-    "refresh": "Actualiser",
-    "search": "Filtrer par app ou titre",
-    "loading": "Recherche des fenêtres…",
-    "empty": "Aucune fenêtre à capturer",
-    "otherSpace": "un autre bureau"
   },
   "countdown": {
     "waiting": "Capture dans {seconds}"

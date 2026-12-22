@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "menubar-window",
+  "description": "Menu bar panel",
+  "windows": ["menubar"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-hide",
+    "opener:allow-reveal-item-in-dir",
+    "process:allow-exit",
+    "drag:allow-start-drag"
+  ]
+}

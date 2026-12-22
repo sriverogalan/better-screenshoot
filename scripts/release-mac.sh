@@ -7,7 +7,6 @@ REPO="${GITHUB_REPO:-sriverogalan/better-screenshoot}"
 KEY_PATH="${TAURI_SIGNING_PRIVATE_KEY_PATH:-$HOME/.tauri/better-screenshoot.key}"
 KEY_PASSWORD_FILE="$HOME/.better-screenshoot-signing/updater/password.txt"
 STAGING="$ROOT/.release-staging"
-ALL_ARCH=false
 DRAFT=true
 TAG=""
 
@@ -22,13 +21,12 @@ Arguments:
   tag                 Git tag, e.g. v0.2.1 (must match tauri.conf.json version)
 
 Options:
-  --all-arch          Build Apple Silicon and Intel (default: native arch only)
   --publish           Publish the GitHub release immediately (default: draft)
   -h, --help          Show this help
 
 Examples:
   ./scripts/release-mac.sh v0.2.1
-  ./scripts/release-mac.sh v0.2.1 --all-arch --publish
+  ./scripts/release-mac.sh v0.2.1 --publish
 
 Requires: git checkout on main, pnpm, gh, rustup targets, and the updater key at
 ~/.tauri/better-screenshoot.key (or TAURI_SIGNING_PRIVATE_KEY_PATH). The script stops if
@@ -43,10 +41,6 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --all-arch)
-      ALL_ARCH=true
-      shift
-      ;;
     --publish)
       DRAFT=false
       shift
@@ -123,19 +117,9 @@ if [[ "$CONF_VERSION" != "$VERSION" ]]; then
   exit 1
 fi
 
-if [[ "$ALL_ARCH" == true ]]; then
-  TARGETS=(aarch64-apple-darwin x86_64-apple-darwin)
-  rustup target add aarch64-apple-darwin x86_64-apple-darwin >/dev/null 2>&1 || true
-else
-  case "$(uname -m)" in
-    arm64) TARGETS=(aarch64-apple-darwin) ;;
-    x86_64) TARGETS=(x86_64-apple-darwin) ;;
-    *)
-      echo "Unsupported architecture: $(uname -m)" >&2
-      exit 1
-      ;;
-  esac
-fi
+# Releases are Apple Silicon only (docs/decisions.md).
+TARGETS=(aarch64-apple-darwin)
+rustup target add aarch64-apple-darwin >/dev/null 2>&1 || true
 
 if [[ -z "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD+set}" && -f "$KEY_PASSWORD_FILE" ]]; then
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat "$KEY_PASSWORD_FILE")"
@@ -201,7 +185,6 @@ echo "Building Better Screenshoot $TAG for: ${TARGETS[*]}"
 
 LATEST_ARGS=()
 SHA256_ARM64=""
-SHA256_X64=""
 
 for target in "${TARGETS[@]}"; do
   echo "→ tauri build --target $target"
@@ -226,10 +209,6 @@ for target in "${TARGETS[@]}"; do
       platform="darwin-aarch64"
       suffix="aarch64"
       ;;
-    x86_64-apple-darwin)
-      platform="darwin-x86_64"
-      suffix="x64"
-      ;;
     *)
       echo "Unknown target: $target" >&2
       exit 1
@@ -247,7 +226,6 @@ for target in "${TARGETS[@]}"; do
   _sha256="$(shasum -a 256 "$staged_dmg" | awk '{print $1}')"
   case "$target" in
     aarch64-apple-darwin) SHA256_ARM64="$_sha256" ;;
-    x86_64-apple-darwin)  SHA256_X64="$_sha256" ;;
   esac
 
   tarball_name="$(basename "$staged_tarball")"
@@ -258,7 +236,6 @@ echo ""
 echo "━━━ Cask bump — homebrew-better-screenshoot/Casks/better-screenshoot.rb ━━━"
 echo "  version \"$VERSION\""
 [[ -n "$SHA256_ARM64" ]] && echo "  on_arm   → sha256 \"$SHA256_ARM64\"" || echo "  WARNING: SHA256 not computed for arm64 (arch not built)"
-[[ -n "$SHA256_X64"   ]] && echo "  on_intel → sha256 \"$SHA256_X64\""   || echo "  WARNING: SHA256 not computed for x86_64 (arch not built)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 PUB_DATE="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"

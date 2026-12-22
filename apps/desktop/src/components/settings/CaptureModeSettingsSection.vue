@@ -254,7 +254,7 @@ onUnmounted(() => {
   <SettingsGroup :label="t('settings.systemCaptureModeLegend')">
     <fieldset
       class="contents"
-      :disabled="systemBusy || captureStatus?.platform_supported === false"
+      :disabled="systemBusy"
     >
       <legend class="sr-only">{{ t("settings.systemCaptureModeLegend") }}</legend>
       <button
@@ -264,7 +264,7 @@ onUnmounted(() => {
         role="radio"
         class="relative flex w-full gap-3 px-3 py-3 text-left transition-colors before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-sep first-of-type:before:hidden enabled:hover:bg-hover disabled:opacity-50"
         :aria-checked="currentMode === option.value"
-        :disabled="systemBusy || captureStatus?.platform_supported === false"
+        :disabled="systemBusy"
         @click="onModeChange(option.value)"
       >
         <span
@@ -290,7 +290,7 @@ onUnmounted(() => {
   </SettingsGroup>
 
   <SettingsGroup
-    v-if="captureStatus?.platform_supported && captureStatus.system_shortcuts.length > 0"
+    v-if="captureStatus && captureStatus.system_shortcuts.length > 0"
     :label="t('settings.systemShortcutsTitle')"
   >
     <SettingsRow

@@ -66,7 +66,7 @@ Homebrew does this for you, which is why it is the recommended path.
 
 1. **Install** with Homebrew and open Better Screenshoot (it lives in the menu bar).
 2. **Capture** a region or the full screen from the menu bar panel or with a global shortcut.
-3. **Annotate** in the editor (arrows, shapes, text, highlight, blur). **Copy** keeps the editor open, **Save** updates the capture and closes it.
+3. **Annotate** in the editor (arrows, shapes, text, highlight, blur). **Copy** keeps the editor open, **Save** saves it to your history and closes the editor. Edits to a capture from your history are saved as a new capture.
 4. Files land in your save folder under dated subfolders (`YYYY-MM-DD`). Browse them in **History**.
 
 ## Features
@@ -142,23 +142,25 @@ In `~/Library/Application Support/com.betterscreenshoot.app`. Before each in-app
 
 ## For developers
 
-**Stack:** Tauri 2 · Vue 3 · TypeScript · Tailwind · Rust (`capture-core`) · Pinia · SQLite
+**Stack:** Tauri 2 · Vue 3 · TypeScript · Tailwind · Pinia · Rust (`capture-core`) · SQLite
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
+Read [AGENTS.md](AGENTS.md) first: principles, commands, conventions and safety rules. All documentation and project decisions live in [docs/](docs/README.md).
+
 Do not swap files inside an installed app or keep a copy of the program in the data folder. For a program outside `Name.app/Contents/MacOS`, the updater replaces the whole folder it is in.
 
 ```
-apps/desktop/          # Tauri + Vue app
-packages/capture-core/ # Native capture engine
-packages/shared-types/ # Shared IPC types
-packages/licensing/    # Open core + license validation
+apps/desktop/                # Tauri + Vue app (Rust backend in src-tauri/)
+packages/capture-core/       # Native capture engine
+packages/shared-types/       # Shared IPC types
 packages/better-screenshoot/ # Raycast extension
-cli/                   # better-screenshoot CLI
-docs/api.md            # URL scheme and CLI
+cli/                         # better-screenshoot CLI
+scripts/                     # Version sync, release and signing scripts
+docs/                        # Documentation and decisions
 ```
 
 Integrations:
@@ -168,7 +170,7 @@ open "betterscreenshoot://capture-area"
 better-screenshoot-cli open capture-area
 ```
 
-Raycast extension: `packages/better-screenshoot/` — `pnpm raycast:dev`.  
+Raycast extension: `packages/better-screenshoot/`, run it with `pnpm raycast:dev`.
 API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching.md) · release signing: [docs/signing.md](docs/signing.md)
 
 ### Publishing a release
@@ -176,9 +178,9 @@ API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching
 1. Bump the root `package.json` version, write what changed in `docs/release-notes/X.Y.Z.md`, and open a PR to `develop`.
 2. Merge `develop` → `main` (CI must pass).
 3. On `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release with those notes, and updates `sriverogalan/homebrew-tap`.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release with those notes, and updates the Homebrew tap (`sriverogalan/homebrew-tap`).
 
-Fallback only if Actions is down: `pnpm release:mac vX.Y.Z --all-arch` (see [docs/branching.md](docs/branching.md)).
+Fallback only if Actions is down: `pnpm release:mac vX.Y.Z` (see [docs/branching.md](docs/branching.md)).
 
 ## License
 

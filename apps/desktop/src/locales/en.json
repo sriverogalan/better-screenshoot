@@ -81,7 +81,6 @@
       "integrations": "Integrations",
       "captureMode": "Capture mode (macOS)",
       "globalShortcuts": "Global shortcuts",
-      "license": "License",
       "setup": "Setup",
       "appearance": "Appearance",
       "afterCapture": "After capture"
@@ -134,18 +133,6 @@
       "registrationFailed": "macOS did not accept this shortcut. Another app is probably using it. Choose another combination.",
       "missingModifier": "Without ⌘, ⌃ or ⌥, this key stops working in other apps. Record a new shortcut.",
       "restoreDefaults": "Restore default shortcuts"
-    },
-    "license": {
-      "currentPlan": "Current plan:",
-      "licenseKey": "License key",
-      "licenseKeyPlaceholder": "BS-PRO-…",
-      "activate": "Activate license",
-      "tierLabels": {
-        "community": "Community (free)",
-        "pro": "Pro",
-        "cloud": "Cloud",
-        "team": "Team"
-      }
     },
     "updates": {
       "title": "Updates",
@@ -274,56 +261,6 @@
     "willBeDisabled": "Will be disabled",
     "confirm": "Replace system shortcuts"
   },
-  "licensing": {
-    "tiers": {
-      "community": {
-        "name": "Community",
-        "features": [
-          "Screen, window and region capture",
-          "Scrolling capture",
-          "GIF recording",
-          "Copy text (OCR)",
-          "Pin on screen",
-          "Local history",
-          "CLI, URL scheme and global shortcuts"
-        ]
-      },
-      "pro": {
-        "name": "Pro",
-        "features": [
-          "Everything in Community",
-          "Custom themes"
-        ]
-      },
-      "cloud": {
-        "name": "Cloud",
-        "features": [
-          "Everything in Pro",
-          "Shareable links",
-          "50 GB storage",
-          "Custom domain",
-          "Link expiration"
-        ]
-      },
-      "team": {
-        "name": "Team",
-        "features": [
-          "Everything in Cloud",
-          "SSO",
-          "Team branding",
-          "Admin panel",
-          "Retention policies"
-        ]
-      }
-    },
-    "messages": {
-      "noKey": "No key — Community mode",
-      "validPro": "Valid Pro license",
-      "validCloud": "Valid Cloud license",
-      "validTeam": "Valid Team license",
-      "invalidKey": "Invalid license key"
-    }
-  },
   "systemShortcuts": {
     "captureScreen": "Capture screen (⌘⇧3)",
     "copyScreen": "Copy screen to clipboard (⌃⌘⇧3)",
@@ -353,14 +290,11 @@
     "systemChangesFailed": "Could not apply system changes",
     "openSystemSettingsFailed": "Could not open system settings",
     "repairScreenRecordingPermissionFailed": "Could not reset Screen Recording permission",
-    "macosOnly": "This action is only available on macOS",
-    "macosShortcutsOnly": "System capture shortcuts can only be configured on macOS",
     "displaysDetected": "{count} display(s) detected.",
     "macosPermissionRequired": "macOS does not allow screen capture. Go to System Settings → Privacy & Security → Screen Recording and enable Better Screenshoot.",
     "macosPermissionStale": "Better Screenshoot was updated, and macOS no longer applies the Screen Recording permission it had, even if System Settings shows it as on. Repair it to capture again: macOS will ask for access once more and the app will restart.",
     "macosPermissionUnknown": "Could not confirm the Screen Recording permission, so captures are paused. If Better Screenshoot is already on in System Settings, restart it.",
     "macosDevBinaryHint": " If you use `pnpm dev`, also authorize the binary at target/debug/better-screenshoot.",
-    "noDisplaysDetected": "No displays detected.",
     "systemCapturesRestored": "System captures restored.",
     "alreadyIndependent": "Already using Better Screenshoot shortcuts.",
     "alreadyReplaced": "System captures are already replaced.",
@@ -431,16 +365,6 @@
   },
   "pin": {
     "close": "Close pinned image"
-  },
-  "windowPicker": {
-    "title": "Capture window",
-    "subtitle": "Pick the window you want",
-    "back": "Back",
-    "refresh": "Refresh",
-    "search": "Filter by app or title",
-    "loading": "Looking for windows…",
-    "empty": "No windows to capture",
-    "otherSpace": "another desktop"
   },
   "countdown": {
     "waiting": "Capturing in {seconds}"

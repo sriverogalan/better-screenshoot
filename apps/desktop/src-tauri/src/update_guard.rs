@@ -36,16 +36,13 @@ fn prepare(app: &AppHandle) -> Result<(), String> {
         return Err(app_error("updateBackupFailed"));
     };
 
-    // Elsewhere an installer replaces files it knows about, not a folder.
-    if cfg!(target_os = "macos") {
-        let protected: Vec<&Path> = folders.iter().flatten().map(PathBuf::as_path).collect();
-        let target = tauri::utils::platform::current_exe()
-            .map_err(|error| format!("the running program is unknown: {error}"))
-            .and_then(|program| bundle_to_replace(&program, &protected));
-        if let Err(reason) = target {
-            crate::app_warn!("update refused: {reason}");
-            return Err(app_error("updateUnsafeLocation"));
-        }
+    let protected: Vec<&Path> = folders.iter().flatten().map(PathBuf::as_path).collect();
+    let target = tauri::utils::platform::current_exe()
+        .map_err(|error| format!("the running program is unknown: {error}"))
+        .and_then(|program| bundle_to_replace(&program, &protected));
+    if let Err(reason) = target {
+        crate::app_warn!("update refused: {reason}");
+        return Err(app_error("updateUnsafeLocation"));
     }
 
     let version = app.package_info().version.to_string();
@@ -94,11 +91,6 @@ fn is_same_or_inside(path: &Path, folder: &Path) -> bool {
 fn same_file_id(path: &Path) -> std::io::Result<(u64, u64)> {
     use std::os::unix::fs::MetadataExt;
     std::fs::metadata(path).map(|metadata| (metadata.dev(), metadata.ino()))
-}
-
-#[cfg(not(unix))]
-fn same_file_id(path: &Path) -> std::io::Result<PathBuf> {
-    path.canonicalize()
 }
 
 #[cfg(all(test, unix))]

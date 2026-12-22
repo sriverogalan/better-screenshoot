@@ -19,7 +19,7 @@
    git pull origin develop
    git checkout -b feat/my-change
    ```
-2. Small, descriptive commits (Conventional Commits: `feat:`, `fix:`, `chore:`…).
+2. Small, descriptive commits (Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `ci:`, `test:`, `refactor:`). One PR has one goal.
 3. Open a PR to `develop` (or `main` for hotfixes). Title: `[better-screenshoot] Clear description`.
 4. Wait for green CI (`sync-version`, `frontend`, `rust` → `ci-success`).
 5. Merge (squash recommended for a clean history).
@@ -73,7 +73,7 @@ git push origin v0.2.0
 If Actions cannot publish (signing secrets down, runner outage), use the local script. Prefer fixing Actions and re-tagging when possible.
 
 ```bash
-pnpm release:mac v0.2.0 --all-arch
+pnpm release:mac v0.2.0
 ```
 
 To keep the app's identity, set `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD` and `MACOS_CERTIFICATE_SHA1` first (see [signing.md](signing.md)). Without them the build is signed ad-hoc and users lose the Screen Recording permission.

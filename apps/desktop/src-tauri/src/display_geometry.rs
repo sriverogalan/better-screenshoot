@@ -1,10 +1,9 @@
 //! Multi-monitor geometry in a single desktop coordinate space.
 //!
-//! On macOS tao scales each monitor's position and size by *that* monitor's backing factor,
-//! the cursor by the primary monitor's factor, and window positions by the window's current
+//! tao scales each monitor's position and size by *that* monitor's backing factor, the
+//! cursor by the primary monitor's factor, and window positions by the window's current
 //! factor. With mixed-DPI setups (Retina laptop + 1x external display) those "physical"
-//! values do not share a coordinate space, so on macOS everything here works in global
-//! points. Other platforms already report one physical virtual-desktop space.
+//! values do not share a coordinate space, so everything here works in global points.
 
 use tauri::{AppHandle, Monitor, Position, WebviewWindow};
 
@@ -29,11 +28,7 @@ impl DesktopRect {
 }
 
 fn desktop_scale(monitor: &Monitor) -> f64 {
-    if cfg!(target_os = "macos") {
-        monitor.scale_factor()
-    } else {
-        1.0
-    }
+    monitor.scale_factor()
 }
 
 pub fn monitor_bounds(monitor: &Monitor) -> DesktopRect {
@@ -59,15 +54,12 @@ pub fn monitor_work_area(monitor: &Monitor) -> DesktopRect {
 
 pub fn cursor_point(app: &AppHandle) -> Option<(f64, f64)> {
     let cursor = app.cursor_position().ok()?;
-    let scale = if cfg!(target_os = "macos") {
-        app.primary_monitor()
-            .ok()
-            .flatten()
-            .map(|monitor| monitor.scale_factor())
-            .unwrap_or(1.0)
-    } else {
-        1.0
-    };
+    let scale = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| monitor.scale_factor())
+        .unwrap_or(1.0);
     Some((cursor.x / scale, cursor.y / scale))
 }
 
@@ -101,11 +93,7 @@ pub fn locate_scaled_position(app: &AppHandle, position: Position) -> Option<(Mo
 pub fn window_bounds(window: &WebviewWindow) -> Option<DesktopRect> {
     let position = window.outer_position().ok()?;
     let size = window.outer_size().ok()?;
-    let scale = if cfg!(target_os = "macos") {
-        window.scale_factor().ok()?
-    } else {
-        1.0
-    };
+    let scale = window.scale_factor().ok()?;
     Some(DesktopRect {
         x: position.x as f64 / scale,
         y: position.y as f64 / scale,
@@ -115,31 +103,11 @@ pub fn window_bounds(window: &WebviewWindow) -> Option<DesktopRect> {
 }
 
 pub fn set_window_origin(window: &WebviewWindow, x: f64, y: f64) -> tauri::Result<()> {
-    #[cfg(target_os = "macos")]
-    {
-        window.set_position(tauri::LogicalPosition::new(x, y))
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        window.set_position(tauri::PhysicalPosition::new(
-            x.round() as i32,
-            y.round() as i32,
-        ))
-    }
+    window.set_position(tauri::LogicalPosition::new(x, y))
 }
 
 pub fn set_window_size(window: &WebviewWindow, width: f64, height: f64) -> tauri::Result<()> {
-    #[cfg(target_os = "macos")]
-    {
-        window.set_size(tauri::LogicalSize::new(width, height))
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        window.set_size(tauri::PhysicalSize::new(
-            width.round() as u32,
-            height.round() as u32,
-        ))
-    }
+    window.set_size(tauri::LogicalSize::new(width, height))
 }
 
 /// Whether most of the window already sits on `monitor`.
