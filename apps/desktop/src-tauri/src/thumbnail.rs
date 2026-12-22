@@ -122,6 +122,7 @@ pub async fn present(app: &AppHandle, capture: &SavedCapture, expires: bool) -> 
         let _ = display_geometry::set_window_origin(&window, x, y);
     }
     native::disable_window_animation(&window);
+    native::make_non_activating(&window);
     native::raise_above_everything(&window);
     capture_prep::return_hidden_windows(app);
 

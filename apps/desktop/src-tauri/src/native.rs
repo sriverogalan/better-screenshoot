@@ -8,12 +8,12 @@ pub use macos::*;
 mod macos {
     use image::RgbaImage;
     use objc2::rc::Retained;
-    use objc2::runtime::ProtocolObject;
-    use objc2::{AnyThread, MainThreadMarker};
+    use objc2::runtime::{AnyObject, ProtocolObject};
+    use objc2::{ffi, AnyThread, ClassType, MainThreadMarker};
     use objc2_app_kit::{
         NSApplicationActivationOptions, NSBitmapImageFileType, NSBitmapImageRep, NSCursor, NSEvent,
-        NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication, NSWindow,
-        NSWindowAnimationBehavior, NSWindowCollectionBehavior,
+        NSPanel, NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication,
+        NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
     };
     use objc2_foundation::{NSArray, NSData, NSDictionary, NSString, NSURL};
     use tauri::{AppHandle, WebviewWindow};
@@ -37,6 +37,33 @@ mod macos {
                     | NSWindowCollectionBehavior::FullScreenAuxiliary
                     | NSWindowCollectionBehavior::IgnoresCycle,
             );
+        });
+    }
+
+    /// Lets a window appear over another app's full screen, and be clicked without making this
+    /// the active app. macOS keeps the ordinary windows of an app with a Dock icon out of
+    /// there, whatever their level. Call it before the window is shown.
+    ///
+    /// What counts is a style that only panels accept, and Tauri only makes ordinary windows.
+    /// So the window is a panel just while the style is set. It cannot stay one: the webview
+    /// observes it through its class, and closing it then crashes the app.
+    pub fn make_non_activating(window: &WebviewWindow) {
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let Ok(pointer) = target.ns_window() else {
+                return;
+            };
+            // SAFETY: Tauri hands out its own live NSWindow, and this runs on the main thread.
+            let ns_window = unsafe { &*(pointer as *const NSWindow) };
+            let style = ns_window.styleMask() | NSWindowStyleMask::NonactivatingPanel;
+            let object = pointer.cast::<AnyObject>();
+            // SAFETY: NSPanel is an NSWindow and is not larger than the window's own class,
+            // which adds a field to NSWindow. The class goes back before anything else runs.
+            unsafe {
+                let class = ffi::object_setClass(object, NSPanel::class());
+                ns_window.setStyleMask(style);
+                ffi::object_setClass(object, class);
+            }
         });
     }
 
