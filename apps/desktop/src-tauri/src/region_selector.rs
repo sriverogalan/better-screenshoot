@@ -150,13 +150,14 @@ fn cover(overlay: &WebviewWindow, display: &DisplayInfo) {
     );
 }
 
-/// Gives the hidden overlay its size when the app starts. Resized only when first shown,
+/// Gives the hidden overlay its style and size when the app starts. Resized only when first shown,
 /// its page could still have the old height when the user pressed the mouse.
 pub fn prepare(app: &AppHandle) {
-    if let (Some(overlay), Some(display)) = (
-        app.get_webview_window(OVERLAY_LABEL),
-        active_display(app),
-    ) {
+    let Some(overlay) = app.get_webview_window(OVERLAY_LABEL) else {
+        return;
+    };
+    native::make_non_activating(&overlay);
+    if let Some(display) = active_display(app) {
         cover(&overlay, &display);
     }
 }

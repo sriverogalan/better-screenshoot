@@ -673,6 +673,7 @@ fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Resul
     for window in [&frame, &bar] {
         // Fading out, they would still be there for the next capture.
         native::disable_window_animation(window);
+        native::make_non_activating(window);
         native::raise_above_everything(window);
         let _ = window.show();
     }
