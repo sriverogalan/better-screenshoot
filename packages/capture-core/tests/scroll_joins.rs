@@ -477,6 +477,11 @@ fn a_scroll_bar_inside_the_region_does_not_break_the_joins() {
     assert_exact(&pages, &["wheel"], &["scroller inside"]);
 }
 
+#[test]
+fn rows_painted_late_join_exactly() {
+    assert_exact(&PAGES, &["wheel"], &["late rows"]);
+}
+
 /// Every combination, to see what still fails. `EFFECT=late` runs only the effects with
 /// that in their name.
 #[test]

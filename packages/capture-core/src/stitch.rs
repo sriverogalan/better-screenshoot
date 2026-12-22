@@ -274,8 +274,12 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
     let mut keep = columns.len() - (columns.len() as f32 * TRIMMED) as usize;
     keep = keep.max(1);
 
-    let nothing = vec![false; height];
-    match best_shift(old, new, &detailed, &nothing, top, bottom, &columns, keep) {
+    // A blank band at the bottom is where rows are painted last: it says nothing yet.
+    let mut pending = vec![false; height];
+    for row in (0..height).rev().take_while(|&row| unpainted[row]) {
+        pending[row] = true;
+    }
+    match best_shift(old, new, &detailed, &pending, top, bottom, &columns, keep) {
         None if unpainted.contains(&true) => {
             best_shift(old, new, &detailed, &unpainted, top, bottom, &columns, keep)
         }
