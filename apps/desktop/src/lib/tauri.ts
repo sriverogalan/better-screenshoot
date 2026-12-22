@@ -131,6 +131,35 @@ export async function closeEditorWindow(): Promise<void> {
   return invoke("close_editor");
 }
 
+/** The capture in the floating thumbnail, and the small image that follows a drag. */
+export interface ThumbnailState {
+  capture: SavedCapture;
+  drag_icon: string;
+}
+
+/** `null` once another capture has taken the thumbnail's place. */
+export async function thumbnailState(): Promise<ThumbnailState | null> {
+  return invoke("thumbnail_state");
+}
+
+export async function thumbnailReady(): Promise<void> {
+  return invoke("thumbnail_ready");
+}
+
+export async function closeThumbnail(): Promise<void> {
+  return invoke("close_thumbnail");
+}
+
+/** Opens the capture in the editor, which closes the thumbnail. */
+export async function editThumbnail(): Promise<void> {
+  return invoke("edit_thumbnail");
+}
+
+/** Adds the capture to the library. */
+export async function saveThumbnail(): Promise<ThumbnailState | null> {
+  return invoke("save_thumbnail");
+}
+
 export function isGifPath(filePath: string): boolean {
   return filePath.toLowerCase().endsWith(".gif");
 }

@@ -185,6 +185,12 @@
       "title": "Desktop",
       "label": "Hide desktop icons while capturing",
       "footer": "Leaves the icons out of full-screen captures. Your desktop does not change."
+    },
+    "showCapture": {
+      "label": "Show the capture in",
+      "editor": "Editor",
+      "thumbnail": "Thumbnail",
+      "footer": "The thumbnail appears in a corner of the screen without interrupting you. Drag it into another app, or ignore it and it leaves after a few seconds."
     }
   },
   "overlay": {
@@ -378,5 +384,15 @@
     "scrollHint": "Scroll down slowly inside the frame",
     "scrollProgress": "{height} px captured · keep scrolling",
     "scrollLost": "Too fast. Scroll back up a little"
+  },
+  "thumbnail": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "save": "Save",
+    "saved": "Saved",
+    "edit": "Edit",
+    "pin": "Pin",
+    "close": "Close",
+    "dragHint": "Drag it into another app"
   }
 }

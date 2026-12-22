@@ -185,6 +185,12 @@
       "title": "Scrivania",
       "label": "Nascondi le icone della scrivania durante la cattura",
       "footer": "Lascia le icone fuori dalle catture a schermo intero. La tua scrivania non cambia."
+    },
+    "showCapture": {
+      "label": "Mostra la cattura in",
+      "editor": "Editor",
+      "thumbnail": "Miniatura",
+      "footer": "La miniatura appare in un angolo dello schermo senza interromperti. Trascinala in un’altra app, oppure ignorala e sparisce dopo qualche secondo."
     }
   },
   "overlay": {
@@ -378,5 +384,15 @@
     "scrollHint": "Scorri lentamente dentro la cornice",
     "scrollProgress": "{height} px catturati · continua",
     "scrollLost": "Troppo veloce. Torna un po’ su"
+  },
+  "thumbnail": {
+    "copy": "Copia",
+    "copied": "Copiata",
+    "save": "Salva",
+    "saved": "Salvata",
+    "edit": "Modifica",
+    "pin": "Fissa",
+    "close": "Chiudi",
+    "dragHint": "Trascinala in un’altra app"
   }
 }

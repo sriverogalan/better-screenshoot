@@ -28,6 +28,9 @@ export interface CaptureRecord {
 
 export type SystemCaptureMode = "independent" | "replace_system";
 
+/** Where a capture goes once it is taken. */
+export type AfterCapture = "editor" | "thumbnail";
+
 export interface AppSettings {
   save_directory: string;
   auto_copy: boolean;
@@ -42,6 +45,8 @@ export interface AppSettings {
   hide_desktop_icons: boolean;
   /** Look for a new version on GitHub at start and once a day. Never installs by itself. */
   check_updates_automatically: boolean;
+  /** Open each capture in the editor, or show it as a floating thumbnail. */
+  after_capture: AfterCapture;
 }
 
 export interface HotkeyConfig {
@@ -85,4 +90,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   capture_delay_secs: 0,
   hide_desktop_icons: false,
   check_updates_automatically: true,
+  after_capture: "editor",
 };

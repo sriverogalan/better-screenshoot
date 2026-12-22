@@ -15,11 +15,11 @@ use image::RgbaImage;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::commands::capture::{finalize_capture, library_file_path, SavedCapture};
+use crate::commands::capture::{finalize_capture, library_file_path, show_result, SavedCapture};
 use crate::display_geometry::{self, DesktopRect};
 use crate::errors::{app_error, parse_invoke_error};
 use crate::state::AppState;
-use crate::{capture_prep, capture_session, editor, native};
+use crate::{capture_prep, capture_session, native};
 
 const BAR_LABEL: &str = "recorder";
 const FRAME_LABEL: &str = "recorder-frame";
@@ -126,7 +126,7 @@ pub fn recorder_cancel() {
     }
 }
 
-/// Runs a recording from the chosen region to the editor.
+/// Runs a recording from the chosen region to the editor or the thumbnail.
 pub async fn record(app: AppHandle, kind: Kind, display_id: u32, region: Region) {
     let session = capture_session::CaptureSessionGuard::begin(&app);
     if !session.is_owner() || is_running() {
@@ -233,11 +233,12 @@ async fn run(
             )
             .await?;
             let _ = app.emit("history-changed", ());
-            if crate::shortcuts::setting(app, |settings| settings.auto_copy) {
+            let auto_copy = crate::shortcuts::setting(app, |settings| settings.auto_copy);
+            if auto_copy {
                 crate::clipboard::copy_file(app, Path::new(&record.file_path))?;
             }
             close_windows(app);
-            editor::present(app, &record)?;
+            show_result(app, &record, auto_copy, true).await?;
         }
         Kind::Scroll => {
             let stitched = tauri::async_runtime::spawn_blocking(move || {

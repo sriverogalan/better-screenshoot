@@ -79,6 +79,7 @@ Homebrew does this for you, which is why it is the recommended path.
 | **Copy text (OCR)** | Extract the text from any capture and paste it. Runs on device with macOS Vision. |
 | **Scrolling capture** | Select the content, scroll the page, press **Done**, and get one tall image. Fixed headers appear once. |
 | **GIF recording** | Select a region, press **Record**, then **Stop**. Up to one minute, saved to your history. |
+| **Floating thumbnail** | Optionally show each capture in a corner instead of opening the editor: drag it into another app, copy, edit or pin it. |
 | **Pin on screen** | Float a capture above every window as a reference while you work. |
 | **Instant editor** | Arrows, rectangles, numbered steps, text, highlight, freehand, pixelate or blur, and precise crop. |
 | **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |

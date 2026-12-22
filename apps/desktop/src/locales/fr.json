@@ -185,6 +185,12 @@
       "title": "Bureau",
       "label": "Masquer les icônes du bureau pendant la capture",
       "footer": "Laisse les icônes hors des captures plein écran. Votre bureau ne change pas."
+    },
+    "showCapture": {
+      "label": "Afficher la capture dans",
+      "editor": "Éditeur",
+      "thumbnail": "Vignette",
+      "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes."
     }
   },
   "overlay": {
@@ -378,5 +384,15 @@
     "scrollHint": "Faites défiler lentement dans le cadre",
     "scrollProgress": "{height} px capturés · continuez",
     "scrollLost": "Trop vite. Remontez un peu"
+  },
+  "thumbnail": {
+    "copy": "Copier",
+    "copied": "Copiée",
+    "save": "Enregistrer",
+    "saved": "Enregistrée",
+    "edit": "Modifier",
+    "pin": "Épingler",
+    "close": "Fermer",
+    "dragHint": "Faites-la glisser vers une autre app"
   }
 }

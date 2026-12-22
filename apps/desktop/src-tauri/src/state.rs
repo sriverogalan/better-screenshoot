@@ -13,6 +13,15 @@ pub enum SystemCaptureMode {
     ReplaceSystem,
 }
 
+/// Where a capture goes once it is taken.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AfterCapture {
+    #[default]
+    Editor,
+    Thumbnail,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HotkeyConfig {
     pub capture_area: String,
@@ -83,6 +92,8 @@ pub struct AppSettings {
     pub hide_desktop_icons: bool,
     /// Look for a new version on GitHub at start and once a day. Never installs by itself.
     pub check_updates_automatically: bool,
+    /// Open each capture in the editor, or show it as a floating thumbnail.
+    pub after_capture: AfterCapture,
 }
 
 impl Default for AppSettings {
@@ -105,6 +116,7 @@ impl Default for AppSettings {
             capture_delay_secs: 0,
             hide_desktop_icons: false,
             check_updates_automatically: true,
+            after_capture: AfterCapture::default(),
         }
     }
 }
@@ -141,6 +153,8 @@ impl<'de> Deserialize<'de> for AppSettings {
             hide_desktop_icons: bool,
             #[serde(default = "default_true")]
             check_updates_automatically: bool,
+            #[serde(default)]
+            after_capture: AfterCapture,
         }
 
         fn default_true() -> bool {
@@ -169,6 +183,7 @@ impl<'de> Deserialize<'de> for AppSettings {
             capture_delay_secs: raw.capture_delay_secs.min(crate::countdown::MAX_DELAY_SECS),
             hide_desktop_icons: raw.hide_desktop_icons,
             check_updates_automatically: raw.check_updates_automatically,
+            after_capture: raw.after_capture,
         })
     }
 }
@@ -290,6 +305,17 @@ mod tests {
         let json = r#"{ "save_directory": "/tmp", "check_updates_automatically": false }"#;
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert!(!settings.check_updates_automatically);
+    }
+
+    #[test]
+    fn captures_keep_opening_the_editor_until_the_user_chooses_the_thumbnail() {
+        let json = r#"{ "save_directory": "/tmp" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert_eq!(settings.after_capture, AfterCapture::Editor);
+
+        let json = r#"{ "save_directory": "/tmp", "after_capture": "thumbnail" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert_eq!(settings.after_capture, AfterCapture::Thumbnail);
     }
 
     #[test]

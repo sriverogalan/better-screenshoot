@@ -37,6 +37,8 @@ pub struct SelectorState {
 /// and stay, dimming the screen and whatever was being recorded.
 struct Selector {
     turn: u64,
+    /// From the moment it is asked for, before it has a screen.
+    open: bool,
     state: Option<SelectorState>,
 }
 
@@ -44,18 +46,21 @@ impl Selector {
     const fn new() -> Self {
         Self {
             turn: 0,
+            open: false,
             state: None,
         }
     }
 
     fn open(&mut self) -> u64 {
         self.turn += 1;
+        self.open = true;
         self.state = None;
         self.turn
     }
 
     fn close(&mut self) {
         self.turn += 1;
+        self.open = false;
         self.state = None;
     }
 
@@ -83,6 +88,11 @@ fn selector() -> std::sync::MutexGuard<'static, Selector> {
     SELECTOR
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// `true` from the moment the selector is asked for until it is closed.
+pub fn is_open() -> bool {
+    selector().open
 }
 
 /// The display under the mouse, or the main one.
@@ -113,6 +123,7 @@ pub fn open(app: &AppHandle, tool: &str) {
         tauri::async_runtime::block_on(async move {
             capture_prep::hide_app_windows_before_capture(&app).await;
             let Some(display) = active_display(&app) else {
+                selector().close();
                 capture_prep::restore_hidden_windows(&app);
                 let _ = app.emit(
                     "capture-error",
