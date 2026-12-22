@@ -66,7 +66,7 @@ Homebrew does this for you, which is why it is the recommended path.
 
 1. **Install** with Homebrew and open Better Screenshoot (it lives in the menu bar).
 2. **Capture** a region or the full screen from the menu bar panel or with a global shortcut.
-3. **Annotate** in the editor (arrows, shapes, text, highlight, blur). **Copy** keeps the editor open, **Save** saves it to your history and closes the editor. Edits to a capture from your history are saved as a new capture.
+3. **Use the thumbnail** that appears in the corner: drag it into another app, or click **Edit** to annotate it (arrows, shapes, text, highlight, blur). In the editor, **Copy** keeps it open, **Save** saves the capture to your history and closes the editor. Edits to a capture from your history are saved as a new capture.
 4. Files land in your save folder under dated subfolders (`YYYY-MM-DD`). Browse them in **History**.
 
 ## Features
@@ -79,6 +79,7 @@ Homebrew does this for you, which is why it is the recommended path.
 | **Copy text (OCR)** | Extract the text from any capture and paste it. Runs on device with macOS Vision. |
 | **Scrolling capture** | Select the content, scroll the page, press **Done**, and get one tall image. Fixed headers appear once. |
 | **GIF recording** | Select a region, press **Record**, then **Stop**. Up to one minute, saved to your history. |
+| **Floating thumbnail** | Each capture appears in a corner: drag it into another app, copy, edit or pin it. Prefer the editor? Choose it in Settings > Capture. |
 | **Pin on screen** | Float a capture above every window as a reference while you work. |
 | **Instant editor** | Arrows, rectangles, numbered steps, text, highlight, freehand, pixelate or blur, and precise crop. |
 | **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |

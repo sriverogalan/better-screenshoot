@@ -53,6 +53,28 @@ mod macos {
         });
     }
 
+    /// Shows a window on top without taking the keyboard from the app the user is in.
+    /// Must run on the main thread.
+    pub fn show_without_focus(window: &WebviewWindow) {
+        if let Ok(pointer) = window.ns_window() {
+            // SAFETY: as above.
+            let ns_window = unsafe { &*(pointer as *const NSWindow) };
+            ns_window.orderFrontRegardless();
+        }
+    }
+
+    /// Shows a window again behind everything else, for one the user was not using.
+    pub fn show_behind(window: &WebviewWindow) {
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(pointer) = target.ns_window() {
+                // SAFETY: as above.
+                let ns_window = unsafe { &*(pointer as *const NSWindow) };
+                ns_window.orderBack(None);
+            }
+        });
+    }
+
     /// The number the window server knows a window by. Must run on the main thread.
     pub fn window_number(window: &WebviewWindow) -> Option<u32> {
         MainThreadMarker::new()?;

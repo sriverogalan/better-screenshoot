@@ -185,6 +185,12 @@
       "title": "Schreibtisch",
       "label": "Schreibtischsymbole beim Aufnehmen ausblenden",
       "footer": "Lässt die Symbole in Vollbildaufnahmen weg. Dein Schreibtisch bleibt unverändert."
+    },
+    "showCapture": {
+      "label": "Aufnahme anzeigen in",
+      "editor": "Editor",
+      "thumbnail": "Miniatur",
+      "footer": "Die Miniatur erscheint in einer Bildschirmecke, ohne dich zu unterbrechen. Zieh sie in eine andere App oder ignoriere sie, dann verschwindet sie nach ein paar Sekunden."
     }
   },
   "overlay": {
@@ -378,5 +384,15 @@
     "scrollHint": "Scrolle im Rahmen langsam nach unten",
     "scrollProgress": "{height} px erfasst · weiterscrollen",
     "scrollLost": "Zu schnell. Scrolle etwas zurück"
+  },
+  "thumbnail": {
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "save": "Sichern",
+    "saved": "Gesichert",
+    "edit": "Bearbeiten",
+    "pin": "Anheften",
+    "close": "Schließen",
+    "dragHint": "In eine andere App ziehen"
   }
 }

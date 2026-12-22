@@ -80,3 +80,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** When you edit a capture that is already in the library, the result is saved as a new capture. The original file does not change.
 - **Why:** Saving flattens the annotations into the image. Overwriting would lose the original for good.
 - **Consequences:** Fresh captures are still updated in place. If annotations become re-editable later, this can be revisited.
+
+## Captures show a floating thumbnail by default
+
+- **Date:** 2026-12-22
+- **Decision:** After a capture the app shows a floating thumbnail instead of opening the editor. This applies to new installs and to people who update. Settings > Capture brings the editor back.
+- **Why:** The thumbnail does not interrupt what you are doing, and few people would find it if it were off.
+- **Consequences:** The release notes must say that the editor no longer opens by itself and how to go back. If copying or saving fails, the editor still opens.

@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { IconFolderFilled } from "@tabler/icons-vue";
+import type { AfterCapture } from "@better-screenshoot/shared-types";
 import { useSettingsStore } from "../../stores/settings";
 import { pickDirectory } from "../../lib/tauri";
 import SettingsGroup from "../ui/SettingsGroup.vue";
@@ -21,6 +22,13 @@ const delayOptions = computed(() =>
   [0, 3, 5, 10].map((seconds) => ({
     value: String(seconds),
     label: seconds === 0 ? t("settings.captureDelay.off") : `${seconds}s`,
+  })),
+);
+
+const afterCaptureOptions = computed(() =>
+  (["thumbnail", "editor"] as const).map((value) => ({
+    value,
+    label: t(`settings.showCapture.${value}`),
   })),
 );
 
@@ -54,7 +62,17 @@ async function browseFolder() {
 </script>
 
 <template>
-  <SettingsGroup :label="t('settings.sections.afterCapture')">
+  <SettingsGroup
+    :label="t('settings.sections.afterCapture')"
+    :footer="t('settings.showCapture.footer')"
+  >
+    <SettingsRow :label="t('settings.showCapture.label')">
+      <AppSegmentedControl
+        :model-value="settings.after_capture"
+        :options="afterCaptureOptions"
+        @update:model-value="updateField('after_capture', $event as AfterCapture)"
+      />
+    </SettingsRow>
     <SettingsRow :label="t('settings.autoCopy')">
       <AppToggle
         :model-value="settings.auto_copy"

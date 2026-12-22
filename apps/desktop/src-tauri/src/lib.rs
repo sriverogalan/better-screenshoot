@@ -20,6 +20,7 @@ mod startup_window;
 mod state;
 mod system_capture;
 mod system_shortcuts;
+mod thumbnail;
 mod tray;
 mod update_guard;
 mod window_activation;
@@ -203,6 +204,11 @@ pub fn run() {
             commands::copy_text_to_clipboard,
             editor::take_pending_capture,
             editor::close_editor,
+            thumbnail::thumbnail_state,
+            thumbnail::thumbnail_ready,
+            thumbnail::close_thumbnail,
+            thumbnail::edit_thumbnail,
+            thumbnail::save_thumbnail,
             tray::dismiss_menubar_panel,
             recorder::recorder_state,
             recorder::recorder_advance,

@@ -4,7 +4,7 @@ Ideas, not promises. Nothing here is built until it ships in a release, and the 
 
 ## 0.10: daily use
 
-1. **After capture: open the editor, or only copy and save.** Then a floating thumbnail after each capture that you can drag into other apps, as macOS does.
+1. **After capture: only copy and save**, as a third choice next to the editor and the floating thumbnail.
 2. **A shortcut to copy the text or a QR code of a region**, without opening the editor.
 3. **Search the history by the text in a capture.** OCR and the database already exist; connect them. This is the feature that can set the app apart: a local, free history you can search by content.
 4. **Backgrounds:** margin, rounded corners and shadow for sharing.

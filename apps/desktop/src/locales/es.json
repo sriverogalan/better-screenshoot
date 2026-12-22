@@ -185,6 +185,12 @@
       "title": "Escritorio",
       "label": "Ocultar los iconos del escritorio al capturar",
       "footer": "Deja los iconos fuera de las capturas de pantalla completa. Tu escritorio no cambia."
+    },
+    "showCapture": {
+      "label": "Mostrar la captura en",
+      "editor": "Editor",
+      "thumbnail": "Miniatura",
+      "footer": "La miniatura aparece en una esquina de la pantalla sin interrumpirte. Arrástrala a otra app, o ignórala y se irá a los pocos segundos."
     }
   },
   "overlay": {
@@ -378,5 +384,15 @@
     "scrollHint": "Baja despacio por la página del marco",
     "scrollProgress": "{height} px capturados · sigue bajando",
     "scrollLost": "Demasiado rápido. Sube un poco"
+  },
+  "thumbnail": {
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "save": "Guardar",
+    "saved": "Guardada",
+    "edit": "Editar",
+    "pin": "Fijar",
+    "close": "Cerrar",
+    "dragHint": "Arrástrala a otra app"
   }
 }

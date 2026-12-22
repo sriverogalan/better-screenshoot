@@ -185,6 +185,12 @@
       "title": "Ambiente de trabalho",
       "label": "Ocultar os ícones do ambiente de trabalho ao capturar",
       "footer": "Deixa os ícones fora das capturas de ecrã inteiro. A sua secretária não muda."
+    },
+    "showCapture": {
+      "label": "Mostrar a captura em",
+      "editor": "Editor",
+      "thumbnail": "Miniatura",
+      "footer": "A miniatura aparece num canto do ecrã sem o interromper. Arraste-a para outra app, ou ignore-a e ela desaparece após alguns segundos."
     }
   },
   "overlay": {
@@ -378,5 +384,15 @@
     "scrollHint": "Desça devagar dentro da moldura",
     "scrollProgress": "{height} px capturados · continue",
     "scrollLost": "Demasiado rápido. Suba um pouco"
+  },
+  "thumbnail": {
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "save": "Guardar",
+    "saved": "Guardada",
+    "edit": "Editar",
+    "pin": "Fixar",
+    "close": "Fechar",
+    "dragHint": "Arraste-a para outra app"
   }
 }
