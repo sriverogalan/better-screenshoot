@@ -459,6 +459,28 @@ fn text_drawn_a_little_differently_joins_exactly() {
     assert_exact(&PAGES, &["wheel"], &["antialiasing"]);
 }
 
+/// A real screen adds a little noise to flat colours. Taken from a live capture of 0.10.0.
+#[test]
+fn flat_bands_with_nothing_else_join_exactly() {
+    let band = |row: u32| hsl(row / 60 % 12 * 30, 0.8);
+    let frame = |top: u32, noise: u32| {
+        RgbaImage::from_fn(300, 500, |x, y| {
+            let shake = |channel: u32| (hash(noise * 7_919 + y * 911 + x * 3 + channel) % 3) as u8;
+            let [r, g, b] = band(top + y);
+            Rgba([r - shake(0), g - shake(1), b - shake(2), 255])
+        })
+    };
+    for steps in [&[20, 40][..], &[40, 20, 20], &[7, 33, 90]] {
+        let mut top = 38;
+        let mut stitcher = ScrollStitcher::new(frame(top, 0));
+        for (index, step) in steps.iter().cycle().take(24).enumerate() {
+            top += step;
+            let outcome = stitcher.push(&frame(top, index as u32 + 1));
+            assert_eq!(outcome, PushOutcome::Appended(*step as usize), "frame {index}");
+        }
+    }
+}
+
 #[test]
 fn a_jump_past_the_view_is_reported() {
     for name in ["code", "article", "hue rows"] {

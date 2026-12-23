@@ -253,6 +253,7 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
     if detailed.len() < MIN_EVIDENCE {
         return Shift::Unknown;
     }
+    let detailed = with_row_above(&detailed, top);
 
     let unpainted = unpainted_rows(old);
     // Nothing moved and only blank rows changed. The rows that stayed are the proof.
@@ -332,6 +333,7 @@ fn best_shift(
     let shown: Vec<usize> = (top..bottom)
         .filter(|&row| !skipped[row] && has_detail(old, row, columns))
         .collect();
+    let shown = with_row_above(&shown, top);
     // Up by nearly a whole view leaves too few rows to tell it from a jump.
     let up = (1..(bottom - top) * 3 / 4).any(|shift| {
         total_error(&narrow_new, &narrow_old, shift, &shown, bottom, down * UP).is_some()
@@ -484,6 +486,19 @@ fn score(
         rows += 1.0;
     }
     Some(total / rows)
+}
+
+/// The same rows, each with the one above it. The first row of a flat band looks like all the
+/// rows of that band, so alone it fits many moves; with the last row of the band before, one.
+fn with_row_above(detailed: &[usize], top: usize) -> Vec<usize> {
+    let mut rows = Vec::with_capacity(detailed.len() * 2);
+    for &row in detailed {
+        if row > top && rows.last().map_or(true, |&last| last < row - 1) {
+            rows.push(row - 1);
+        }
+        rows.push(row);
+    }
+    rows
 }
 
 /// A row is evidence when it has contrast along itself or against the row above it.
