@@ -72,6 +72,7 @@ pub async fn run_countdown(app: &AppHandle, secs: u32) -> CountdownOutcome {
     // A window that fades out was still faintly visible in the picture.
     crate::native::disable_window_animation(&window);
 
+    crate::native::make_non_activating(&window);
     crate::native::raise_above_everything(&window);
     let _ = window.show();
 
