@@ -152,7 +152,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           # Tauri bundles the DMG using the productName with spaces replaced by dots,
           # e.g. "Better Screenshoot" -> Better.Screenshoot_<version>_aarch64.dmg
-          DMG_URL_ARM="https://github.com/sriverogalan/better-screenshoot/releases/download/${GITHUB_REF_NAME}/Better.Screenshoot_${VERSION}_aarch64.dmg"
+          DMG_URL_ARM="https://github.com/sriverogalan/better-screenshot/releases/download/${GITHUB_REF_NAME}/Better.Screenshoot_${VERSION}_aarch64.dmg"
           curl -fL -o "$RUNNER_TEMP/release-arm.dmg" "$DMG_URL_ARM"
           SHA256_ARM=$(shasum -a 256 "$RUNNER_TEMP/release-arm.dmg" | awk '{print $1}')
 

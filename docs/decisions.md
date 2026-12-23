@@ -87,3 +87,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** After a capture the app shows a floating thumbnail instead of opening the editor. This applies to new installs and to people who update. Settings > Capture brings the editor back.
 - **Why:** The thumbnail does not interrupt what you are doing, and few people would find it if it were off.
 - **Consequences:** The release notes must say that the editor no longer opens by itself and how to go back. If copying or saving fails, the editor still opens.
+
+## The GitHub repository is called better-screenshot
+
+- **Date:** 2026-12-23 (addresses updated in 0.10.2)
+- **Decision:** The repository moved from `sriverogalan/better-screenshoot` to `sriverogalan/better-screenshot`, and every address points to the new name. The app, the cask, the bundle identifier, the CLI and the Raycast extension keep their names.
+- **Why:** GitHub only redirects the old address while nobody uses that name.
+- **Consequences:** Never create a repository with the old name. Copies of the app up to 0.10.1 look for updates at the old address and would stop finding them.
