@@ -22,7 +22,6 @@ Ideas, not promises. Nothing here is built until it ships in a release, and the 
 - Turn on a strict CSP only once CI has a startup test.
 - Backgrounds apply only to Copy and Save as… until annotations can be re-edited, because Save flattens them into the file.
 - The OCR index reads the final file again after pixelating, so hidden text never stays in the index, and the index is left out of the data backups.
-- Migrate and test the cask `postflight` before 2027-12-11.
 
 ## What not to do
 
