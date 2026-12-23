@@ -91,18 +91,21 @@ pub fn restore_hidden_windows(app: &AppHandle) {
     }
 }
 
-/// The capture went to the thumbnail, so the windows that were open come back: in front if
-/// the user was in one of them, and otherwise behind the app they are using.
-pub fn return_hidden_windows(app: &AppHandle) {
+/// The user is back to what they were doing, so the windows that were open come back: in
+/// front if the user was in one of them, and otherwise behind the app they are using.
+/// Returns `true` if the user is back in one of them.
+pub fn return_hidden_windows(app: &AppHandle) -> bool {
     if USER_WAS_IN_APP.load(Ordering::SeqCst) {
+        let any = has_hidden_windows();
         restore_hidden_windows(app);
-        return;
+        return any;
     }
     for label in std::mem::take(&mut *hidden()) {
         if let Some(window) = app.get_webview_window(label) {
             crate::native::show_behind(&window);
         }
     }
+    false
 }
 
 /// The editor replaces whatever it was showing, so it is no longer waiting to come back.
