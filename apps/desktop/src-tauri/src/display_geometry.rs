@@ -15,6 +15,12 @@ pub struct DesktopRect {
     pub height: f64,
 }
 
+impl std::fmt::Display for DesktopRect {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}x{} at {},{}", self.width, self.height, self.x, self.y)
+    }
+}
+
 impl DesktopRect {
     pub fn contains(&self, x: f64, y: f64) -> bool {
         x >= self.x && x < self.x + self.width && y >= self.y && y < self.y + self.height
@@ -69,6 +75,14 @@ pub fn monitor_under_cursor(app: &AppHandle) -> Option<Monitor> {
         .ok()?
         .into_iter()
         .find(|monitor| monitor_bounds(monitor).contains(x, y))
+}
+
+/// The size and place of the display under the mouse, for the log.
+pub fn describe_display_under_cursor(app: &AppHandle) -> String {
+    monitor_under_cursor(app).map_or_else(
+        || "no known display".into(),
+        |monitor| monitor_bounds(&monitor).to_string(),
+    )
 }
 
 /// Finds the monitor for a position expressed in its own monitor's scale (tray icon rects

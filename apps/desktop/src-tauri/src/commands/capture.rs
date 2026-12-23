@@ -154,6 +154,12 @@ pub(crate) async fn finalize_capture(
     image: CaptureImage,
 ) -> Result<SavedCapture, String> {
     let (auto_copy, auto_save) = setting(app, |settings| (settings.auto_copy, settings.auto_save));
+    crate::app_trace!(
+        "captured {}x{} pixels, mouse on the display of {}",
+        image.width,
+        image.height,
+        crate::display_geometry::describe_display_under_cursor(app)
+    );
 
     let mut saved = None;
     if auto_save {
