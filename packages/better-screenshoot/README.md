@@ -1,6 +1,6 @@
 # Better Screenshoot
 
-Control [Better Screenshoot](https://github.com/sriverogalan/better-screenshoot) from Raycast.
+Control [Better Screenshoot](https://github.com/sriverogalan/better-screenshot) from Raycast.
 
 > **This extension does not include the app.** Raycast installs only these commands. You also need Better Screenshoot on your Mac (free download).
 
@@ -12,7 +12,7 @@ From the Raycast Store, or via **Import Extension** during local development (se
 
 ### 2. Install Better Screenshoot
 
-Download and install the desktop app from the [latest release](https://github.com/sriverogalan/better-screenshoot/releases/latest):
+Download and install the desktop app from the [latest release](https://github.com/sriverogalan/better-screenshot/releases/latest):
 
 1. Open the `.dmg` and drag **Better Screenshoot** to **Applications**.
 2. Open the app. If macOS blocks it, right-click → **Open** (unsigned build).

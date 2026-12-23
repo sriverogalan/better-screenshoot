@@ -1,6 +1,8 @@
 //! The floating thumbnail: a small preview of the capture just taken, in a corner of the
 //! screen, with what people usually do next. It leaves by itself after a few seconds.
 //!
+//! It follows the mouse to another display, so it is always where the user is.
+//!
 //! There is one at a time. It never takes the keyboard when it appears, and it stays out
 //! of the next capture: [`capture_prep`] hides it and [`watch`] brings it back once no
 //! capture is running.
@@ -28,6 +30,9 @@ const READY_TIMEOUT: Duration = Duration::from_secs(2);
 /// Choosing a region and recording it are two steps with a gap in between. The thumbnail
 /// waits this long without a capture, so it does not flash in that gap.
 const QUIET_BEFORE_SHOWING: Duration = Duration::from_millis(200);
+/// The mouse has to stay this long on another display before the thumbnail goes there, so
+/// that crossing the edge by accident does not take it away.
+const SETTLED_ON_DISPLAY: Duration = Duration::from_millis(300);
 /// Longest side of the image that follows the mouse while dragging. macOS draws it at
 /// its real size, and a whole capture would cover the screen.
 const DRAG_ICON_SIDE: u32 = 180;
@@ -115,19 +120,28 @@ pub async fn present(app: &AppHandle, capture: &SavedCapture, expires: bool) -> 
         }
     };
 
-    if let Some(monitor) = display_geometry::monitor_under_cursor(app)
+    let area = display_geometry::monitor_under_cursor(app)
         .or_else(|| window.primary_monitor().ok().flatten())
-    {
-        let (x, y) = corner_origin(SIZE, display_geometry::monitor_work_area(&monitor));
-        let _ = display_geometry::set_window_origin(&window, x, y);
+        .map(|monitor| display_geometry::monitor_work_area(&monitor));
+    match area {
+        Some(area) => place(&window, area),
+        None => crate::app_warn!("thumbnail: there is no display to put it on"),
     }
     native::disable_window_animation(&window);
     native::make_non_activating(&window);
     native::raise_above_everything(&window);
     capture_prep::return_hidden_windows(app);
 
-    tauri::async_runtime::spawn(watch(app.clone(), window, expires));
+    tauri::async_runtime::spawn(watch(app.clone(), window, area, expires));
     Ok(())
+}
+
+fn place(window: &WebviewWindow, area: DesktopRect) {
+    let (x, y) = corner_origin(SIZE, area);
+    match display_geometry::set_window_origin(window, x, y) {
+        Ok(()) => crate::app_trace!("thumbnail: placed in the usable area of {area}"),
+        Err(error) => crate::app_warn!("thumbnail: could not be placed: {error}"),
+    }
 }
 
 /// Bottom right of the usable area, clear of the Dock.
@@ -193,13 +207,52 @@ impl Pointer {
     }
 }
 
+/// Decides when the thumbnail goes to the display where the mouse is.
+struct Follower {
+    /// Usable area of the display the thumbnail is on.
+    area: Option<DesktopRect>,
+    /// Another one the mouse is on, and for how long.
+    next: Option<(DesktopRect, Duration)>,
+}
+
+impl Follower {
+    fn new(area: Option<DesktopRect>) -> Self {
+        Self { area, next: None }
+    }
+
+    /// The area to move to, once the mouse has settled there. `under_mouse` is `None` when
+    /// it is unknown or the thumbnail must stay where it is.
+    fn tick(&mut self, under_mouse: Option<DesktopRect>, elapsed: Duration) -> Option<DesktopRect> {
+        let Some(area) = under_mouse.filter(|area| Some(*area) != self.area) else {
+            self.next = None;
+            return None;
+        };
+        let settled = match self.next {
+            Some((next, time)) if next == area => time + elapsed,
+            _ => Duration::ZERO,
+        };
+        if settled < SETTLED_ON_DISPLAY {
+            self.next = Some((area, settled));
+            return None;
+        }
+        *self = Self::new(Some(area));
+        Some(area)
+    }
+}
+
 /// `true` while a capture is being prepared or taken.
 fn capture_in_progress() -> bool {
     capture_session::is_active() || region_selector::is_open()
 }
 
 /// Shows the thumbnail when nothing is being captured, and closes it when its time is up.
-async fn watch(app: AppHandle, window: WebviewWindow, expires: bool) {
+async fn watch(
+    app: AppHandle,
+    window: WebviewWindow,
+    area: Option<DesktopRect>,
+    expires: bool,
+) {
+    let mut follower = Follower::new(area);
     let mut lifetime = Lifetime(TIME_ON_SCREEN);
     let mut pointer = Pointer::default();
     let mut waited = Duration::ZERO;
@@ -225,6 +278,19 @@ async fn watch(app: AppHandle, window: WebviewWindow, expires: bool) {
         }
 
         note_where_the_user_is(&app, &window);
+        // In the middle of a click or a drag it stays under the mouse.
+        let under_mouse = if native::mouse_button_is_down() {
+            None
+        } else {
+            display_geometry::monitor_under_cursor(&app)
+                .map(|monitor| display_geometry::monitor_work_area(&monitor))
+        };
+        if let Some(area) = follower.tick(under_mouse, elapsed) {
+            place(&window, area);
+            // The user has not seen it there yet, and the mouse may already be in that corner.
+            lifetime = Lifetime(TIME_ON_SCREEN);
+            pointer = Pointer::default();
+        }
         // The page cannot tell: a webview gets no hover events in an inactive app.
         let attention = if !visible || native::mouse_button_is_down() {
             Attention::Paused
@@ -386,6 +452,46 @@ mod tests {
         assert!(pointer.is_over((121.0, 120.0), bounds), "it moved");
         assert!(pointer.is_over((121.0, 120.0), bounds), "and stays over it");
         assert!(!pointer.is_over((10.0, 10.0), bounds));
+    }
+
+    const LAPTOP: DesktopRect = DesktopRect {
+        x: 0.0,
+        y: 33.0,
+        width: 1728.0,
+        height: 1084.0,
+    };
+    const EXTERNAL: DesktopRect = DesktopRect {
+        x: -336.0,
+        y: -1415.0,
+        width: 2560.0,
+        height: 1415.0,
+    };
+
+    #[test]
+    fn it_follows_a_mouse_that_settles_on_another_display() {
+        let mut follower = Follower::new(Some(LAPTOP));
+        assert_eq!(follower.tick(Some(LAPTOP), TICK), None);
+        for _ in 0..3 {
+            assert_eq!(follower.tick(Some(EXTERNAL), TICK), None);
+        }
+        assert_eq!(follower.tick(Some(EXTERNAL), TICK), Some(EXTERNAL));
+        assert_eq!(follower.tick(Some(EXTERNAL), SECOND), None, "it is there");
+        follower.tick(Some(LAPTOP), TICK);
+        assert_eq!(follower.tick(Some(LAPTOP), SECOND), Some(LAPTOP), "and back");
+    }
+
+    #[test]
+    fn crossing_the_edge_or_dragging_does_not_move_it() {
+        let mut follower = Follower::new(Some(LAPTOP));
+        for _ in 0..10 {
+            assert_eq!(follower.tick(Some(EXTERNAL), TICK), None);
+            assert_eq!(follower.tick(Some(EXTERNAL), TICK), None);
+            assert_eq!(follower.tick(Some(LAPTOP), TICK), None);
+        }
+        for _ in 0..10 {
+            assert_eq!(follower.tick(Some(EXTERNAL), TICK), None);
+            assert_eq!(follower.tick(None, SECOND), None, "button down");
+        }
     }
 
     #[test]

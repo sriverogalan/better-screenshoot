@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO="${GITHUB_REPO:-sriverogalan/better-screenshoot}"
+REPO="${GITHUB_REPO:-sriverogalan/better-screenshot}"
 # The updater key the app trusts (see docs/signing.md). Never the old copy in .tauri/.
 KEY_PATH="${TAURI_SIGNING_PRIVATE_KEY_PATH:-$HOME/.tauri/better-screenshoot.key}"
 KEY_PASSWORD_FILE="$HOME/.better-screenshoot-signing/updater/password.txt"

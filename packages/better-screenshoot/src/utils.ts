@@ -4,7 +4,7 @@ import { showHUD, showToast, Toast } from "@raycast/api";
 
 const execFileAsync = promisify(execFile);
 
-const DOWNLOAD_URL = "https://github.com/sriverogalan/better-screenshoot/releases/latest";
+const DOWNLOAD_URL = "https://github.com/sriverogalan/better-screenshot/releases/latest";
 
 export async function runBetterScreenshootAction(action: string, successMessage: string): Promise<void> {
   const url = `betterscreenshoot://${action}`;

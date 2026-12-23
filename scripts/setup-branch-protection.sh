@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="${GITHUB_REPO:-sriverogalan/better-screenshoot}"
+REPO="${GITHUB_REPO:-sriverogalan/better-screenshot}"
 BRANCHES=("main" "develop")
 
 if ! command -v gh >/dev/null 2>&1; then

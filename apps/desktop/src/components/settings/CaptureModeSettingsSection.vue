@@ -138,8 +138,9 @@ async function restoreSystemCaptures() {
   await applyCaptureMode("independent");
 }
 
+/** Puts macOS back in line with the mode the user chose, without changing that mode. */
 async function repairDrift() {
-  await applyCaptureMode("independent");
+  await applyCaptureMode(currentMode.value);
 }
 
 async function repairScreenRecordingPermission() {
