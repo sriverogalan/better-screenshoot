@@ -319,6 +319,10 @@ fn detect_drift(
     (true, message_code)
 }
 
+fn can_restore(mode: SystemCaptureMode, has_backup: bool) -> bool {
+    has_backup || mode == SystemCaptureMode::ReplaceSystem
+}
+
 #[cfg(target_os = "macos")]
 pub fn build_status(
     app_data_dir: &Path,
@@ -336,7 +340,7 @@ pub fn build_status(
         mode: settings.system_capture_mode,
         effective_mode,
         drift_detected,
-        can_restore: has_backup || settings.system_capture_mode == SystemCaptureMode::ReplaceSystem,
+        can_restore: can_restore(settings.system_capture_mode, has_backup),
         system_shortcuts,
         app_hotkeys: settings.hotkeys.clone(),
         message_code,
@@ -346,37 +350,76 @@ pub fn build_status(
 #[cfg(target_os = "macos")]
 fn disable_system_shortcuts(
     app_data_dir: &Path,
+    plist: &Path,
     app_hotkeys: AppHotkeysBackup,
     previous_mode: SystemCaptureMode,
 ) -> Result<(), String> {
-    let plist = symbolic_hotkeys_plist()?;
     let mut system_entries = HashMap::new();
-
     for hotkey in SCREENSHOT_HOTKEYS {
-        let existed = hotkey_exists(&plist, hotkey.id);
-        let enabled = read_hotkey_enabled(&plist, hotkey.id)?;
         system_entries.insert(
             hotkey.id.to_string(),
-            HotkeyBackupEntry { existed, enabled },
+            HotkeyBackupEntry {
+                existed: hotkey_exists(plist, hotkey.id),
+                enabled: read_hotkey_enabled(plist, hotkey.id)?,
+            },
         );
+    }
 
-        if existed {
-            set_hotkey_enabled(&plist, hotkey.id, false)?;
+    write_backup(
+        app_data_dir,
+        &HotkeyBackupV1 {
+            version: BACKUP_VERSION,
+            created_at: Utc::now().to_rfc3339(),
+            system_entries,
+            app_hotkeys,
+            previous_mode,
+        },
+    )?;
+    turn_off_system_shortcuts(plist)
+}
+
+#[cfg(target_os = "macos")]
+fn turn_off_system_shortcuts(plist: &Path) -> Result<(), String> {
+    for hotkey in SCREENSHOT_HOTKEYS {
+        if hotkey_exists(plist, hotkey.id) {
+            set_hotkey_enabled(plist, hotkey.id, false)?;
         } else {
             create_disabled_hotkey(hotkey.id, hotkey.parameters)?;
         }
     }
+    Ok(())
+}
 
-    let backup = HotkeyBackupV1 {
-        version: BACKUP_VERSION,
-        created_at: Utc::now().to_rfc3339(),
-        system_entries,
-        app_hotkeys,
-        previous_mode,
-    };
+/// Something outside the app turned the macOS shortcuts back on while the app replaces them.
+/// macOS wins when both are active, so they are turned off again. The first backup is kept:
+/// it holds what the user had before the app changed anything.
+#[cfg(target_os = "macos")]
+fn reclaim_system_shortcuts(app_data_dir: &Path, plist: &Path) -> Result<bool, String> {
+    if !primary_system_shortcuts_enabled(plist)? {
+        return Ok(false);
+    }
 
-    write_backup(app_data_dir, &backup)?;
-    apply_hotkey_changes()
+    if read_backup_file(app_data_dir)?.is_some() {
+        turn_off_system_shortcuts(plist)?;
+    } else {
+        let defaults = default_app_hotkeys();
+        disable_system_shortcuts(
+            app_data_dir,
+            plist,
+            AppHotkeysBackup {
+                capture_area: defaults.capture_area,
+                capture_screen: defaults.capture_screen,
+            },
+            SystemCaptureMode::Independent,
+        )?;
+    }
+    Ok(true)
+}
+
+/// Whether the app may correct the macOS shortcuts by itself when it starts. In independent
+/// mode without a backup it was not the app that turned them off, so they stay as they are.
+pub fn should_repair_at_start(status: &SystemCaptureStatus) -> bool {
+    status.drift_detected && status.can_restore
 }
 
 #[cfg(target_os = "macos")]
@@ -472,6 +515,13 @@ pub fn apply_mode(
                     settings: settings.clone(),
                 });
             }
+        } else if reclaim_system_shortcuts(app_data_dir, &symbolic_hotkeys_plist()?)? {
+            apply_hotkey_changes()?;
+            return Ok(SystemCaptureModeResult {
+                message_code: "systemCapturesReplaced".into(),
+                status: build_status(app_data_dir, settings)?,
+                settings: settings.clone(),
+            });
         }
 
         let status = build_status(app_data_dir, settings)?;
@@ -492,7 +542,13 @@ pub fn apply_mode(
                 capture_area: settings.hotkeys.capture_area.clone(),
                 capture_screen: settings.hotkeys.capture_screen.clone(),
             };
-            disable_system_shortcuts(app_data_dir, app_hotkeys, settings.system_capture_mode)?;
+            disable_system_shortcuts(
+                app_data_dir,
+                &symbolic_hotkeys_plist()?,
+                app_hotkeys,
+                settings.system_capture_mode,
+            )?;
+            apply_hotkey_changes()?;
 
             let replacement = system_replacement_hotkeys();
             settings.system_capture_mode = SystemCaptureMode::ReplaceSystem;
@@ -570,5 +626,104 @@ mod tests {
             }
             HotkeyBackupFile::V1(_) => panic!("expected legacy backup"),
         }
+    }
+
+    /// A folder with its own copy of the macOS shortcut file, never the real one.
+    fn fake_shortcuts(name: &str, enabled: bool) -> (PathBuf, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("bs-shortcuts-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let entries: String = SCREENSHOT_HOTKEYS
+            .iter()
+            .map(|hotkey| {
+                format!(
+                    "<key>{}</key><dict><key>enabled</key><{enabled}/></dict>",
+                    hotkey.id
+                )
+            })
+            .collect();
+        let plist = dir.join("hotkeys.plist");
+        std::fs::write(
+            &plist,
+            format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>AppleSymbolicHotKeys</key><dict>{entries}</dict></dict></plist>"),
+        )
+        .unwrap();
+        (dir, plist)
+    }
+
+    #[test]
+    fn reclaiming_turns_macos_shortcuts_off_and_keeps_the_first_backup() {
+        let (dir, plist) = fake_shortcuts("reclaim", true);
+        let own = AppHotkeysBackup {
+            capture_area: "Command+Shift+9".into(),
+            capture_screen: "Command+Shift+8".into(),
+        };
+        disable_system_shortcuts(&dir, &plist, own, SystemCaptureMode::Independent).unwrap();
+        for hotkey in SCREENSHOT_HOTKEYS {
+            set_hotkey_enabled(&plist, hotkey.id, true).unwrap();
+        }
+        // Differs from the backup, so writing a new one would be noticed.
+        set_hotkey_enabled(&plist, 29, false).unwrap();
+
+        assert!(reclaim_system_shortcuts(&dir, &plist).unwrap());
+
+        for hotkey in SCREENSHOT_HOTKEYS {
+            assert!(!read_hotkey_enabled(&plist, hotkey.id).unwrap());
+        }
+        let backup = read_backup_file(&dir).unwrap().unwrap();
+        assert_eq!(backup.app_hotkeys.capture_area, "Command+Shift+9");
+        assert!(backup.system_entries["29"].enabled);
+        assert!(!reclaim_system_shortcuts(&dir, &plist).unwrap());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn reclaiming_without_a_backup_writes_one() {
+        let (dir, plist) = fake_shortcuts("no-backup", true);
+        assert!(reclaim_system_shortcuts(&dir, &plist).unwrap());
+        assert!(!primary_system_shortcuts_enabled(&plist).unwrap());
+        assert!(read_backup_file(&dir).unwrap().unwrap().system_entries["30"].enabled);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn start_only_repairs_what_the_app_changed() {
+        let status = |mode, effective_mode, has_backup| SystemCaptureStatus {
+            mode,
+            effective_mode,
+            drift_detected: detect_drift(mode, effective_mode, has_backup).0,
+            can_restore: can_restore(mode, has_backup),
+            system_shortcuts: vec![],
+            app_hotkeys: HotkeyConfig::default(),
+            message_code: None,
+        };
+        use SystemCaptureMode::{Independent, ReplaceSystem};
+
+        assert!(should_repair_at_start(&status(
+            ReplaceSystem,
+            Independent,
+            true
+        )));
+        assert!(should_repair_at_start(&status(
+            ReplaceSystem,
+            Independent,
+            false
+        )));
+        assert!(should_repair_at_start(&status(
+            Independent,
+            ReplaceSystem,
+            true
+        )));
+        // Turned off by the user or another app.
+        assert!(!should_repair_at_start(&status(
+            Independent,
+            ReplaceSystem,
+            false
+        )));
+        assert!(!should_repair_at_start(&status(
+            ReplaceSystem,
+            ReplaceSystem,
+            true
+        )));
     }
 }

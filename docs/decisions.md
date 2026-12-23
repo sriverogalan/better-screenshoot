@@ -94,3 +94,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** The repository moved from `sriverogalan/better-screenshoot` to `sriverogalan/better-screenshot`, and every address points to the new name. The app, the cask, the bundle identifier, the CLI and the Raycast extension keep their names.
 - **Why:** GitHub only redirects the old address while nobody uses that name.
 - **Consequences:** Never create a repository with the old name. Copies of the app up to 0.10.1 look for updates at the old address and would stop finding them.
+
+## In replace mode, the app's shortcuts win over the macOS ones
+
+- **Date:** 2026-12-23
+- **Decision:** When the user chose to replace the macOS captures and ⌘⇧3 or ⌘⇧4 is active again in macOS, the app turns them off at start without asking. In independent mode it only turns them back on if it has the backup that shows it turned them off.
+- **Why:** macOS wins when both are active, so the app stopped capturing with its own shortcuts. A test copy in independent mode had turned them on for the installed app.
+- **Consequences:** To get the macOS shortcuts back, change the capture mode in Settings; turning them on in System Settings lasts until the app next starts. They stay off while the app is closed.
