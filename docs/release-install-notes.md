@@ -1,6 +1,6 @@
 ## Get started (macOS)
 
-Full guide: https://github.com/sriverogalan/better-screenshoot#install
+Full guide: https://github.com/sriverogalan/better-screenshot#install
 
 This build is **not** signed with an Apple Developer certificate. Install via Homebrew to avoid macOS security warnings automatically.
 
