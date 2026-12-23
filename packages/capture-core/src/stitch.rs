@@ -8,8 +8,11 @@
 //! * Rows that did not change between both frames at the same position (a sticky header,
 //!   a sticky footer, blank margins) are left out of the comparison.
 //! * Only rows with detail are scored. Blank rows match everywhere, so they prove nothing.
-//! * Columns that never changed (a fixed sidebar) are ignored, and the few worst columns
-//!   are dropped, so a scroll bar cannot spoil a good match.
+//! * Columns that never changed (a fixed sidebar) are ignored, and so is the right edge,
+//!   where the scroll bar is.
+//! * Choosing a move takes every column and row left. On flat rows with a short label, a few
+//!   columns and the edges between rows are all that tells one move from another. Only to
+//!   decide whether the chosen move is good enough are the few worst columns dropped.
 //! * Browsers show blank bands while they catch up with a scroll. A band that was blank
 //!   does not count against a match, and the rows painted later replace it.
 
@@ -19,16 +22,31 @@ use image::{Rgba, RgbaImage};
 const COLUMNS: usize = 64;
 /// Mean difference (0..=255) under which two values are the same content.
 const TOLERANCE: f32 = 3.0;
+/// The same for a frame that did not move at all.
+const IN_PLACE: f32 = 0.5;
 /// Difference at which a row counts as changed between two frames.
 const CHANGED: f32 = 1.5;
 /// Contrast a row needs, against itself or its neighbour, to be used as evidence.
 const DETAIL: f32 = 2.0;
 /// Detailed rows needed before a match is believed.
 const MIN_EVIDENCE: usize = 6;
-/// Detailed rows scored per candidate. More than this only costs time.
+/// Detailed rows scored to accept a move. More than this only costs time.
 const MAX_SAMPLES: usize = 160;
-/// Share of the worst columns ignored per row (scroll bars, carets, small animations).
+/// Share of the worst columns ignored per row (scroll bars, carets, small animations) when
+/// deciding whether the best move is good enough.
 const TRIMMED: f32 = 0.12;
+/// Columns at the right edge, where the scroll bar is, that are not compared.
+const EDGE: usize = 3;
+/// Difference added to every move, shared by the rows compared. A few rows that match by
+/// chance must not beat many that match almost exactly.
+const DOUBT: f32 = 5.0;
+/// Share of the error of staying put under which a move is believed instead.
+const STILL: f32 = 0.6;
+/// Share of the error of the best move down under which a move up is believed instead.
+const UP: f32 = 0.5;
+/// Most that one column of a row counts against a move. A scroll bar in the middle of the
+/// region differs a lot in one column; a wrong label, less but in more rows.
+const CAP: f32 = 32.0;
 /// Share of the frame a blank run must cover to be taken for content not painted yet.
 const UNPAINTED: usize = 8;
 /// Tallest image produced, in pixels. Past this, editors and browsers stop coping.
@@ -235,6 +253,7 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
     if detailed.len() < MIN_EVIDENCE {
         return Shift::Unknown;
     }
+    let detailed = with_row_above(&detailed, top);
 
     let unpainted = unpainted_rows(old);
     // Nothing moved and only blank rows changed. The rows that stayed are the proof.
@@ -251,27 +270,32 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
         return Shift::Repainted;
     }
 
+    let columns = match columns.partition_point(|&column| column < COLUMNS - EDGE) {
+        0 => columns,
+        inner => columns[..inner].to_vec(),
+    };
     let mut keep = columns.len() - (columns.len() as f32 * TRIMMED) as usize;
     keep = keep.max(1);
 
-    // Staying put must be beaten clearly: a caret or a spinner is not a scroll.
-    let still = score(old, new, 0, &detailed, bottom, &columns, keep);
-    if still.is_some_and(|error| error < 0.5) {
-        return Shift::None;
+    // A blank band at the bottom is where rows are painted last: it says nothing yet.
+    let mut pending = vec![false; height];
+    for row in (0..height).rev().take_while(|&row| unpainted[row]) {
+        pending[row] = true;
     }
-
-    let nothing = vec![false; height];
-    match best_shift(old, new, &detailed, &nothing, top, bottom, &columns, keep, still) {
+    match best_shift(old, new, &detailed, &pending, top, bottom, &columns, keep) {
         None if unpainted.contains(&true) => {
-            best_shift(old, new, &detailed, &unpainted, top, bottom, &columns, keep, still)
+            best_shift(old, new, &detailed, &unpainted, top, bottom, &columns, keep)
         }
         found => found,
     }
-    .map_or(Shift::Unknown, Shift::Down)
+    .map_or(Shift::Unknown, |shift| match shift {
+        0 => Shift::None,
+        rows => Shift::Down(rows),
+    })
 }
 
-/// The move that explains `new` best, if any explains it well. Rows of `old` marked in
-/// `skipped` are not compared.
+/// The move that explains `new` best, if any explains it well; 0 is staying put. Rows of
+/// `old` marked in `skipped` are not compared. A move back up adds nothing, so it is 0 too.
 #[allow(clippy::too_many_arguments)]
 fn best_shift(
     old: &[Signature],
@@ -282,35 +306,49 @@ fn best_shift(
     bottom: usize,
     columns: &[usize],
     keep: usize,
-    still: Option<f32>,
 ) -> Option<usize> {
-    let mut best: Option<(usize, f32)> = None;
-    let mut rows = Vec::with_capacity(detailed.len());
+    let (narrow_old, narrow_new) = (only(old, columns), only(new, columns));
+    let shared = |shift: usize| -> Vec<usize> {
+        detailed
+            .iter()
+            .copied()
+            .filter(|row| row + shift >= bottom || !skipped[row + shift])
+            .collect()
+    };
+    // Staying put must be beaten clearly: something that plays in place is not a scroll.
+    let still = total_error(&narrow_old, &narrow_new, 0, &shared(0), bottom, f32::MAX);
+    let doubt = DOUBT / shared(0).len() as f32;
+    let mut best = still.map(|error| (0, doubt + (error - doubt) * STILL));
     for shift in 1..bottom.saturating_sub(top) {
-        rows.clear();
-        rows.extend(
-            detailed
-                .iter()
-                .copied()
-                .filter(|row| row + shift >= bottom || !skipped[row + shift]),
-        );
-        let Some(error) = score(old, new, shift, &rows, bottom, columns, keep) else {
-            continue;
-        };
-        // Strictly better: on repeated content the shortest move that fits wins.
-        if best.map_or(true, |(_, current)| error < current - 0.05) {
+        // On repeated content the shortest move that fits wins: it shares the most rows.
+        let most = best.map_or(f32::MAX, |(_, error)| error);
+        let rows = shared(shift);
+        if let Some(error) = total_error(&narrow_old, &narrow_new, shift, &rows, bottom, most) {
             best = Some((shift, error));
         }
     }
 
-    match best {
-        Some((shift, error))
-            if error <= TOLERANCE && still.map_or(true, |still| error < still * 0.6) =>
-        {
-            Some(shift)
-        }
-        _ => None,
+    // On repeated rows a move up also looks like some move down. Equally good, down wins.
+    let down = best.map_or(f32::MAX, |(_, error)| error);
+    let shown: Vec<usize> = (top..bottom)
+        .filter(|&row| !skipped[row] && has_detail(old, row, columns))
+        .collect();
+    let shown = with_row_above(&shown, top);
+    // Up by nearly a whole view leaves too few rows to tell it from a jump.
+    let up = (1..(bottom - top) * 3 / 4).any(|shift| {
+        total_error(&narrow_new, &narrow_old, shift, &shown, bottom, down * UP).is_some()
+            && score(new, old, shift, &shown, bottom, columns, keep)
+                .is_some_and(|error| error <= TOLERANCE)
+    });
+    if up {
+        return Some(0);
     }
+
+    let (shift, _) = best?;
+    let error = score(old, new, shift, &shared(shift), bottom, columns, keep)?;
+    // Barely moving is not the same as fitting nowhere, which the user has to know about.
+    let allowed = if shift == 0 { IN_PLACE } else { TOLERANCE };
+    (error <= allowed).then_some(shift)
 }
 
 /// Rows inside a long run without any detail: a band the page had not painted yet, or
@@ -362,6 +400,60 @@ fn never_shown(first: &[Signature], next: &[Signature]) -> bool {
     gain > 1.1 && error < CHANGED
 }
 
+/// The same rows with only `columns`, moved to the front.
+fn only(rows: &[Signature], columns: &[usize]) -> Vec<Signature> {
+    rows.iter()
+        .map(|row| {
+            let mut kept = [0.0; COLUMNS];
+            for (slot, &column) in kept.iter_mut().zip(columns) {
+                *slot = row[column];
+            }
+            kept
+        })
+        .collect()
+}
+
+/// Difference per row, with nothing left out, between `new` and `old` moved up by `shift`.
+/// `None` when it is not under `most` or too few rows overlap to tell.
+fn total_error(
+    old: &[Signature],
+    new: &[Signature],
+    shift: usize,
+    detailed: &[usize],
+    bottom: usize,
+    most: f32,
+) -> Option<f32> {
+    // Neighbouring rows say the same. Far apart, they rule a wrong move out sooner.
+    const STRIDE: usize = 16;
+    let shared = &detailed[..detailed.partition_point(|&row| row + shift < bottom)];
+    if shared.len() < MIN_EVIDENCE {
+        return None;
+    }
+    let limit = most * shared.len() as f32;
+    let mut total = DOUBT;
+    for start in 0..STRIDE {
+        for &row in shared.iter().skip(start).step_by(STRIDE) {
+            total += difference(&old[row + shift], &new[row]);
+            if total >= limit {
+                return None;
+            }
+        }
+    }
+    Some(total / shared.len() as f32)
+}
+
+/// Mean difference between two rows, `CAP` at most per column.
+fn difference(a: &Signature, b: &Signature) -> f32 {
+    // In lanes, which the compiler turns into vector instructions.
+    let mut sums = [0f32; 8];
+    for (a, b) in a.chunks_exact(8).zip(b.chunks_exact(8)) {
+        for lane in 0..8 {
+            sums[lane] += (a[lane] - b[lane]).abs().min(CAP);
+        }
+    }
+    sums.iter().sum::<f32>() / COLUMNS as f32
+}
+
 /// Mean difference between `new` and `old` moved up by `shift`, over the detailed rows
 /// both frames share. `None` when too few of them overlap to tell.
 fn score(
@@ -394,6 +486,19 @@ fn score(
         rows += 1.0;
     }
     Some(total / rows)
+}
+
+/// The same rows, each with the one above it. The first row of a flat band looks like all the
+/// rows of that band, so alone it fits many moves; with the last row of the band before, one.
+fn with_row_above(detailed: &[usize], top: usize) -> Vec<usize> {
+    let mut rows = Vec::with_capacity(detailed.len() * 2);
+    for &row in detailed {
+        if row > top && rows.last().map_or(true, |&last| last < row - 1) {
+            rows.push(row - 1);
+        }
+        rows.push(row);
+    }
+    rows
 }
 
 /// A row is evidence when it has contrast along itself or against the row above it.
