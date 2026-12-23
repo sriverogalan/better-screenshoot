@@ -158,6 +158,7 @@ where
             };
             capture_prep::restore_hidden_windows(&app);
             if let Some(error) = error {
+                crate::app_warn!("the capture failed: {error}");
                 report_capture_error(&app, &parse_invoke_error(&error));
             }
         });
@@ -190,7 +191,18 @@ fn start_screen_capture(app: &AppHandle) {
         let without_icons = setting(&app, |settings| settings.hide_desktop_icons);
         tauri::async_runtime::spawn_blocking(move || {
             let provider = &app.state::<AppState>().provider;
-            match display_under_cursor(&app) {
+            let display = display_under_cursor(&app);
+            match &display {
+                Some(display) => crate::app_trace!(
+                    "capturing the display of {}x{} at {},{}",
+                    display.width,
+                    display.height,
+                    display.x,
+                    display.y
+                ),
+                None => crate::app_warn!("no display under the mouse, capturing the main one"),
+            }
+            match display {
                 Some(display) if without_icons => {
                     provider.capture_display_without_icons(display.id)
                 }
