@@ -101,3 +101,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** When the user chose to replace the macOS captures and ⌘⇧3 or ⌘⇧4 is active again in macOS, the app turns them off at start without asking. In independent mode it only turns them back on if it has the backup that shows it turned them off.
 - **Why:** macOS wins when both are active, so the app stopped capturing with its own shortcuts. A test copy in independent mode had turned them on for the installed app.
 - **Consequences:** To get the macOS shortcuts back, change the capture mode in Settings; turning them on in System Settings lasts until the app next starts. They stay off while the app is closed.
+
+## Merged branches are deleted, and the owner is the only author
+
+- **Date:** 2026-12-28
+- **Decision:** A branch is deleted as soon as its PR is merged, by GitHub on origin and by whoever works on it locally, agents included. Commits and PRs carry no AI co-author trailers or "Generated with" lines.
+- **Why:** Merged branches piled up on origin. GitHub lists every co-author as a contributor, and the owner wants to be the only one.
+- **Consequences:** Origin keeps only `main`, `develop` and open work. `.claude/settings.json` turns off Claude's attribution, and `AGENTS.md` states the rule for every agent.

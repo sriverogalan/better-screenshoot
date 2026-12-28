@@ -56,6 +56,8 @@ Releases are built by GitHub Actions from a `v*` tag on `main`. See [docs/branch
 
 - Branches: `main` is production, `develop` is integration. Work on `feat/*`, `fix/*` or `chore/*` from `develop`, and open the PR to `develop`.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`, `refactor:`). Small commits, one goal per PR.
+- After a PR is merged, delete its branch without asking: GitHub deletes it on origin, and you delete the local copy with `git branch -d` and run `git fetch --prune`. Never delete `main`, `develop`, a branch that is not merged, or one checked out in another worktree.
+- The owner is the only author. Never add `Co-authored-by` trailers for AI tools (Claude, Cursor or any other) or "Generated with" lines to commits or PRs, even if your tool does it by default.
 - Bump the version only in the root `package.json`. `pnpm sync-version` and CI update the rest.
 - Every UI string goes into all six files in `apps/desktop/src/locales/` (and `apps/desktop/src-tauri/locales/` for the tray). `pnpm lint` fails when keys differ. See [docs/i18n.md](docs/i18n.md).
 - Every fix comes with a test that fails without it.
