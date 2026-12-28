@@ -16,7 +16,8 @@
     "mainNavigation": "Navigation principale",
     "history": "Historique",
     "settings": "Réglages",
-    "general": "Général"
+    "general": "Général",
+    "back": "Retour"
   },
   "history": {
     "title": "Historique",
@@ -83,7 +84,8 @@
       "globalShortcuts": "Raccourcis globaux",
       "setup": "Configuration",
       "appearance": "Apparence",
-      "afterCapture": "Après la capture"
+      "afterCapture": "Après la capture",
+      "shortcuts": "Raccourcis"
     },
     "runSetupWizard": "Relancer l'assistant de configuration",
     "theme": "Thème",
@@ -132,7 +134,8 @@
       "alreadyUsed": "Déjà utilisé par « {action} ». Choisissez une autre combinaison.",
       "registrationFailed": "macOS n'a pas accepté ce raccourci. Une autre app l'utilise sans doute. Choisissez une autre combinaison.",
       "missingModifier": "Sans ⌘, ⌃ ou ⌥, cette touche ne marche plus dans les autres apps. Enregistrez un nouveau raccourci.",
-      "restoreDefaults": "Rétablir les raccourcis par défaut"
+      "restoreDefaults": "Rétablir les raccourcis par défaut",
+      "reserved": "macOS utilise cette combinaison. Choisissez-en une autre."
     },
     "updates": {
       "title": "Mises à jour",
@@ -164,7 +167,7 @@
     "pageDescriptions": {
       "general": "Choisissez l'apparence de Better Screenshoot et sa langue.",
       "capture": "Décidez de ce qu'il advient de chaque capture et de son emplacement.",
-      "shortcuts": "Capturez depuis n'importe où grâce aux raccourcis clavier globaux.",
+      "shortcuts": "Modifiez les raccourcis pour capturer depuis n’importe quelle app et ceux de l’éditeur.",
       "captureMode": "Utilisez Better Screenshoot avec les captures de macOS ou remplacez-les entièrement.",
       "integrations": "Autorisez Raycast, la CLI et d'autres apps à lancer des captures.",
       "updates": "Gardez Better Screenshoot à jour avec les dernières améliorations."
@@ -191,6 +194,17 @@
       "editor": "Éditeur",
       "thumbnail": "Vignette",
       "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes."
+    },
+    "editorShortcuts": {
+      "scope": "Raccourcis à afficher",
+      "globalTab": "Globaux",
+      "editorTab": "Éditeur",
+      "tools": "Outils",
+      "editing": "Modification",
+      "capture": "Capture",
+      "zoom": "Zoom",
+      "deleteSelected": "Supprimer la sélection",
+      "footer": "Cliquez sur un raccourci et appuyez sur les nouvelles touches. Ici, une seule touche suffit. Retour arrière supprime le raccourci. Échap est fixe : il annule, désélectionne et ferme l’éditeur."
     }
   },
   "overlay": {

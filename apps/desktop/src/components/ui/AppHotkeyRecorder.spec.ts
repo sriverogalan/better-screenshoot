@@ -13,6 +13,17 @@ async function recording(modelValue = "CommandOrControl+Shift+X") {
 }
 
 describe("AppHotkeyRecorder", () => {
+  it("takes the focus when clicked, which WebKit does not do by itself", async () => {
+    const wrapper = mount(AppHotkeyRecorder, {
+      props: { modelValue: "" },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await wrapper.trigger("click");
+    expect(document.activeElement).toBe(wrapper.element);
+    wrapper.unmount();
+  });
+
   it("records a combination with ⌘, ⌃ or ⌥", async () => {
     const wrapper = await recording();
     await wrapper.trigger("keydown", { key: "4", code: "Digit4", ctrlKey: true, shiftKey: true });

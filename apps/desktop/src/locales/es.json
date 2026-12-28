@@ -16,7 +16,8 @@
     "mainNavigation": "Navegación principal",
     "history": "Historial",
     "settings": "Ajustes",
-    "general": "General"
+    "general": "General",
+    "back": "Volver"
   },
   "history": {
     "title": "Historial",
@@ -83,7 +84,8 @@
       "globalShortcuts": "Atajos globales",
       "setup": "Configuración",
       "appearance": "Apariencia",
-      "afterCapture": "Después de capturar"
+      "afterCapture": "Después de capturar",
+      "shortcuts": "Atajos"
     },
     "runSetupWizard": "Volver a ejecutar el asistente de configuración",
     "theme": "Tema",
@@ -132,7 +134,8 @@
       "alreadyUsed": "Ya lo usa «{action}». Elige otra combinación.",
       "registrationFailed": "macOS no ha aceptado este atajo. Seguramente lo usa otra app. Elige otra combinación.",
       "missingModifier": "Sin ⌘, ⌃ u ⌥, esta tecla deja de funcionar en las demás apps. Graba un atajo nuevo.",
-      "restoreDefaults": "Restaurar atajos originales"
+      "restoreDefaults": "Restaurar atajos originales",
+      "reserved": "macOS usa esta combinación. Elige otra."
     },
     "updates": {
       "title": "Actualizaciones",
@@ -164,7 +167,7 @@
     "pageDescriptions": {
       "general": "Elige el aspecto de Better Screenshoot y el idioma en el que se muestra.",
       "capture": "Decide qué ocurre con cada captura y dónde se guarda.",
-      "shortcuts": "Captura desde cualquier lugar con atajos de teclado globales.",
+      "shortcuts": "Cambia los atajos para capturar desde cualquier app y los que usas en el editor.",
       "captureMode": "Usa Better Screenshoot junto a las capturas de macOS o sustitúyelas por completo.",
       "integrations": "Permite que Raycast, la CLI y otras apps lancen capturas.",
       "updates": "Mantén Better Screenshoot al día con las últimas mejoras."
@@ -191,6 +194,17 @@
       "editor": "Editor",
       "thumbnail": "Miniatura",
       "footer": "La miniatura aparece en una esquina de la pantalla sin interrumpirte. Arrástrala a otra app, o ignórala y se irá a los pocos segundos."
+    },
+    "editorShortcuts": {
+      "scope": "Qué atajos mostrar",
+      "globalTab": "Globales",
+      "editorTab": "Editor",
+      "tools": "Herramientas",
+      "editing": "Edición",
+      "capture": "Captura",
+      "zoom": "Zoom",
+      "deleteSelected": "Eliminar lo seleccionado",
+      "footer": "Haz clic en un atajo y pulsa las teclas nuevas. Aquí vale una sola tecla. Retroceso quita el atajo. Esc es fijo: cancela, deselecciona y cierra el editor."
     }
   },
   "overlay": {
