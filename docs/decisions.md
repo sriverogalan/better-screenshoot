@@ -136,3 +136,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** Settings > Shortcuts has two lists, Global and Editor. Every editor action can get another shortcut or none, and a single key is allowed there. Esc stays fixed, and ⌘Q, ⌘W, ⌘H, ⌘M and ⌘, are refused.
 - **Why:** The editor's keys were fixed and only visible in the editor itself.
 - **Consequences:** The app saves only the shortcuts the user changed; the defaults live in `DEFAULT_EDITOR_SHORTCUTS`. Global and editor shortcuts cannot repeat, because a global one also fires in the editor. Editor shortcuts go by the letter typed and global ones by the position of the key. A new editor action must be added to that list and to the settings page.
+
+## Pinned captures have their own resize handles
+
+- **Date:** 2026-12-28
+- **Decision:** A pin changes size from its edges and corners, its − and + buttons, a pinch, or +, − and 0. It keeps its shape, and 100% is the size it was pinned at. The window itself is not resizable for macOS. The close button is always visible; the size controls appear while the pointer is over the pin or the pin has the keyboard.
+- **Why:** macOS lets a resizable window be maximized with a double click and tiled at the edge of the screen, where pins usually go. The close button only appeared on hover, and the webview does not follow the pointer while the user is in another app.
+- **Consequences:** Do not rely on `:hover` to show something in a floating window; use `native::watch_pointer`. The window of a very thin picture is wider than the picture, to fit the close button, so the page asks `resize_pin` for a scale and never works it out from the window.

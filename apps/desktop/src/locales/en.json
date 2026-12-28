@@ -384,7 +384,10 @@
     "revealInFinder": "Show in Finder"
   },
   "pin": {
-    "close": "Close pinned image"
+    "close": "Close pinned image",
+    "smaller": "Make smaller",
+    "larger": "Make larger",
+    "originalSize": "Back to original size"
   },
   "countdown": {
     "waiting": "Capturing in {seconds}"
