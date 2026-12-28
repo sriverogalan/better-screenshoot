@@ -1,39 +1,26 @@
-<p align="center">
-  <img src="docs/assets/icon.png" width="128" height="128" alt="Better Screenshoot icon">
-</p>
+<div align="center">
 
-<h1 align="center">Better Screenshoot</h1>
+<img src="docs/assets/icon.png" width="112" height="112" alt="Better Screenshoot icon">
 
-<p align="center">
-  <strong>Screenshots with a built-in editor, global shortcuts, and history.</strong><br>
-  macOS only · lives in the menu bar · annotate and share in seconds.
-</p>
+# Better Screenshoot
 
-<p align="center">
-  <a href="https://github.com/sriverogalan/better-screenshoot/releases/latest"><img src="https://img.shields.io/github/v/release/sriverogalan/better-screenshoot?style=flat-square&label=version&color=0A84FF" alt="Latest version"></a>
-  <a href="#install"><img src="https://img.shields.io/badge/macOS-12%2B-black?style=flat-square" alt="macOS 12+"></a>
-  <a href="#install"><img src="https://img.shields.io/badge/Homebrew-cask-0A84FF?style=flat-square" alt="Homebrew"></a>
-  <a href="https://github.com/sriverogalan/better-screenshoot/issues/new/choose"><img src="https://img.shields.io/badge/Feedback-open%20an%20issue-success?style=flat-square" alt="Feedback"></a>
-</p>
+**Screenshots for your Mac, with an editor and a history built in.**
 
-<p align="center">
-  <img src="docs/assets/hero.png" alt="Better Screenshoot product hero" width="920">
-</p>
+Capture a region, a window, a long page or a GIF from the menu bar.<br>
+Mark it up, copy it, and find it again later. Free and open source.
 
----
+[![Latest version](https://img.shields.io/github/v/release/sriverogalan/better-screenshoot?style=flat-square&label=version&color=1F4E79)](https://github.com/sriverogalan/better-screenshoot/releases/latest)
+[![macOS 12 or later](https://img.shields.io/badge/macOS-12%2B-1F4E79?style=flat-square&logo=apple&logoColor=white)](#install)
+[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-only-1F4E79?style=flat-square)](#install)
+[![MIT License](https://img.shields.io/badge/license-MIT-E8B931?style=flat-square)](LICENSE)
 
-## Demo (macOS)
+[Install](#install) · [Features](#features) · [Shortcuts](#shortcuts) · [Privacy](#privacy) · [Help](#help) · [Development](#development)
 
-<p align="center">
-  <img src="docs/assets/demo.gif" alt="Better Screenshoot demo: menu bar, history, editor, and settings" width="920">
-</p>
+<img src="docs/assets/demo.webp" width="920" alt="Demo: capture a region, mark it up, capture a scrolling page, record a GIF, copy text, pin a capture, use a delay, search the history, and change the theme, language and shortcuts">
 
-<details>
-<summary>MP4 version (smaller download)</summary>
+<a href="docs/assets/demo.mp4">Watch it with sound, in 1080p</a>
 
-[Download demo.mp4](docs/assets/demo.mp4)
-
-</details>
+</div>
 
 ## Install
 
@@ -41,148 +28,189 @@
 brew install --cask sriverogalan/tap/better-screenshoot
 ```
 
-Uninstall:
+Open the app and it stays in your menu bar. The first time, it helps you allow **Screen Recording**, the permission macOS asks for to capture the screen.
 
-```sh
-brew uninstall --cask better-screenshoot
-```
-
-> **Requirements:** macOS 12.0 (Monterey) or later · **Apple Silicon only** (no Intel build yet) · **Screen Recording** permission (the app walks you through it on first launch).
+You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no Intel build.
 
 <details>
-<summary>Installing from the DMG instead</summary>
+<summary><b>Install from the DMG</b></summary>
 
-The releases are not signed with an Apple Developer certificate, so macOS blocks a
-direct download. After dragging the app to Applications, run this once:
+<br>
+
+1. Download the DMG from the [latest release](https://github.com/sriverogalan/better-screenshoot/releases/latest) and drag the app to Applications.
+2. The app is not signed with an Apple Developer certificate, so macOS blocks a direct download. Run this once:
 
 ```sh
 xattr -cr "/Applications/Better Screenshoot.app"
 ```
 
-Homebrew does this for you, which is why it is the recommended path.
+Homebrew does this step for you.
+
 </details>
 
-## How to use
+<details>
+<summary><b>Uninstall</b></summary>
 
-1. **Install** with Homebrew and open Better Screenshoot (it lives in the menu bar).
-2. **Capture** a region or the full screen from the menu bar panel or with a global shortcut.
-3. **Use the thumbnail** that appears in the corner: drag it into another app, or click **Edit** to annotate it (arrows, shapes, text, highlight, blur). In the editor, **Copy** keeps it open, **Save** saves the capture to your history and closes the editor. Edits to a capture from your history are saved as a new capture.
-4. Files land in your save folder under dated subfolders (`YYYY-MM-DD`). Browse them in **History**.
+<br>
+
+```sh
+brew uninstall --cask better-screenshoot
+```
+
+Your captures stay in your folder. To remove your history and settings too, see [where they are](#help).
+
+</details>
 
 ## Features
 
-| | |
-|---|---|
-| **Fast capture** | Region, full screen, or a single window from the menu bar or global shortcuts. |
-| **Capture delay** | Wait 3, 5 or 10 seconds before the shot, to capture menus and hover states. |
-| **Clean desktop** | Optionally leave desktop icons out of full screen captures. macOS only; your desktop does not change. |
-| **Copy text (OCR)** | Extract the text from any capture and paste it. Runs on device with macOS Vision. |
-| **Scrolling capture** | Select the content, scroll the page, press **Done**, and get one tall image. Fixed headers appear once. |
-| **GIF recording** | Select a region, press **Record**, then **Stop**. Up to one minute, saved to your history. |
-| **Floating thumbnail** | Each capture appears in a corner: drag it into another app, copy, edit or pin it. Prefer the editor? Choose it in Settings > Capture. |
-| **Pin on screen** | Float a capture above every window as a reference while you work. |
-| **Instant editor** | Arrows, rectangles, numbered steps, text, highlight, freehand, pixelate or blur, and precise crop. |
-| **Organized library** | Saves into your folder with `YYYY-MM-DD` subfolders. |
-| **History** | Reopen past captures anytime. Search by name, date or tag, keep favourites, and tag what matters. |
-| **Your shortcuts** | Remap hotkeys, and optionally replace macOS system captures. |
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/feature-scrolling.webp" alt="A long web page being captured, next to the finished tall image">
+<h3>Scrolling capture</h3>
+<p>Select the content, scroll the page and press <b>Done</b>. You get one tall image, and fixed headers appear only once.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/feature-gif.webp" alt="A region of the screen being recorded, with the Stop button below it">
+<h3>GIF recording</h3>
+<p>Select a region, press <b>Record</b>, then <b>Stop</b>. Up to one minute, saved in your history.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/feature-copy-text.webp" alt="The text of an invoice capture, copied and pasted into a note">
+<h3>Copy text</h3>
+<p>Take the text out of any capture and paste it anywhere. macOS reads it on your Mac.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/feature-pin.webp" alt="A pinned capture floating above three browser windows">
+<h3>Pin on screen</h3>
+<p>Keep a capture above every window as a reference while you work.</p>
+</td>
+</tr>
+</table>
 
-## Screenshots
+### Mark it up in the editor
+
+Arrows, rectangles, numbered steps, text, highlight, pen, pixelate or blur, and crop. Each tool has a one-key shortcut that you can change.
 
 <p align="center">
-  <img src="docs/assets/screenshot-menubar.png" alt="Menu bar panel" width="280">
-  &nbsp;
-  <img src="docs/assets/screenshot-history.png" alt="History view" width="420">
+  <img src="docs/assets/screenshot-editor.png" width="760" alt="The editor, with a rectangle, an arrow and a text note on an example capture">
 </p>
+
+### Find it again
+
+Every capture goes to a folder you choose, sorted by date. Search the history by name, date or tag, and mark your favourites.
 
 <p align="center">
-  <img src="docs/assets/screenshot-editor.png" alt="Capture editor on macOS" width="720">
+  <img src="docs/assets/screenshot-history.png" width="760" alt="The history, with example captures grouped by day">
 </p>
 
-<p align="center">
-  <img src="docs/assets/screenshot-settings.png" alt="macOS-style settings" width="720">
-</p>
+### And also
 
-## Default shortcuts
+- **Menu bar panel.** Every kind of capture and your latest ones, one click away.
+- **Floating thumbnail.** Each capture appears in a corner. Drag it into another app, copy it, edit it or pin it.
+- **Capture delay.** Wait 3, 5 or 10 seconds to catch an open menu.
+- **Clean desktop.** Leave the desktop icons out of full-screen captures.
+- **System shortcuts.** Use the app in place of the macOS captures, and go back whenever you want.
+- **Light and dark, in six languages.** English, Spanish, French, German, Portuguese and Italian.
+- **Raycast, CLI and URL scheme.** Start a capture from other tools. See the [integration guide](docs/api.md).
+
+## Shortcuts
 
 | Action | Shortcut |
-|---|---|
-| Capture region | ⌘⇧X |
-| Capture screen | ⌘⇧⌥S |
-| Capture window | ⌘⇧⌥W |
-| Scrolling capture | ⌘⇧⌥L |
-| Record GIF | ⌘⇧⌥G |
-| Open history | ⌘⇧H |
+|:--|:--|
+| Capture region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd> |
+| Capture screen | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>S</kbd> |
+| Capture window | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>W</kbd> |
+| Scrolling capture | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>L</kbd> |
+| Record GIF | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>G</kbd> |
+| Open history | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> |
 
-Change them anytime in **Settings → Shortcuts**, where the **Editor** tab has the editor's own.
+Change them in **Settings → Shortcuts**. The **Editor** tab has the ones for the editor.
 
-## Found a bug? Open an issue
+<p align="center">
+  <img src="docs/assets/screenshot-settings.png" width="760" alt="The settings window">
+</p>
 
-We care about real multi-monitor setups and day-to-day capture flows. If something breaks:
+## Privacy
 
-1. Install or update via Homebrew.
-2. Reproduce once.
-3. File a report → **[New issue](https://github.com/sriverogalan/better-screenshoot/issues/new/choose)**
+- Your captures never leave your Mac. There are no accounts, uploads or telemetry.
+- The app only goes online to check for updates and download them.
+- Global shortcuts do not need the Accessibility permission.
 
-Please include when you can: macOS version, number of displays, and whether you use app shortcuts or system capture mode.
+## Help
 
-### Troubleshooting
+<details>
+<summary><b>Capturing does nothing</b></summary>
 
-**Capture does nothing**  
-System Settings → Privacy & Security → Screen Recording → enable Better Screenshoot. Restart the app if it was already open.
+<br>
 
-**It asks for Screen Recording again after an update, but System Settings shows it on**  
-macOS kept the permission for the previous version. Open the library and press **Repair permission**: macOS asks once more and the app restarts.
+Open **System Settings → Privacy & Security → Screen Recording** and turn on Better Screenshoot. If the app was already open, restart it.
 
-**Global shortcuts do not respond**  
-Open Settings → Shortcuts. A shortcut that macOS refused shows a warning on its row; record a different combination. If no row shows a warning, another app may still be catching those keys first, so try a different combination as well. Global shortcuts do not need the Accessibility permission.
+</details>
 
-**Where your history and settings are**  
-In `~/Library/Application Support/com.betterscreenshoot.app`. Before each in-app update the app copies them to `~/Library/Application Support/Better Screenshoot Backups` and keeps the last three copies. If the data goes missing in an update, the next start restores it; if it goes missing later, the app asks first. To remove everything, delete both folders.
+<details>
+<summary><b>It asks for Screen Recording again after an update</b></summary>
 
----
+<br>
 
-## For developers
+macOS kept the permission for the previous version, even if System Settings shows it as on. Open the history and press **Repair permission**. macOS asks once more and the app restarts.
 
-**Stack:** Tauri 2 · Vue 3 · TypeScript · Tailwind · Pinia · Rust (`capture-core`) · SQLite
+</details>
 
-```bash
+<details>
+<summary><b>A global shortcut does not respond</b></summary>
+
+<br>
+
+Open **Settings → Shortcuts**. If macOS refused a shortcut, its row shows a warning: record a different one. If there is no warning, another app may be using the same keys, so try a different combination too.
+
+</details>
+
+<details>
+<summary><b>What happens when I save or edit a capture</b></summary>
+
+<br>
+
+**Copy** keeps the editor open. **Save** saves the capture to your history and closes the editor. If you edit a capture from your history, it is saved as a new one and the original stays as it was.
+
+Files go to your folder, inside a subfolder for each day (`YYYY-MM-DD`).
+
+</details>
+
+<details>
+<summary><b>Where my history and settings are</b></summary>
+
+<br>
+
+In `~/Library/Application Support/com.betterscreenshoot.app`.
+
+Before each update from the app, a copy goes to `~/Library/Application Support/Better Screenshoot Backups`, which keeps the last three. If the data goes missing in an update, the next start restores it. If it goes missing later, the app asks you first.
+
+To remove everything, delete both folders.
+
+</details>
+
+Something else? [Open an issue](https://github.com/sriverogalan/better-screenshoot/issues/new/choose) and include your macOS version, how many displays you use, and whether the app replaces the macOS captures.
+
+## Development
+
+Built with Tauri 2, Rust, Vue 3 and TypeScript.
+
+```sh
 pnpm install
 pnpm dev
 ```
 
-Read [AGENTS.md](AGENTS.md) first: principles, commands, conventions and safety rules. All documentation and project decisions live in [docs/](docs/README.md).
-
-Do not swap files inside an installed app or keep a copy of the program in the data folder. For a program outside `Name.app/Contents/MacOS`, the updater replaces the whole folder it is in.
-
-```
-apps/desktop/                # Tauri + Vue app (Rust backend in src-tauri/)
-packages/capture-core/       # Native capture engine
-packages/shared-types/       # Shared IPC types
-packages/better-screenshoot/ # Raycast extension
-cli/                         # better-screenshoot CLI
-scripts/                     # Version sync, release and signing scripts
-docs/                        # Documentation and decisions
-```
-
-Integrations:
-
-```bash
-open "betterscreenshoot://capture-area"
-better-screenshoot-cli open capture-area
-```
-
-Raycast extension: `packages/better-screenshoot/`, run it with `pnpm raycast:dev`.
-API: [docs/api.md](docs/api.md) · branching: [docs/branching.md](docs/branching.md) · release signing: [docs/signing.md](docs/signing.md)
-
-### Publishing a release
-
-1. Bump the root `package.json` version, write what changed in `docs/release-notes/X.Y.Z.md`, and open a PR to `develop`.
-2. Merge `develop` → `main` (CI must pass).
-3. On `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-4. GitHub Actions (`.github/workflows/release.yml`) builds the DMG, publishes the GitHub Release with those notes, and updates the Homebrew tap (`sriverogalan/homebrew-tap`).
-
-Fallback only if Actions is down: `pnpm release:mac vX.Y.Z` (see [docs/branching.md](docs/branching.md)).
+| Read this | For |
+|:--|:--|
+| [AGENTS.md](AGENTS.md) | Principles, project layout, commands and conventions. Start here. |
+| [docs/](docs/README.md) | Every document and project decision |
+| [docs/branching.md](docs/branching.md) | Branches, pull requests and how to publish a release |
+| [docs/api.md](docs/api.md) | The URL scheme and the CLI |
+| [Raycast extension](packages/better-screenshoot/README.md) | How to set it up and run it |
 
 ## License
 
-Free and open source under the [MIT License](LICENSE). There are no paid plans.
+[MIT](LICENSE). Free, with no paid plans.
