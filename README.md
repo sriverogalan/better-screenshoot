@@ -25,13 +25,13 @@
 ## Demo (macOS)
 
 <p align="center">
-  <img src="docs/assets/demo.webp" alt="Demo: capture a region, mark it up in the editor, copy it, find it in the history and change a shortcut" width="920">
+  <img src="docs/assets/demo.webp" alt="Demo: capture a region, mark it up, capture a scrolling page, record a GIF, copy text, pin a capture, use a delay, search the history, change theme, language and shortcuts" width="920">
 </p>
 
 <details>
 <summary>Full quality video with sound</summary>
 
-[Watch demo.mp4 (30 seconds, 1080p)](docs/assets/demo.mp4)
+[Watch demo.mp4 (one minute, 1080p)](docs/assets/demo.mp4)
 
 </details>
 
