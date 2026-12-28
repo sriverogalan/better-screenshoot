@@ -329,6 +329,19 @@ export async function takeKeyboard(): Promise<void> {
   return invoke("take_keyboard");
 }
 
+/**
+ * `hold` is the point that stays still, as a share of the size from the top left corner.
+ * With `keepOnScreen`, the pin moves if it has to for all of it to be seen.
+ */
+export async function resizePin(
+  width: number,
+  height: number,
+  hold: readonly [number, number],
+  keepOnScreen: boolean,
+): Promise<void> {
+  return invoke("resize_pin", { width, height, hold, keepOnScreen });
+}
+
 export async function closePinWindow(label: string): Promise<void> {
   return invoke("close_pin_window", { label });
 }

@@ -205,6 +205,7 @@ pub fn run() {
             commands::pin_capture,
             commands::pin_capture_data,
             commands::close_pin_window,
+            commands::resize_pin,
             commands::extract_text,
             commands::copy_text_to_clipboard,
             editor::take_pending_capture,

@@ -384,7 +384,10 @@
     "revealInFinder": "Afficher dans le Finder"
   },
   "pin": {
-    "close": "Fermer l'image épinglée"
+    "close": "Fermer l'image épinglée",
+    "smaller": "Réduire",
+    "larger": "Agrandir",
+    "originalSize": "Revenir à la taille d'origine"
   },
   "countdown": {
     "waiting": "Capture dans {seconds}"

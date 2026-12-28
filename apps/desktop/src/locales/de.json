@@ -384,7 +384,10 @@
     "revealInFinder": "Im Finder anzeigen"
   },
   "pin": {
-    "close": "Angeheftetes Bild schließen"
+    "close": "Angeheftetes Bild schließen",
+    "smaller": "Verkleinern",
+    "larger": "Vergrößern",
+    "originalSize": "Zurück zur Originalgröße"
   },
   "countdown": {
     "waiting": "Aufnahme in {seconds}"

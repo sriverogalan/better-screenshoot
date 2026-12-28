@@ -304,6 +304,10 @@ Dialogs are elevated panels, 12px radius, 20px padding, popover shadow. The titl
 
 Badges are 20px pills, caption medium, with a 6px dot. Success and warning use the wash and ink pairs. Neutral is the hover fill with muted text. Banners use a 12px corner, 12px by 10px padding, body type. Warning uses the wash and line. Danger uses mark at 10% fill and a 40% mark border. Info uses the group fill and a hairline, with an accent icon.
 
+### Pinned capture
+
+The picture fills the window, with a 12px corner and an inset ink hairline. The controls sit 6px from the top right corner: a 28px round close button, always visible, and to its left a 28px pill with −, the size in percent, and +. They are Ink with Sheet icons and a 1.5px Sheet ring in both appearances, because what is behind them is a capture. Hover is white at 20%, and Mark on close. Pins narrower than 184px show only the close button.
+
 ### Annotation
 
 The default stroke is Mark (#d23b2f), width 4, type size 18. Widths are 2, 4, and 6. Type sizes are 14, 18, 24, and 32, which are marks on the image, not UI type. Swatches are 22px circles: #d23b2f, #1f4e79, #1f7a4d, #e8b931, #ffffff, #14181c, #9a3412, #5c4d78. The selected swatch rings the sidebar color with a 2px gap of Sheet. Highlight ink draws at 35% opacity. The text editor is an elevated field with a 2px mark ring.
