@@ -23,4 +23,4 @@ Everything about how Better Screenshoot works, how to work on it, and why it is 
 
 ## Assets
 
-- [assets/](assets/): icon, hero image, screenshots and demo used by the README.
+- [assets/](assets/): icon, screenshots, feature images and demo used by the README.
