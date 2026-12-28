@@ -16,7 +16,8 @@
     "mainNavigation": "Main navigation",
     "history": "History",
     "settings": "Settings",
-    "general": "General"
+    "general": "General",
+    "back": "Back"
   },
   "history": {
     "title": "History",
@@ -83,7 +84,8 @@
       "globalShortcuts": "Global shortcuts",
       "setup": "Setup",
       "appearance": "Appearance",
-      "afterCapture": "After capture"
+      "afterCapture": "After capture",
+      "shortcuts": "Shortcuts"
     },
     "runSetupWizard": "Run setup wizard again",
     "theme": "Theme",
@@ -132,7 +134,8 @@
       "alreadyUsed": "Already used by «{action}». Choose another combination.",
       "registrationFailed": "macOS did not accept this shortcut. Another app is probably using it. Choose another combination.",
       "missingModifier": "Without ⌘, ⌃ or ⌥, this key stops working in other apps. Record a new shortcut.",
-      "restoreDefaults": "Restore default shortcuts"
+      "restoreDefaults": "Restore default shortcuts",
+      "reserved": "macOS uses this combination. Choose another one."
     },
     "updates": {
       "title": "Updates",
@@ -164,7 +167,7 @@
     "pageDescriptions": {
       "general": "Choose how Better Screenshoot looks and which language it speaks.",
       "capture": "Decide what happens with each capture and where it's stored.",
-      "shortcuts": "Capture from anywhere with global keyboard shortcuts.",
+      "shortcuts": "Change the shortcuts that capture from any app, and the ones you use in the editor.",
       "captureMode": "Use Better Screenshoot alongside macOS screenshots or replace them entirely.",
       "integrations": "Let Raycast, the CLI and other apps trigger captures.",
       "updates": "Keep Better Screenshoot up to date with the latest improvements."
@@ -191,6 +194,17 @@
       "editor": "Editor",
       "thumbnail": "Thumbnail",
       "footer": "The thumbnail appears in a corner of the screen without interrupting you. Drag it into another app, or ignore it and it leaves after a few seconds."
+    },
+    "editorShortcuts": {
+      "scope": "Which shortcuts to show",
+      "globalTab": "Global",
+      "editorTab": "Editor",
+      "tools": "Tools",
+      "editing": "Editing",
+      "capture": "Capture",
+      "zoom": "Zoom",
+      "deleteSelected": "Delete selection",
+      "footer": "Click a shortcut and press the new keys. A single key works here. Backspace removes the shortcut. Esc is fixed: it cancels, deselects and closes the editor."
     }
   },
   "overlay": {

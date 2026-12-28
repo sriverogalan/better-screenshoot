@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatHotkey } from "../../lib/format-hotkey";
+import { parseEditorShortcut } from "../../lib/editor/shortcuts";
 import { hotkeyHasModifier } from "../../lib/hotkey-rules";
 import { parseHotkeyEvent } from "../../lib/parse-hotkey-event";
 
@@ -11,11 +12,17 @@ const props = withDefaults(
     disabled?: boolean;
     lockedLabel?: string;
     ariaLabel?: string;
+    /** Only works inside the editor, so a key alone is fine. */
+    editor?: boolean;
+    /** ⌫ is recorded as the shortcut instead of removing it. */
+    recordsBackspace?: boolean;
   }>(),
   {
     disabled: false,
     lockedLabel: undefined,
     ariaLabel: undefined,
+    editor: false,
+    recordsBackspace: false,
   },
 );
 
@@ -34,8 +41,10 @@ const displayValue = computed(() => {
   return formatHotkey(props.modelValue);
 });
 
-function startRecording() {
+function startRecording(event: MouseEvent) {
   if (props.disabled) return;
+  // WebKit does not focus a button on click, and without focus no key arrives.
+  (event.currentTarget as HTMLElement).focus();
   recording.value = true;
   needsModifier.value = false;
 }
@@ -65,17 +74,18 @@ function onKeydown(event: KeyboardEvent) {
   }
 
   // Backspace or Delete on their own remove the shortcut.
-  if ((event.key === "Backspace" || event.key === "Delete") && plain && !event.shiftKey) {
+  const erases = event.key === "Backspace" || event.key === "Delete";
+  if (erases && plain && !event.shiftKey && !props.recordsBackspace) {
     emit("update:modelValue", "");
     stopRecording();
     return;
   }
 
-  const accelerator = parseHotkeyEvent(event);
+  const accelerator = props.editor ? parseEditorShortcut(event) : parseHotkeyEvent(event);
   if (!accelerator) return;
 
   // A key without ⌘, ⌃ or ⌥ would stop working in every other app.
-  if (!hotkeyHasModifier(accelerator)) {
+  if (!props.editor && !hotkeyHasModifier(accelerator)) {
     needsModifier.value = true;
     return;
   }

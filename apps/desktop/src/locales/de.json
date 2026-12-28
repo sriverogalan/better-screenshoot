@@ -16,7 +16,8 @@
     "mainNavigation": "Hauptnavigation",
     "history": "Verlauf",
     "settings": "Einstellungen",
-    "general": "Allgemein"
+    "general": "Allgemein",
+    "back": "Zurück"
   },
   "history": {
     "title": "Verlauf",
@@ -83,7 +84,8 @@
       "globalShortcuts": "Globale Tastenkürzel",
       "setup": "Einrichtung",
       "appearance": "Erscheinungsbild",
-      "afterCapture": "Nach der Aufnahme"
+      "afterCapture": "Nach der Aufnahme",
+      "shortcuts": "Tastenkürzel"
     },
     "runSetupWizard": "Einrichtungsassistenten erneut ausführen",
     "theme": "Erscheinungsbild",
@@ -132,7 +134,8 @@
       "alreadyUsed": "Wird schon von «{action}» verwendet. Wähle eine andere Kombination.",
       "registrationFailed": "macOS hat diesen Kurzbefehl nicht angenommen. Vermutlich nutzt ihn eine andere App. Wähle eine andere Kombination.",
       "missingModifier": "Ohne ⌘, ⌃ oder ⌥ funktioniert diese Taste in anderen Apps nicht mehr. Nimm einen neuen Kurzbefehl auf.",
-      "restoreDefaults": "Standard-Kurzbefehle wiederherstellen"
+      "restoreDefaults": "Standard-Kurzbefehle wiederherstellen",
+      "reserved": "macOS verwendet diese Kombination. Wähle eine andere."
     },
     "updates": {
       "title": "Updates",
@@ -164,7 +167,7 @@
     "pageDescriptions": {
       "general": "Lege fest, wie Better Screenshoot aussieht und welche Sprache es verwendet.",
       "capture": "Bestimme, was mit jeder Aufnahme passiert und wo sie gespeichert wird.",
-      "shortcuts": "Nimm mit globalen Tastaturkurzbefehlen von überall auf.",
+      "shortcuts": "Ändere die Tastenkürzel, mit denen du aus jeder App aufnimmst, und die des Editors.",
       "captureMode": "Nutze Better Screenshoot neben den macOS-Bildschirmfotos oder ersetze sie vollständig.",
       "integrations": "Erlaube Raycast, der CLI und anderen Apps, Aufnahmen auszulösen.",
       "updates": "Halte Better Screenshoot mit den neuesten Verbesserungen aktuell."
@@ -191,6 +194,17 @@
       "editor": "Editor",
       "thumbnail": "Miniatur",
       "footer": "Die Miniatur erscheint in einer Bildschirmecke, ohne dich zu unterbrechen. Zieh sie in eine andere App oder ignoriere sie, dann verschwindet sie nach ein paar Sekunden."
+    },
+    "editorShortcuts": {
+      "scope": "Angezeigte Tastenkürzel",
+      "globalTab": "Global",
+      "editorTab": "Editor",
+      "tools": "Werkzeuge",
+      "editing": "Bearbeiten",
+      "capture": "Aufnahme",
+      "zoom": "Zoom",
+      "deleteSelected": "Auswahl löschen",
+      "footer": "Klicke auf einen Kurzbefehl und drücke die neuen Tasten. Hier reicht eine einzelne Taste. Die Rückschritttaste entfernt den Kurzbefehl. Esc ist fest belegt: Es bricht ab, hebt die Auswahl auf und schließt den Editor."
     }
   },
   "overlay": {

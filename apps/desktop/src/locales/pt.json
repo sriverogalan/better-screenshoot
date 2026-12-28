@@ -16,7 +16,8 @@
     "mainNavigation": "Navegação principal",
     "history": "Histórico",
     "settings": "Configurações",
-    "general": "Geral"
+    "general": "Geral",
+    "back": "Voltar"
   },
   "history": {
     "title": "Histórico",
@@ -83,7 +84,8 @@
       "globalShortcuts": "Atalhos globais",
       "setup": "Configuração",
       "appearance": "Aparência",
-      "afterCapture": "Depois de capturar"
+      "afterCapture": "Depois de capturar",
+      "shortcuts": "Atalhos"
     },
     "runSetupWizard": "Executar o assistente de configuração novamente",
     "theme": "Tema",
@@ -132,7 +134,8 @@
       "alreadyUsed": "Já é usado por «{action}». Escolha outra combinação.",
       "registrationFailed": "O macOS não aceitou este atalho. Provavelmente outra app já o usa. Escolha outra combinação.",
       "missingModifier": "Sem ⌘, ⌃ ou ⌥, esta tecla deixa de funcionar nas outras apps. Grave um atalho novo.",
-      "restoreDefaults": "Repor atalhos originais"
+      "restoreDefaults": "Repor atalhos originais",
+      "reserved": "O macOS usa esta combinação. Escolha outra."
     },
     "updates": {
       "title": "Atualizações",
@@ -164,7 +167,7 @@
     "pageDescriptions": {
       "general": "Escolha a aparência do Better Screenshoot e o idioma em que é exibido.",
       "capture": "Decida o que acontece com cada captura e onde ela é guardada.",
-      "shortcuts": "Capture de qualquer lugar com atalhos de teclado globais.",
+      "shortcuts": "Altere os atalhos para capturar de qualquer app e os que você usa no editor.",
       "captureMode": "Use o Better Screenshoot junto com as capturas do macOS ou substitua-as por completo.",
       "integrations": "Permita que o Raycast, a CLI e outros apps iniciem capturas.",
       "updates": "Mantenha o Better Screenshoot atualizado com as últimas melhorias."
@@ -191,6 +194,17 @@
       "editor": "Editor",
       "thumbnail": "Miniatura",
       "footer": "A miniatura aparece num canto do ecrã sem o interromper. Arraste-a para outra app, ou ignore-a e ela desaparece após alguns segundos."
+    },
+    "editorShortcuts": {
+      "scope": "Atalhos a mostrar",
+      "globalTab": "Globais",
+      "editorTab": "Editor",
+      "tools": "Ferramentas",
+      "editing": "Edição",
+      "capture": "Captura",
+      "zoom": "Zoom",
+      "deleteSelected": "Excluir a seleção",
+      "footer": "Clique num atalho e pressione as novas teclas. Aqui basta uma tecla. Retrocesso remove o atalho. Esc é fixo: cancela, desfaz a seleção e fecha o editor."
     }
   },
   "overlay": {

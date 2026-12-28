@@ -51,14 +51,14 @@ export function hotkeyHasModifier(shortcut: string): boolean {
 }
 
 /** The other action that already uses this shortcut, if any. */
-export function findHotkeyConflict(
-  hotkeys: HotkeyConfig,
-  action: keyof HotkeyConfig,
+export function findHotkeyConflict<Shortcuts extends object>(
+  hotkeys: Shortcuts,
+  action: keyof Shortcuts,
   shortcut: string,
-): keyof HotkeyConfig | null {
+): keyof Shortcuts | null {
   if (!shortcut.trim()) return null;
   const wanted = normalizeHotkey(shortcut);
-  for (const [other, value] of Object.entries(hotkeys) as Array<[keyof HotkeyConfig, string]>) {
+  for (const [other, value] of Object.entries(hotkeys) as Array<[keyof Shortcuts, string]>) {
     if (other === action || !value.trim()) continue;
     if (normalizeHotkey(value) === wanted) return other;
   }

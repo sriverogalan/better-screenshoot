@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -83,6 +84,9 @@ pub struct AppSettings {
     pub allow_external_control: bool,
     pub system_capture_mode: SystemCaptureMode,
     pub hotkeys: HotkeyConfig,
+    /// Editor shortcuts the user changed, by action. The editor knows the actions and their
+    /// defaults; here they are only stored.
+    pub editor_shortcuts: BTreeMap<String, String>,
     pub locale: String,
     pub onboarding_completed: bool,
     pub appearance: String,
@@ -110,6 +114,7 @@ impl Default for AppSettings {
             allow_external_control: true,
             system_capture_mode: SystemCaptureMode::Independent,
             hotkeys: HotkeyConfig::default(),
+            editor_shortcuts: BTreeMap::new(),
             locale: default_locale(),
             onboarding_completed: false,
             appearance: default_appearance(),
@@ -141,6 +146,8 @@ impl<'de> Deserialize<'de> for AppSettings {
             replace_system_screenshots: bool,
             #[serde(default)]
             hotkeys: HotkeyConfig,
+            #[serde(default)]
+            editor_shortcuts: BTreeMap<String, String>,
             #[serde(default = "default_locale")]
             locale: String,
             #[serde(default)]
@@ -177,6 +184,7 @@ impl<'de> Deserialize<'de> for AppSettings {
             allow_external_control: raw.allow_external_control,
             system_capture_mode,
             hotkeys: raw.hotkeys,
+            editor_shortcuts: raw.editor_shortcuts,
             locale: normalize_locale(raw.locale),
             onboarding_completed: raw.onboarding_completed,
             appearance: raw.appearance,
@@ -305,6 +313,20 @@ mod tests {
         let json = r#"{ "save_directory": "/tmp", "check_updates_automatically": false }"#;
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert!(!settings.check_updates_automatically);
+    }
+
+    #[test]
+    fn editor_shortcuts_survive_a_save_and_are_empty_in_older_settings() {
+        let json = r#"{ "save_directory": "/tmp" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert!(settings.editor_shortcuts.is_empty());
+
+        let json = r#"{ "save_directory": "/tmp", "editor_shortcuts": { "tool_pen": "D", "pin": "" } }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        let saved = serde_json::to_string(&settings).expect("write settings");
+        let settings: AppSettings = serde_json::from_str(&saved).expect("parse settings");
+        assert_eq!(settings.editor_shortcuts["tool_pen"], "D");
+        assert_eq!(settings.editor_shortcuts["pin"], "");
     }
 
     #[test]

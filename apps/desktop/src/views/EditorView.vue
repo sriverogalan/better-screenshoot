@@ -383,13 +383,16 @@ useEditorShortcuts({
   copy: () => void copy(),
   save: () => void (isGif.value ? close() : save()),
   saveAs: () => void (isGif.value || saveAs()),
+  copyText: () => void (isGif.value || copyText()),
+  pin: () => void (isGif.value || pin()),
+  deleteCapture: () => void (busy.value || remove()),
   deleteSelected: editing.deleteSelected,
   setTool: editing.setTool,
   zoomIn: () => view.zoomBy(ZOOM_STEP),
   zoomOut: () => view.zoomBy(1 / ZOOM_STEP),
   zoomReset: view.resetView,
   isBlocked: () => dialog.value !== null || !capture.value,
-});
+}, () => settingsStore.settings.editor_shortcuts);
 
 // ── Zoom and scroll ──────────────────────────────────────────────────────────
 

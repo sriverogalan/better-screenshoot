@@ -43,7 +43,7 @@ export const SETTINGS_NAV: NavItem[] = [
   },
   {
     path: "/settings/shortcuts",
-    labelKey: "settings.sections.globalShortcuts",
+    labelKey: "settings.sections.shortcuts",
     descriptionKey: "settings.pageDescriptions.shortcuts",
     icon: IconCommand,
     tint: "var(--color-sys-orange)",

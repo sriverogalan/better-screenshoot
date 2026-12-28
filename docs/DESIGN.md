@@ -284,7 +284,7 @@ Text fields are 28px tall, 8px corner, field fill, control shadow, body type, pa
 
 The sidebar is 240px, sidebar fill, rail text. Rows are 32px, 8px corner, padded 8px, with a 16px icon at stroke 1.75. The current page is a 15% white wash and semibold. Other rows hover at 10% white. A section label is caption semibold in the rail's muted color.
 
-The main rail has two forms, chosen by the page, with the app header fixed in both. The library rail holds the capture actions, a hairline, History, and one Settings row with ⌘, pinned at the bottom. The settings rail holds a row back to History, a hairline, the Settings label, and the six settings pages, with no capture actions. The swap is instant, with no transition, and keyboard focus moves to the current page. The menu-bar panel follows the same split: captures, recents and History, then Settings and Quit under their own hairline.
+The main rail has two forms, chosen by the page, with the app header fixed in both. The library rail holds the capture actions, a hairline, History, and one Settings row with ⌘, pinned at the bottom. The settings rail holds a Back row that names no other page, a hairline, the Settings label, and the six settings pages, with no capture actions. The swap is instant, with no transition, and keyboard focus moves to the current page. The menu-bar panel follows the same split: captures, recents and History, then Settings and Quit under their own hairline.
 
 The editor tool rail is the same pattern at 188px, except the selected tool is the light top sheet.
 

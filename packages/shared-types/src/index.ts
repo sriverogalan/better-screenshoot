@@ -38,6 +38,8 @@ export interface AppSettings {
   allow_external_control: boolean;
   system_capture_mode: SystemCaptureMode;
   hotkeys: HotkeyConfig;
+  /** Only the editor shortcuts the user changed. The rest come from DEFAULT_EDITOR_SHORTCUTS. */
+  editor_shortcuts: Partial<EditorShortcuts>;
   locale: AppLocale;
   onboarding_completed: boolean;
   appearance: AppAppearance;
@@ -58,6 +60,31 @@ export interface HotkeyConfig {
   open_history: string;
 }
 
+/** Shortcuts that only work inside the editor. An empty one is turned off. */
+export interface EditorShortcuts {
+  tool_select: string;
+  tool_arrow: string;
+  tool_rect: string;
+  tool_step: string;
+  tool_text: string;
+  tool_highlight: string;
+  tool_pen: string;
+  tool_blur: string;
+  tool_crop: string;
+  undo: string;
+  redo: string;
+  delete_selected: string;
+  copy: string;
+  save: string;
+  save_as: string;
+  copy_text: string;
+  pin: string;
+  delete_capture: string;
+  zoom_in: string;
+  zoom_out: string;
+  zoom_reset: string;
+}
+
 export type AppAppearance = "auto" | "light" | "dark";
 
 export type AppLocale = "en" | "es" | "fr" | "de" | "pt" | "it";
@@ -69,6 +96,30 @@ export const DEFAULT_HOTKEYS: HotkeyConfig = {
   capture_scroll: "CommandOrControl+Shift+Option+L",
   capture_gif: "CommandOrControl+Shift+Option+G",
   open_history: "CommandOrControl+Shift+H",
+};
+
+export const DEFAULT_EDITOR_SHORTCUTS: EditorShortcuts = {
+  tool_select: "V",
+  tool_arrow: "A",
+  tool_rect: "R",
+  tool_step: "N",
+  tool_text: "T",
+  tool_highlight: "H",
+  tool_pen: "P",
+  tool_blur: "B",
+  tool_crop: "C",
+  undo: "CommandOrControl+Z",
+  redo: "CommandOrControl+Shift+Z",
+  delete_selected: "Backspace",
+  copy: "CommandOrControl+C",
+  save: "CommandOrControl+S",
+  save_as: "CommandOrControl+Shift+S",
+  copy_text: "",
+  pin: "",
+  delete_capture: "",
+  zoom_in: "CommandOrControl+Plus",
+  zoom_out: "CommandOrControl+-",
+  zoom_reset: "CommandOrControl+0",
 };
 
 /** Shortcuts that replace native macOS captures. */
@@ -84,6 +135,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   allow_external_control: true,
   system_capture_mode: "independent",
   hotkeys: DEFAULT_HOTKEYS,
+  editor_shortcuts: {},
   locale: "en",
   onboarding_completed: false,
   appearance: "auto",
