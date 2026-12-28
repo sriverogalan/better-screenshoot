@@ -12,6 +12,7 @@ import {
   editThumbnail,
   pinCapture,
   saveThumbnail,
+  takeKeyboard,
   thumbnailReady,
   thumbnailState,
   type ThumbnailState,
@@ -108,12 +109,15 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(async () => {
   document.documentElement.classList.add("thumbnail-mode");
   window.addEventListener("keydown", onKeydown);
+  // Captured: Tauri stops the event on drag regions before it gets back here.
+  window.addEventListener("mousedown", takeKeyboard, true);
   state.value = await thumbnailState();
 });
 
 onUnmounted(() => {
   document.documentElement.classList.remove("thumbnail-mode");
   window.removeEventListener("keydown", onKeydown);
+  window.removeEventListener("mousedown", takeKeyboard, true);
   if (doneTimer !== null) window.clearTimeout(doneTimer);
 });
 </script>

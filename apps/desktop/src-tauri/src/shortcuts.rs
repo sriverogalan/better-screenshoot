@@ -151,22 +151,23 @@ where
             let error = match taken {
                 Ok(Some(image)) => match finalize_capture(&app, image).await {
                     Ok(_) => return,
-                    Err(error) => Some(error),
+                    Err(error) => error,
                 },
-                Ok(None) => None,
-                Err(error) => Some(error),
+                Ok(None) => return capture_prep::go_back(&app),
+                Err(error) => error,
             };
             capture_prep::restore_hidden_windows(&app);
-            if let Some(error) = error {
-                crate::app_warn!("the capture failed: {error}");
-                report_capture_error(&app, &parse_invoke_error(&error));
-            }
+            crate::app_warn!("the capture failed: {error}");
+            report_capture_error(&app, &parse_invoke_error(&error));
         });
     });
 }
 
 /// Shows an error where the user can read it: the library, opened if needed.
 pub fn report_capture_error(app: &AppHandle, error: &AppErrorPayload) {
+    if let Some(library) = app.get_webview_window("main") {
+        window_layout::bring_to_this_space(&library);
+    }
     window_layout::present_hub(app);
     let _ = app.emit("capture-error", error);
 }

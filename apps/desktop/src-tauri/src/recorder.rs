@@ -164,9 +164,7 @@ pub async fn record(app: AppHandle, kind: Kind, display_id: u32, region: Region)
         Ok(Some(())) => crate::app_trace!("{kind:?} finished"),
         Ok(None) => {
             crate::app_trace!("{kind:?} cancelled");
-            if capture_prep::has_hidden_windows() {
-                capture_prep::restore_hidden_windows(&app);
-            }
+            capture_prep::go_back(&app);
         }
         Err(error) => {
             crate::app_warn!("{kind:?} failed: {error}");

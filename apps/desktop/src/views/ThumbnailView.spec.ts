@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   saveThumbnail: vi.fn(),
   copyCaptureFile: vi.fn(),
   pinCapture: vi.fn(),
+  takeKeyboard: vi.fn(),
   captureFileSrc: (path: string) => path,
 }));
 const startDrag = vi.hoisted(() => vi.fn());
@@ -62,6 +63,13 @@ describe("ThumbnailView", () => {
     expect(api.thumbnailReady).not.toHaveBeenCalled();
     await wrapper.get("img").trigger("load");
     expect(api.thumbnailReady).toHaveBeenCalled();
+  });
+
+  it("asks for the keyboard only when it is clicked", async () => {
+    await open();
+    expect(api.takeKeyboard).not.toHaveBeenCalled();
+    window.dispatchEvent(new MouseEvent("mousedown"));
+    expect(api.takeKeyboard).toHaveBeenCalled();
   });
 
   it("copies, says so and leaves", async () => {

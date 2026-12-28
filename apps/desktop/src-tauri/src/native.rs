@@ -14,6 +14,7 @@ mod macos {
         NSApplicationActivationOptions, NSBitmapImageFileType, NSBitmapImageRep, NSCursor, NSEvent,
         NSPanel, NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication,
         NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
+        NSWorkspace,
     };
     use objc2_foundation::{NSArray, NSData, NSDictionary, NSString, NSURL};
     use tauri::{AppHandle, WebviewWindow};
@@ -21,22 +22,56 @@ mod macos {
     /// Above the menu bar, the Dock and full-screen apps, like the system's own selector.
     const OVERLAY_LEVEL: isize = 1_000;
 
-    /// Puts a window above everything, on whichever Space the user is looking at.
-    pub fn raise_above_everything(window: &WebviewWindow) {
+    /// On every Space of its display, full-screen apps included, and still while the user
+    /// moves between them.
+    pub(super) fn every_space() -> NSWindowCollectionBehavior {
+        NSWindowCollectionBehavior::CanJoinAllSpaces
+            | NSWindowCollectionBehavior::Stationary
+            | NSWindowCollectionBehavior::FullScreenAuxiliary
+            | NSWindowCollectionBehavior::IgnoresCycle
+    }
+
+    /// Keeps a window in place when the user changes to another Space. It stays at its own
+    /// level, below the region selector.
+    pub fn show_on_every_space(window: &WebviewWindow) {
         let target = window.clone();
         let _ = window.run_on_main_thread(move || {
-            let Ok(pointer) = target.ns_window() else {
-                return;
-            };
-            // SAFETY: Tauri hands out its own live NSWindow, and this runs on the main thread.
-            let ns_window = unsafe { &*(pointer as *const NSWindow) };
-            ns_window.setLevel(OVERLAY_LEVEL);
-            ns_window.setCollectionBehavior(
-                NSWindowCollectionBehavior::CanJoinAllSpaces
-                    | NSWindowCollectionBehavior::Stationary
-                    | NSWindowCollectionBehavior::FullScreenAuxiliary
-                    | NSWindowCollectionBehavior::IgnoresCycle,
-            );
+            if let Ok(pointer) = target.ns_window() {
+                // SAFETY: Tauri hands out its own live NSWindow, and this runs on the main thread.
+                let ns_window = unsafe { &*(pointer as *const NSWindow) };
+                ns_window.setCollectionBehavior(every_space());
+            }
+        });
+    }
+
+    /// While `on`, showing the window brings it to the Space the user is on. A window goes
+    /// back to its earlier Space otherwise, even after being hidden, and takes the user there.
+    ///
+    /// It is on every Space for that moment, and then stays on the current one. The behavior
+    /// macOS has for this, `MoveToActiveSpace`, left the window on its earlier Space.
+    pub fn set_moves_to_active_space(window: &WebviewWindow, on: bool) {
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(pointer) = target.ns_window() {
+                // SAFETY: as above.
+                let ns_window = unsafe { &*(pointer as *const NSWindow) };
+                let mut behavior = ns_window.collectionBehavior();
+                behavior.set(NSWindowCollectionBehavior::CanJoinAllSpaces, on);
+                ns_window.setCollectionBehavior(behavior);
+            }
+        });
+    }
+
+    /// Puts a window above everything, on whichever Space the user is looking at.
+    pub fn raise_above_everything(window: &WebviewWindow) {
+        show_on_every_space(window);
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(pointer) = target.ns_window() {
+                // SAFETY: as above.
+                let ns_window = unsafe { &*(pointer as *const NSWindow) };
+                ns_window.setLevel(OVERLAY_LEVEL);
+            }
         });
     }
 
@@ -113,6 +148,26 @@ mod macos {
             .filter(|number| *number != 0)
     }
 
+    /// Whether the user can see the window now. Tauri also calls a window visible when it is
+    /// on a Space the user is not looking at.
+    pub fn is_on_screen(window: &WebviewWindow) -> bool {
+        if !window.is_visible().unwrap_or(false) {
+            return false;
+        }
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let target = window.clone();
+        // Runs at once when this is already the main thread.
+        let asked = window.run_on_main_thread(move || {
+            let _ = sender.send(window_number(&target));
+        });
+        asked.is_ok()
+            && receiver
+                .recv()
+                .ok()
+                .flatten()
+                .is_some_and(capture_core::window_is_on_screen)
+    }
+
     /// Gives the keyboard back to the app the user was in before ours took it.
     pub fn activate_previous_app(app: &AppHandle) {
         let Some(pid) = capture_core::frontmost_app_pid() else {
@@ -125,6 +180,15 @@ mod macos {
                 previous.activateWithOptions(NSApplicationActivationOptions::empty());
             }
         });
+    }
+
+    /// Whether this is the app in front, the one with the menu bar. `NSApplication` cannot
+    /// say: it also calls itself active while a panel of an app in the background has the
+    /// keyboard.
+    pub fn is_active_app() -> bool {
+        NSWorkspace::sharedWorkspace()
+            .frontmostApplication()
+            .is_some_and(|front| front.processIdentifier() as u32 == std::process::id())
     }
 
     pub fn mouse_button_is_down() -> bool {
@@ -187,5 +251,17 @@ mod macos {
             hot_x: hot_spot.x,
             hot_y: hot_spot.y,
         })
+    }
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn floating_windows_stay_on_every_space_and_over_full_screen_apps() {
+            let behavior = every_space();
+            assert!(behavior.contains(NSWindowCollectionBehavior::CanJoinAllSpaces));
+            assert!(behavior.contains(NSWindowCollectionBehavior::Stationary));
+            assert!(behavior.contains(NSWindowCollectionBehavior::FullScreenAuxiliary));
+        }
     }
 }
