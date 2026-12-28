@@ -16,9 +16,7 @@ Mark it up, copy it, and find it again later. Free and open source.
 
 [Install](#install) · [Features](#features) · [Shortcuts](#shortcuts) · [Privacy](#privacy) · [Help](#help) · [Development](#development)
 
-<img src="docs/assets/demo.webp" width="920" alt="Demo: capture a region, mark it up, capture a scrolling page, record a GIF, copy text, pin a capture, use a delay, search the history, and change the theme, language and shortcuts">
-
-<a href="docs/assets/demo.mp4">Watch it with sound, in 1080p</a>
+https://github.com/user-attachments/assets/b4c5fdd7-bba5-45f4-b534-e1c64cf5284d
 
 </div>
 
