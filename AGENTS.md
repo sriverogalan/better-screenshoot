@@ -2,13 +2,14 @@
 
 ## What it is
 
-A free, MIT-licensed menu bar screenshot app for macOS 12+ on Apple Silicon. Capture a region, a screen, a window, a scrolling page or a short GIF, annotate it in the built-in editor, and copy or save it. Captures go to a folder the user picks, in `YYYY-MM-DD` subfolders, with a searchable local history.
+A free, source-available (PolyForm Shield) menu bar screenshot app for macOS 12+ on Apple Silicon. Capture a region, a screen, a window, a scrolling page or a short GIF, annotate it in the built-in editor, and copy or save it. Captures go to a folder the user picks, in `YYYY-MM-DD` subfolders, with a searchable local history.
 
 ## What it is not
 
 - Not cross-platform: no Windows, Linux or Intel build.
 - Not a cloud service: no accounts, uploads, share links or telemetry.
 - Not paid: no plans, licence keys or licence screens.
+- Not open source: the code is public, but nobody else may sell the app or offer a competing one. Do not call it open source.
 - Not a video editor: GIF recording only, up to one minute.
 
 ## Principles

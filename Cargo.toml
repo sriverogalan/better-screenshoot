@@ -9,7 +9,7 @@ resolver = "2"
 [workspace.package]
 version = "0.11.1"
 edition = "2021"
-license = "MIT"
+license-file = "LICENSE"
 authors = ["Better Screenshoot"]
 
 [workspace.dependencies]

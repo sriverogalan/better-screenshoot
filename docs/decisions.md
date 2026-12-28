@@ -157,3 +157,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** A size in the style bar is the same number of image pixels in every capture of the same width on the same display, whatever its height or the window. There are four standard sizes for strokes, text and numbered steps, − and + for any other, and the last ones used come back. A capture opens whole, or at full width when whole it would be less than half that size.
 - **Why:** Sizes followed the scale that fitted the capture in the window. In a scrolling capture of 1600 × 3900 the same text was almost three times larger than in one of 1600 × 4100, and changed with the window.
 - **Consequences:** Never take sizes from the zoom or the window; see `pixelsPerPoint`. The last sizes are in the editor's `localStorage`, not in the settings file. Highlight has no thickness, because it never used it.
+
+## PolyForm Shield instead of MIT
+
+- **Date:** 2026-12-29
+- **Decision:** The app changes from MIT to the PolyForm Shield License 1.0.0. It replaces the licence in "Free and MIT, no paid plans for now"; the rest of that entry stands: the app is free, there are no paid plans, and nothing that is free today becomes paid. The Raycast extension stays MIT.
+- **Why:** The owner wants to be the only one who can sell the app, and may sell a paid part in the future. MIT lets anyone sell it. PolyForm Noncommercial would also stop people from using it at work. Raycast only accepts extensions under MIT.
+- **Consequences:** Versions up to 0.11.1 stay under MIT, and anyone can still use that code under it. Do not call the app open source. A contribution must come with permission to license it under other terms, as the README says. The code of a paid part would need its own licence and a private repository, because anyone could build public code without the check. Do not set `licenseFile` in the Tauri config: it would show the licence when the DMG opens. Keep the two notice lines at the top of `LICENSE`.
