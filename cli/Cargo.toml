@@ -2,7 +2,7 @@
 name = "better-screenshoot-cli"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 authors.workspace = true
 description = "CLI for Better Screenshoot"
 
