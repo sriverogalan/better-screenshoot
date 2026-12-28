@@ -69,7 +69,7 @@ async function triggerCapture(action: CaptureAction) {
       :key="item.action"
       type="button"
       class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left outline-none"
-      :class="index === 0 ? 'bg-[#F7F6F2] text-ink' : 'bg-group text-fg hover:bg-hover'"
+      :class="index === 0 ? 'bg-[#F7F6F2] text-ink shadow-control' : 'bg-group text-fg hover:bg-hover'"
       @click="triggerCapture(item.action)"
     >
       <component :is="item.icon" class="size-4 shrink-0" stroke-width="1.75" />

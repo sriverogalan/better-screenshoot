@@ -18,7 +18,7 @@ use uuid::Uuid;
 use crate::commands::capture::{add_to_library, work_dir, SavedCapture};
 use crate::display_geometry::{self, DesktopRect};
 use crate::errors::app_error;
-use crate::{capture_prep, capture_session, editor, native, region_selector};
+use crate::{capture_prep, capture_session, editor, floating_window, native, region_selector};
 
 /// Window size in points. The page lays the image and the buttons out inside it.
 const SIZE: (f64, f64) = (248.0, 196.0);
@@ -48,8 +48,6 @@ struct Current {
     label: String,
     state: ThumbnailState,
     ready: bool,
-    /// The user was in the library or the editor before touching the thumbnail.
-    user_in_app: bool,
 }
 
 static CURRENT: Mutex<Option<Current>> = Mutex::new(None);
@@ -95,7 +93,6 @@ pub async fn present(app: &AppHandle, capture: &SavedCapture, expires: bool) -> 
             drag_icon,
         },
         ready: false,
-        user_in_app: false,
     });
 
     let window = match WebviewWindowBuilder::new(app, &label, WebviewUrl::App("/thumbnail".into()))
@@ -107,6 +104,7 @@ pub async fn present(app: &AppHandle, capture: &SavedCapture, expires: bool) -> 
         .skip_taskbar(true)
         .resizable(false)
         .focused(false)
+        .focusable(false)
         // One click on a button is enough, without activating the window first.
         .accept_first_mouse(true)
         .shadow(true)
@@ -128,7 +126,7 @@ pub async fn present(app: &AppHandle, capture: &SavedCapture, expires: bool) -> 
         None => crate::app_warn!("thumbnail: there is no display to put it on"),
     }
     native::disable_window_animation(&window);
-    native::make_non_activating(&window);
+    floating_window::prepare(&window);
     native::raise_above_everything(&window);
     capture_prep::return_hidden_windows(app);
 
@@ -277,7 +275,6 @@ async fn watch(
             show(&window);
         }
 
-        note_where_the_user_is(&app, &window);
         // In the middle of a click or a drag it stays under the mouse.
         let under_mouse = if native::mouse_button_is_down() {
             None
@@ -327,24 +324,15 @@ fn is_under_cursor(app: &AppHandle, window: &WebviewWindow, pointer: &mut Pointe
     }
 }
 
-fn note_where_the_user_is(app: &AppHandle, window: &WebviewWindow) {
-    if window.is_focused().unwrap_or(false) {
+/// Takes the thumbnail away. If a click gave it the keyboard, the user's app gets it back.
+fn close(app: &AppHandle, window: &WebviewWindow) {
+    if with_current(window.label(), |_| ()).is_none() {
         return;
     }
-    let in_app = capture_prep::user_is_in_app(app);
-    with_current(window.label(), |current| current.user_in_app = in_app);
-}
-
-/// Takes the thumbnail away. Clicking on it made this the active app, so the user goes
-/// back to where they were.
-fn close(app: &AppHandle, window: &WebviewWindow) {
-    let Some(user_in_app) = with_current(window.label(), |current| current.user_in_app) else {
-        return;
-    };
     let had_focus = window.is_focused().unwrap_or(false);
     dismiss(app);
-    if had_focus && !user_in_app {
-        native::activate_previous_app(app);
+    if had_focus {
+        crate::hand_focus_back(app);
     }
 }
 

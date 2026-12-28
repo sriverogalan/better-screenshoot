@@ -324,6 +324,11 @@ export async function pinCapture(filePath: string): Promise<void> {
   return invoke("pin_capture", { filePath });
 }
 
+/** A floating window was clicked: Esc should reach it from now on. */
+export async function takeKeyboard(): Promise<void> {
+  return invoke("take_keyboard");
+}
+
 export async function closePinWindow(label: string): Promise<void> {
   return invoke("close_pin_window", { label });
 }

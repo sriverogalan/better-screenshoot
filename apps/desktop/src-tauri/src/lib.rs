@@ -10,6 +10,7 @@ mod desktop_cleanup;
 mod display_geometry;
 mod editor;
 mod errors;
+mod floating_window;
 mod instance_forward;
 mod native;
 mod recorder;
@@ -49,13 +50,9 @@ fn wake_instance_listener() {
     });
 }
 
-/// Returns the user to the app they came from, unless one of our windows is still open.
+/// Returns the user to the app they came from, unless they are in the library or the editor.
 pub(crate) fn hand_focus_back(app: &tauri::AppHandle) {
-    let in_use = ["main", editor::EDITOR_LABEL].iter().any(|label| {
-        app.get_webview_window(label)
-            .is_some_and(|window| window.is_visible().unwrap_or(false))
-    });
-    if !in_use {
+    if !capture_prep::user_is_in_app(app) {
         native::activate_previous_app(app);
     }
 }
@@ -66,7 +63,7 @@ pub fn run() {
 
     let app_state = AppState::new();
 
-    tauri::Builder::default()
+    let mut app = tauri::Builder::default()
         .manage(app_state)
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
@@ -150,6 +147,10 @@ pub fn run() {
             for window in app.webview_windows().values() {
                 native::disable_window_animation(window);
             }
+            if let Some(menubar) = handle.get_webview_window("menubar") {
+                native::make_non_activating(&menubar);
+                native::show_on_every_space(&menubar);
+            }
             region_selector::prepare(&handle);
             startup_window::present_at_start(&handle);
             startup_window::refresh_login_item(&handle);
@@ -171,6 +172,9 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Focused(false) = event {
+                floating_window::lost_keyboard(window.app_handle(), window.label());
+            }
             let tauri::WindowEvent::CloseRequested { api, .. } = event else {
                 return;
             };
@@ -178,6 +182,7 @@ pub fn run() {
                 "main" => {
                     api.prevent_close();
                     let _ = window.hide();
+                    window_activation::leave_dock_if_unused(window.app_handle());
                     hand_focus_back(window.app_handle());
                 }
                 // The editor decides: it may have unsaved changes to ask about.
@@ -209,6 +214,7 @@ pub fn run() {
             thumbnail::close_thumbnail,
             thumbnail::edit_thumbnail,
             thumbnail::save_thumbnail,
+            floating_window::take_keyboard,
             tray::dismiss_menubar_panel,
             recorder::recorder_state,
             recorder::recorder_advance,
@@ -241,29 +247,31 @@ pub fn run() {
         .unwrap_or_else(|error| {
             startup_check::report_failed_start(&error);
             std::process::exit(1);
-        })
-        .run(|app, event| {
-            match event {
-                tauri::RunEvent::ExitRequested { api, code, .. } => {
-                    // Keep running from the tray when all windows close, but
-                    // let explicit exits (quit button / app.exit) through.
-                    if code.is_none() {
-                        api.prevent_exit();
-                    }
-                }
-                // Clicking the Dock icon with every window closed used to do nothing.
-                #[cfg(target_os = "macos")]
-                tauri::RunEvent::Reopen {
-                    has_visible_windows: false,
-                    ..
-                } => shortcuts::show_main_window(app, "/history"),
-                tauri::RunEvent::WindowEvent { label, event, .. } => {
-                    if label == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
-                        let state = app.state::<AppState>();
-                        let _ = save_settings(app, state.inner());
-                    }
-                }
-                _ => {}
-            }
         });
+    // The library and the editor bring the Dock icon with them.
+    app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+    app.run(|app, event| {
+        match event {
+            tauri::RunEvent::ExitRequested { api, code, .. } => {
+                // Keep running from the tray when all windows close, but
+                // let explicit exits (quit button / app.exit) through.
+                if code.is_none() {
+                    api.prevent_exit();
+                }
+            }
+            // Opening the app again from Finder, Spotlight or the Dock. macOS also counts
+            // pinned captures as windows, so it cannot say whether there is one to go to.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } if !window_activation::work_window_is_visible(app) => {
+                shortcuts::show_main_window(app, "/history")
+            }
+            tauri::RunEvent::WindowEvent { label, event, .. } => {
+                if label == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                    let state = app.state::<AppState>();
+                    let _ = save_settings(app, state.inner());
+                }
+            }
+            _ => {}
+        }
+    });
 }

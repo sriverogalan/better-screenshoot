@@ -95,8 +95,9 @@ fn toggle_menubar_panel(menubar: &WebviewWindow, icon_rect: Rect) {
     if let Some(origin) = menubar_panel_origin(menubar, icon_rect) {
         let _ = display_geometry::set_window_origin(menubar, origin.0, origin.1);
     }
+    // It takes the keyboard without activating the app, which would bring the library to the
+    // front or take the user to the Space it is on.
     let _ = menubar.show();
-    let _ = menubar.set_focus();
 }
 
 /// Places the panel under the icon on the screen whose menu bar was clicked, not on the

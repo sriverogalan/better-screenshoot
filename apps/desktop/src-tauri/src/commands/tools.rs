@@ -76,15 +76,21 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
         .always_on_top(true)
         .skip_taskbar(true)
         .resizable(false)
+        .focused(false)
+        .focusable(false)
+        // It can be dragged or closed at once from any app.
+        .accept_first_mouse(true)
         .shadow(true)
+        .visible(false)
         .build()
         .map_err(|error| error.to_string())?;
 
     if let Some((x, y)) = pin_window_origin(&app, monitor.as_ref(), logical_width, logical_height) {
         let _ = crate::display_geometry::set_window_origin(&window, x, y);
     }
-    let _ = window.show();
-    let _ = window.set_focus();
+    crate::floating_window::prepare(&window);
+    // The user has just asked for it, so Esc closes it.
+    crate::floating_window::show_with_keyboard(&window);
     Ok(())
 }
 
@@ -107,6 +113,7 @@ pub fn close_pin_window(app: AppHandle, label: String) -> Result<(), String> {
     }
     if let Some(window) = app.get_webview_window(&label) {
         let _ = window.close();
+        crate::hand_focus_back(&app);
     }
     Ok(())
 }
