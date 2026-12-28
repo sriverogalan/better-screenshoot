@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { i18n } from "../i18n/index";
 import PinView from "./PinView.vue";
@@ -50,6 +50,7 @@ enableAutoUnmount(afterEach);
 describe("PinView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.resizePin.mockImplementation(async (_width, _height, scale) => scale);
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     window.innerWidth = 400;
   });
@@ -86,10 +87,13 @@ describe("PinView", () => {
     expect(wrapper.find("[data-test=size]").exists()).toBe(true);
   });
 
-  it("leaves only the close button on a small pin", async () => {
+  it("keeps only the controls that fit on a small pin", async () => {
     const wrapper = open();
     await pointerOver(true);
     await setWidth(130);
+    expect(wrapper.find("[data-test=larger]").exists()).toBe(true);
+    expect(wrapper.find("[data-test=original]").exists()).toBe(false);
+    await setWidth(90);
     expect(wrapper.find("[data-test=size]").exists()).toBe(false);
     expect(wrapper.find("[data-test=close]").exists()).toBe(true);
   });
@@ -98,25 +102,35 @@ describe("PinView", () => {
     const wrapper = open();
     await pointerOver(true);
     await wrapper.get("[data-test=larger]").trigger("click");
-    expect(api.resizePin).toHaveBeenLastCalledWith(500, 375, [1, 0], true);
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 1.25, [1, 0], true);
 
-    await setWidth(500);
+    await flushPromises();
     expect(wrapper.get("[data-test=original]").text()).toBe("125%");
     await wrapper.get("[data-test=smaller]").trigger("click");
-    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, [1, 0], true);
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 1, [1, 0], true);
 
     await wrapper.get("[data-test=original]").trigger("click");
-    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, [1, 0], true);
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 1, [1, 0], true);
   });
 
-  it("changes size with the keyboard, with or without command", () => {
+  it("shows the size it really got when the screen has no room for more", async () => {
+    api.resizePin.mockResolvedValue(1.1);
+    const wrapper = open();
+    await pointerOver(true);
+    await wrapper.get("[data-test=larger]").trigger("click");
+    await flushPromises();
+    expect(wrapper.get("[data-test=original]").text()).toBe("110%");
+  });
+
+  it("changes size with the keyboard, with or without command", async () => {
     open();
     press("+", { metaKey: true });
-    expect(api.resizePin).toHaveBeenLastCalledWith(500, 375, [0.5, 0.5], true);
+    await flushPromises();
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 1.25, [0.5, 0.5], true);
     press("-");
-    expect(api.resizePin).toHaveBeenLastCalledWith(320, 240, [0.5, 0.5], true);
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 1, [0.5, 0.5], true);
     press("0");
-    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, [0.5, 0.5], true);
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 1, [0.5, 0.5], true);
     press("a");
     expect(api.resizePin).toHaveBeenCalledTimes(3);
   });
@@ -133,7 +147,7 @@ describe("PinView", () => {
 
     pointer("pointerdown", 1000, 1000);
     pointer("pointermove", 1400, 1300);
-    expect(api.resizePin).toHaveBeenLastCalledWith(800, 600, [0, 0], false);
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 2, [0, 0], false);
 
     pointer("pointerup", 1400, 1300);
     pointer("pointermove", 1000, 1000);
@@ -146,7 +160,7 @@ describe("PinView", () => {
     open();
     window.dispatchEvent(new Event("gesturestart"));
     window.dispatchEvent(Object.assign(new Event("gesturechange"), { scale: 0.5 }));
-    expect(api.resizePin).toHaveBeenLastCalledWith(200, 150, [0.5, 0.5], true);
+    expect(api.resizePin).toHaveBeenLastCalledWith(400, 300, 0.5, [0.5, 0.5], true);
     vi.unstubAllGlobals();
   });
 });

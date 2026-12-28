@@ -31,13 +31,12 @@ export function stepScale(scale: number, direction: 1 | -1): number {
   return !nearOriginal && passesOriginal ? 1 : next;
 }
 
-/** The size a handle leads to after moving the pointer, in the same shape as `start`. */
-export function dragSize(start: Size, handle: Handle, movedX: number, movedY: number): Size {
+/** How many times larger than `start` a handle makes it after moving the pointer. */
+export function dragFactor(start: Size, handle: Handle, movedX: number, movedY: number): number {
   const pulled = movedX * handle.x * start.width + movedY * handle.y * start.height;
   const diagonal = (handle.x * start.width) ** 2 + (handle.y * start.height) ** 2;
   // Never zero or less, which is not a size. The app sets the real minimum.
-  const scale = Math.max(1 + pulled / diagonal, 0.01);
-  return { width: start.width * scale, height: start.height * scale };
+  return Math.max(1 + pulled / diagonal, 0.01);
 }
 
 /** The point opposite to a handle, which must not move. */

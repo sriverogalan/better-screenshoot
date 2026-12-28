@@ -6,7 +6,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { IconMinus, IconPlus, IconX } from "@tabler/icons-vue";
 import {
-  dragSize,
+  dragFactor,
   opposite,
   PIN_HANDLES,
   stepScale,
@@ -20,8 +20,9 @@ type Hold = readonly [number, number];
 /** The buttons are there, and stay under the pointer while the pin changes. */
 const TOP_RIGHT: Hold = [1, 0];
 const CENTER: Hold = [0.5, 0.5];
-/** Narrower pins only have room for the close button. */
-const MIN_WIDTH_FOR_SIZE_CONTROLS = 184;
+/** Narrower pins only have room for the close button, and then for − and + without the size. */
+const MIN_WIDTH_FOR_BUTTONS = 106;
+const MIN_WIDTH_FOR_PERCENT = 160;
 
 /** Safari's pinch events, which TypeScript does not know. */
 type PinchEvent = Event & { scale: number };
@@ -44,51 +45,48 @@ const original: Size = {
   width: Number(queryValue("width")) || window.innerWidth,
   height: Number(queryValue("height")) || window.innerHeight,
 };
-const width = ref(window.innerWidth);
-const scale = computed(() => width.value / original.width);
+const scale = ref(1);
+const windowWidth = ref(window.innerWidth);
 
 const pointerOver = ref(false);
 const hasKeyboard = ref(document.hasFocus());
 const showsSize = computed(
-  () =>
-    (pointerOver.value || hasKeyboard.value) && width.value >= MIN_WIDTH_FOR_SIZE_CONTROLS,
+  () => (pointerOver.value || hasKeyboard.value) && windowWidth.value >= MIN_WIDTH_FOR_BUTTONS,
 );
 
 async function close() {
   await closePinWindow(pinWindow.label);
 }
 
-function resizeTo(value: number, hold: Hold) {
-  void resizePin(original.width * value, original.height * value, hold, true);
+async function resizeTo(value: number, hold: Hold, keepOnScreen = true) {
+  scale.value = await resizePin(original.width, original.height, value, hold, keepOnScreen);
 }
 
 function step(direction: 1 | -1, hold = TOP_RIGHT) {
-  resizeTo(stepScale(scale.value, direction), hold);
+  void resizeTo(stepScale(scale.value, direction), hold);
 }
 
 // Pointers and pinches move more often than the screen is drawn.
-let nextSize: { size: Size; hold: Hold; keepOnScreen: boolean } | null = null;
+let next: Parameters<typeof resizeTo> | null = null;
 let frame: number | null = null;
 
-function resizeSoon(size: Size, hold: Hold, keepOnScreen: boolean) {
-  nextSize = { size, hold, keepOnScreen };
+function resizeSoon(...size: Parameters<typeof resizeTo>) {
+  next = size;
   frame ??= requestAnimationFrame(() => {
     frame = null;
-    if (!nextSize) return;
-    const { size: next, hold: held, keepOnScreen: kept } = nextSize;
-    nextSize = null;
-    void resizePin(next.width, next.height, held, kept);
+    if (next) void resizeTo(...next);
+    next = null;
   });
 }
 
-let drag: { handle: Handle; start: Size; x: number; y: number } | null = null;
+let drag: { handle: Handle; scale: number; x: number; y: number } | null = null;
 
 function startResize(event: PointerEvent, handle: Handle) {
   if (event.button !== 0) return;
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   drag = {
     handle,
-    start: { width: original.width * scale.value, height: original.height * scale.value },
+    scale: scale.value,
     // On the screen, because the window moves under the pointer.
     x: event.screenX,
     y: event.screenY,
@@ -97,9 +95,10 @@ function startResize(event: PointerEvent, handle: Handle) {
 
 function moveResize(event: PointerEvent) {
   if (!drag) return;
-  const size = dragSize(drag.start, drag.handle, event.screenX - drag.x, event.screenY - drag.y);
+  const start = { width: original.width * drag.scale, height: original.height * drag.scale };
+  const factor = dragFactor(start, drag.handle, event.screenX - drag.x, event.screenY - drag.y);
   // The side that is held must not move, even with the pin partly off the screen.
-  resizeSoon(size, opposite(drag.handle), false);
+  resizeSoon(drag.scale * factor, opposite(drag.handle), false);
 }
 
 function endResize() {
@@ -115,8 +114,7 @@ function onPinchStart(event: Event) {
 
 function onPinch(event: Event) {
   event.preventDefault();
-  const value = pinchStart * (event as PinchEvent).scale;
-  resizeSoon({ width: original.width * value, height: original.height * value }, CENTER, true);
+  resizeSoon(pinchStart * (event as PinchEvent).scale, CENTER);
 }
 
 function onKeyDown(event: KeyboardEvent) {
@@ -127,13 +125,13 @@ function onKeyDown(event: KeyboardEvent) {
   if (event.ctrlKey || event.altKey) return;
   if (event.key === "+" || event.key === "=") step(1, CENTER);
   else if (event.key === "-") step(-1, CENTER);
-  else if (event.key === "0") resizeTo(1, CENTER);
+  else if (event.key === "0") void resizeTo(1, CENTER);
   else return;
   event.preventDefault();
 }
 
 function onResize() {
-  width.value = window.innerWidth;
+  windowWidth.value = window.innerWidth;
 }
 
 function onFocus() {
@@ -211,6 +209,7 @@ onUnmounted(() => {
           <IconMinus class="size-4" stroke-width="2" aria-hidden="true" />
         </button>
         <button
+          v-if="windowWidth >= MIN_WIDTH_FOR_PERCENT"
           type="button"
           class="h-7 min-w-11 rounded-full px-1 text-center text-subhead font-semibold tabular-nums hover:bg-white/20"
           :aria-label="t('pin.originalSize')"

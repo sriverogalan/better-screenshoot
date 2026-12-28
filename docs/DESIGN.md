@@ -306,7 +306,7 @@ Badges are 20px pills, caption medium, with a 6px dot. Success and warning use t
 
 ### Pinned capture
 
-The picture fills the window, with a 12px corner and an inset ink hairline. The controls sit 6px from the top right corner: a 28px round close button, always visible, and to its left a 28px pill with −, the size in percent, and +. They are Ink with Sheet icons and a 1.5px Sheet ring in both appearances, because what is behind them is a capture. Hover is white at 20%, and Mark on close. Pins narrower than 184px show only the close button.
+The picture fills the window, with a 12px corner and an inset ink hairline. The controls sit 6px from the top right corner: a 28px round close button, always visible, and to its left a 28px pill with −, the size in percent, and +. They are Ink with Sheet icons and a 1.5px Sheet ring in both appearances, because what is behind them is a capture. Hover is white at 20%, and Mark on close. Pins narrower than 160px drop the percentage, and those narrower than 106px show only the close button.
 
 ### Annotation
 

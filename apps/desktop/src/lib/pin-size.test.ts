@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dragSize, opposite, stepScale } from "./pin-size";
+import { dragFactor, opposite, stepScale } from "./pin-size";
 
 const start = { width: 400, height: 300 };
 
@@ -21,19 +21,19 @@ describe("stepScale", () => {
   });
 });
 
-describe("dragSize", () => {
+describe("dragFactor", () => {
   it("follows a corner along its diagonal", () => {
-    expect(dragSize(start, { x: 1, y: 1 }, 400, 300)).toEqual({ width: 800, height: 600 });
-    expect(dragSize(start, { x: -1, y: -1 }, 200, 150)).toEqual({ width: 200, height: 150 });
+    expect(dragFactor(start, { x: 1, y: 1 }, 400, 300)).toBe(2);
+    expect(dragFactor(start, { x: -1, y: -1 }, 200, 150)).toBe(0.5);
   });
 
   it("keeps the shape when an edge is dragged", () => {
-    expect(dragSize(start, { x: 1, y: 0 }, 200, 999)).toEqual({ width: 600, height: 450 });
-    expect(dragSize(start, { x: 0, y: -1 }, 999, -300)).toEqual({ width: 800, height: 600 });
+    expect(dragFactor(start, { x: 1, y: 0 }, 200, 999)).toBe(1.5);
+    expect(dragFactor(start, { x: 0, y: -1 }, 999, -300)).toBe(2);
   });
 
   it("never turns inside out", () => {
-    expect(dragSize(start, { x: 1, y: 0 }, -5000, 0).width).toBeGreaterThan(0);
+    expect(dragFactor(start, { x: 1, y: 0 }, -5000, 0)).toBeGreaterThan(0);
   });
 });
 

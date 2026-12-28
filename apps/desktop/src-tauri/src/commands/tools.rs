@@ -63,11 +63,12 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
     // Size and place the pin on the same screen, the one under the pointer.
     let monitor = crate::display_geometry::monitor_under_cursor(&app)
         .or_else(|| app.primary_monitor().ok().flatten());
-    let (logical_width, logical_height) = pin_window_size(monitor.as_ref(), width, height);
+    let (picture_width, picture_height) = pin_picture_size(monitor.as_ref(), width, height);
+    let (logical_width, logical_height) = window_for_picture(picture_width, picture_height);
 
     let label = format!("pin-{}", &Uuid::new_v4().to_string()[..8]);
     let url = format!(
-        "/pin?src={}&width={logical_width}&height={logical_height}",
+        "/pin?src={}&width={picture_width}&height={picture_height}",
         urlencoding::encode(&file_path)
     );
 
@@ -114,17 +115,19 @@ pub async fn pin_capture_data(app: AppHandle, request: Request<'_>) -> Result<()
 /// Tells a pin whether the pointer is over it.
 const PIN_POINTER_EVENT: &str = "pin-pointer";
 
-/// Resizes the pin that calls it, as close to this size as its screen allows. `hold` is the
-/// point that stays still, as a share of the width and the height from the top left corner,
-/// unless `keep_on_screen` has to move the pin to show all of it.
+/// Shows the pin that calls it at `scale` times the size it was pinned at, `width` x `height`,
+/// or as close to it as its screen allows. Returns the scale it has now. `hold` is the point
+/// that stays still, as a share of the width and the height from the top left corner, unless
+/// `keep_on_screen` has to move the pin to show all of it.
 #[tauri::command]
 pub fn resize_pin(
     window: WebviewWindow,
     width: f64,
     height: f64,
+    scale: f64,
     hold: (f64, f64),
     keep_on_screen: bool,
-) -> Result<(), String> {
+) -> Result<f64, String> {
     if !window.label().starts_with("pin-") {
         return Err("not a pin window".into());
     }
@@ -137,9 +140,10 @@ pub fn resize_pin(
         let area = crate::display_geometry::monitor_work_area(&monitor);
         (area.width, area.height)
     });
-    let size = resized_pin(width, height, room).ok_or("not a valid size")?;
+    let scale = allowed_scale((width, height), scale, room).ok_or("not a valid size")?;
+    let size = window_for_picture(width * scale, height * scale);
     crate::native::resize_around(&window, size, hold, keep_on_screen);
-    Ok(())
+    Ok(scale)
 }
 
 /// Closes the pin window that owns `label`.
@@ -157,26 +161,34 @@ pub fn close_pin_window(app: AppHandle, label: String) -> Result<(), String> {
 
 /// Pinned images never cover more than this share of the screen.
 const PIN_MAX_SCREEN_SHARE: f64 = 0.82;
-/// Room for the close button, also in captures of a single line.
-const PIN_MIN_WIDTH: f64 = 120.0;
-const PIN_MIN_HEIGHT: f64 = 40.0;
+/// Room for the close button. The window of a thinner picture is larger than the picture.
+const PIN_MIN_WINDOW_SIDE: f64 = 40.0;
+/// A picture can be made smaller until its longest side is this long.
+const PIN_MIN_LONGEST_SIDE: f64 = 120.0;
 
-/// `width` x `height`, or the closest size with the same shape that fits in `room` and still
-/// has a place for the close button.
-fn resized_pin(width: f64, height: f64, room: Option<(f64, f64)>) -> Option<(f64, f64)> {
-    let valid = |side: f64| side.is_finite() && side >= 1.0;
-    if !valid(width) || !valid(height) {
+fn window_for_picture(width: f64, height: f64) -> (f64, f64) {
+    (
+        width.round().max(PIN_MIN_WINDOW_SIDE),
+        height.round().max(PIN_MIN_WINDOW_SIDE),
+    )
+}
+
+/// `scale`, or the closest one that fits in `room` and can still be seen.
+fn allowed_scale(picture: (f64, f64), scale: f64, room: Option<(f64, f64)>) -> Option<f64> {
+    let (width, height) = picture;
+    let valid = |value: f64| value.is_finite() && value > 0.0;
+    if !valid(width) || !valid(height) || !valid(scale) {
         return None;
     }
     let largest = room.map_or(f64::INFINITY, |(room_width, room_height)| {
         (room_width / width).min(room_height / height)
     });
-    let smallest = (PIN_MIN_WIDTH / width).max(PIN_MIN_HEIGHT / height);
-    let scale = 1.0_f64.min(largest).max(smallest);
-    Some(((width * scale).round(), (height * scale).round()))
+    // A picture that was already smaller stays as it was.
+    let smallest = (PIN_MIN_LONGEST_SIDE / width.max(height)).min(1.0);
+    Some(scale.min(largest).max(smallest))
 }
 
-fn pin_window_size(monitor: Option<&Monitor>, width: u32, height: u32) -> (f64, f64) {
+fn pin_picture_size(monitor: Option<&Monitor>, width: u32, height: u32) -> (f64, f64) {
     let scale = monitor.map(|monitor| monitor.scale_factor()).unwrap_or(1.0);
     let screen = monitor.map(|monitor| {
         let size = monitor.size();
@@ -188,7 +200,7 @@ fn pin_window_size(monitor: Option<&Monitor>, width: u32, height: u32) -> (f64, 
     pin_size_on_screen(width, height, scale, screen)
 }
 
-/// Window size, in points, for an image of `width` x `height` pixels shown on a screen
+/// Size, in points, for an image of `width` x `height` pixels shown on a screen
 /// with this scale and size in points.
 fn pin_size_on_screen(
     width: u32,
@@ -230,13 +242,10 @@ fn pin_window_origin(
 
 /// Scales `(width, height)` down until it fits inside `(max_width, max_height)`.
 fn fit_pin_size(width: f64, height: f64, max_width: f64, max_height: f64) -> (f64, f64) {
-    let width = width.max(PIN_MIN_WIDTH);
-    let height = height.max(PIN_MIN_HEIGHT);
+    let width = width.max(1.0);
+    let height = height.max(1.0);
     let scale = (max_width / width).min(max_height / height).min(1.0);
-    (
-        (width * scale).round().max(PIN_MIN_WIDTH),
-        (height * scale).round().max(PIN_MIN_HEIGHT),
-    )
+    (width * scale, height * scale)
 }
 
 #[cfg(test)]
@@ -252,7 +261,7 @@ mod tests {
     fn fit_pin_size_scales_down_wide_images() {
         let (width, height) = fit_pin_size(3000.0, 1000.0, 1000.0, 1000.0);
         assert_eq!(width, 1000.0);
-        assert_eq!(height, 333.0);
+        assert_eq!(height.round(), 333.0);
     }
 
     #[test]
@@ -279,45 +288,51 @@ mod tests {
     #[test]
     fn pin_size_is_limited_by_the_screen_it_is_shown_on() {
         let (width, height) = pin_size_on_screen(3000, 1000, 1.0, Some((1000.0, 1000.0)));
-        assert_eq!(width, 820.0);
-        assert_eq!(height, 273.0);
+        assert_eq!((width.round(), height.round()), (820.0, 273.0));
     }
 
     #[test]
-    fn fit_pin_size_never_returns_a_degenerate_window() {
-        let (width, height) = fit_pin_size(1.0, 1.0, 0.5, 0.5);
-        assert!(width >= PIN_MIN_WIDTH);
-        assert!(height >= PIN_MIN_HEIGHT);
+    fn a_thin_picture_gets_a_wider_window_and_keeps_its_own_shape() {
+        // A long scroll capture and a single line of text.
+        assert_eq!(fit_pin_size(30.0, 600.0, 1000.0, 800.0), (30.0, 600.0));
+        assert_eq!(window_for_picture(30.0, 600.0), (40.0, 600.0));
+        assert_eq!(window_for_picture(500.0, 18.0), (500.0, 40.0));
+        // Larger, neither has empty bands.
+        assert_eq!(window_for_picture(60.0, 1200.0), (60.0, 1200.0));
+        // Nor a small square.
+        assert_eq!(window_for_picture(60.0, 60.0), (60.0, 60.0));
     }
 
     #[test]
-    fn a_pin_takes_the_size_it_is_given_when_it_fits() {
+    fn a_pin_takes_the_scale_it_is_given_when_it_fits() {
         let room = Some((1512.0, 900.0));
-        assert_eq!(resized_pin(900.0, 600.0, room), Some((900.0, 600.0)));
-        assert_eq!(resized_pin(300.0, 200.0, room), Some((300.0, 200.0)));
+        assert_eq!(allowed_scale((600.0, 400.0), 1.5, room), Some(1.5));
+        assert_eq!(allowed_scale((600.0, 400.0), 0.5, room), Some(0.5));
+        assert_eq!(allowed_scale((60.0, 60.0), 4.0, room), Some(4.0));
     }
 
     #[test]
-    fn a_pin_grows_only_up_to_its_screen_and_keeps_its_shape() {
+    fn a_pin_grows_only_up_to_its_screen() {
         let room = Some((1200.0, 900.0));
-        assert_eq!(resized_pin(3000.0, 1500.0, room), Some((1200.0, 600.0)));
-        assert_eq!(resized_pin(1000.0, 3000.0, room), Some((300.0, 900.0)));
+        assert_eq!(allowed_scale((600.0, 300.0), 9.0, room), Some(2.0));
+        assert_eq!(allowed_scale((100.0, 300.0), 9.0, room), Some(3.0));
     }
 
     #[test]
-    fn a_pin_always_has_room_for_its_close_button() {
+    fn a_pin_never_gets_too_small_to_use() {
         let room = Some((1200.0, 900.0));
-        assert_eq!(resized_pin(60.0, 40.0, room), Some((120.0, 80.0)));
-        assert_eq!(resized_pin(200.0, 10.0, room), Some((800.0, 40.0)));
-        // Too long and flat for both limits: the button wins.
-        assert_eq!(resized_pin(4000.0, 40.0, room), Some((4000.0, 40.0)));
+        assert_eq!(allowed_scale((600.0, 400.0), 0.01, room), Some(0.2));
+        assert_eq!(allowed_scale((80.0, 800.0), 0.01, room), Some(0.15));
+        // It was already smaller than that.
+        assert_eq!(allowed_scale((60.0, 60.0), 0.01, room), Some(1.0));
     }
 
     #[test]
-    fn a_pin_refuses_a_size_that_is_not_one() {
-        for side in [0.0, -5.0, f64::NAN, f64::INFINITY] {
-            assert_eq!(resized_pin(side, 100.0, None), None);
-            assert_eq!(resized_pin(100.0, side, None), None);
+    fn a_pin_refuses_a_scale_that_is_not_one() {
+        for bad in [0.0, -5.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(allowed_scale((bad, 100.0), 1.0, None), None);
+            assert_eq!(allowed_scale((100.0, bad), 1.0, None), None);
+            assert_eq!(allowed_scale((100.0, 100.0), bad, None), None);
         }
     }
 }
