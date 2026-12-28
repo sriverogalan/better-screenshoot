@@ -68,7 +68,7 @@ watch(
   () => (hoveringArrowEnd.value = false),
 );
 watch(
-  () => [props.activeTool, props.annotations.length],
+  () => props.annotations.length,
   () => (hoveringShape.value = false),
 );
 

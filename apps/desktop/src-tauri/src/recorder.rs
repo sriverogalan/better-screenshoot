@@ -673,9 +673,10 @@ fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Resul
         native::disable_window_animation(window);
         native::make_non_activating(window);
         native::raise_above_everything(window);
-        pointer::watch(window);
         let _ = window.show();
     }
+    // Not the frame: it covers what is being recorded, where the pointer is another app's.
+    pointer::watch(&bar);
     Ok(())
 }
 
