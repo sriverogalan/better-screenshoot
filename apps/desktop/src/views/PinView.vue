@@ -5,7 +5,7 @@ import { useRoute } from "vue-router";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { IconX } from "@tabler/icons-vue";
-import { closePinWindow } from "../lib/tauri";
+import { closePinWindow, takeKeyboard } from "../lib/tauri";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -31,11 +31,14 @@ function onKeyDown(event: KeyboardEvent) {
 onMounted(() => {
   document.documentElement.classList.add("pin-mode");
   window.addEventListener("keydown", onKeyDown);
+  // Captured: Tauri stops the event on drag regions before it gets back here.
+  window.addEventListener("mousedown", takeKeyboard, true);
 });
 
 onUnmounted(() => {
   document.documentElement.classList.remove("pin-mode");
   window.removeEventListener("keydown", onKeyDown);
+  window.removeEventListener("mousedown", takeKeyboard, true);
 });
 </script>
 

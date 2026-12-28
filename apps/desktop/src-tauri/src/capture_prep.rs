@@ -26,15 +26,23 @@ fn is_visible(window: &WebviewWindow) -> bool {
     window.is_visible().unwrap_or(false)
 }
 
-/// `true` while the library or the editor has the keyboard.
+/// `true` while the user works in the library or the editor, also when they have turned to
+/// the menu bar panel or a floating window for a moment: those do not activate the app.
 pub fn user_is_in_app(app: &AppHandle) -> bool {
-    ["main", "editor"].iter().any(|label| {
-        app.get_webview_window(label)
-            .is_some_and(|window| window.is_focused().unwrap_or(false))
-    })
+    crate::native::is_active_app() && crate::window_activation::work_window_is_open(app)
 }
 
-/// Hides every app window and waits until none of them is on screen.
+fn is_work_window(label: &str) -> bool {
+    matches!(label, "main" | "editor")
+}
+
+/// The library and the editor can be on another Space. There they are not in the picture,
+/// and once hidden they would come back on the Space the user is on now.
+fn gets_in_the_way(label: &str, on_screen: impl FnOnce() -> bool) -> bool {
+    !is_work_window(label) || on_screen()
+}
+
+/// Hides every app window in the way and waits until none of them is on screen.
 pub async fn hide_app_windows_before_capture(app: &AppHandle) {
     let user_in_app = user_is_in_app(app);
     let mut waiting = Vec::new();
@@ -42,9 +50,13 @@ pub async fn hide_app_windows_before_capture(app: &AppHandle) {
         let Some(window) = app.get_webview_window(label).filter(is_visible) else {
             continue;
         };
+        let keeps_open = is_work_window(label);
+        if !gets_in_the_way(label, || crate::native::is_on_screen(&window)) {
+            continue;
+        }
         let _ = window.hide();
         waiting.push(window);
-        if matches!(label, "main" | "editor") {
+        if keeps_open {
             USER_WAS_IN_APP.store(user_in_app, Ordering::SeqCst);
             let mut hidden = hidden();
             if !hidden.contains(&label) {
@@ -76,7 +88,7 @@ pub fn has_hidden_windows() -> bool {
     !hidden().is_empty()
 }
 
-/// The capture was cancelled or failed: everything goes back to how it was.
+/// The capture failed and the user is about to read why: the windows come back in front.
 pub fn restore_hidden_windows(app: &AppHandle) {
     let labels = std::mem::take(&mut *hidden());
     // The editor goes last so it ends up on top, where it was.
@@ -108,18 +120,17 @@ pub fn return_hidden_windows(app: &AppHandle) -> bool {
     false
 }
 
+/// The user cancelled: everything goes back to how it was, and so does the user.
+pub fn go_back(app: &AppHandle) {
+    // Bringing the library to the front would take the user out of the app they are in.
+    if !return_hidden_windows(app) {
+        crate::native::activate_previous_app(app);
+    }
+}
+
 /// The editor replaces whatever it was showing, so it is no longer waiting to come back.
 pub fn forget_hidden_editor() {
     hidden().retain(|label| *label != "editor");
-}
-
-/// `true` once if the library was open before the capture, so closing the editor returns
-/// to it instead of leaving the user with nothing.
-pub fn take_hidden_hub() -> bool {
-    let mut hidden = hidden();
-    let was_open = hidden.contains(&"main");
-    hidden.retain(|label| *label != "main");
-    was_open
 }
 
 #[cfg(test)]
@@ -127,10 +138,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_library_comes_back_only_once() {
+    fn a_library_on_another_space_stays_there() {
+        assert!(!gets_in_the_way("main", || false));
+        assert!(!gets_in_the_way("editor", || false));
+        assert!(gets_in_the_way("main", || true));
+        assert!(gets_in_the_way("menubar", || false));
+    }
+
+    #[test]
+    fn an_editor_showing_a_new_capture_does_not_come_back_with_the_library() {
         hidden().extend(["main", "editor"]);
         forget_hidden_editor();
-        assert!(take_hidden_hub());
-        assert!(!take_hidden_hub());
+        assert_eq!(std::mem::take(&mut *hidden()), ["main"]);
     }
 }

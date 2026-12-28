@@ -277,10 +277,7 @@ pub fn cancel_region_selector(app: AppHandle) {
     if crate::capture_session::is_active() {
         return;
     }
-    // Bringing the library to the front would take the user out of a full-screen app.
-    if !capture_prep::return_hidden_windows(&app) {
-        native::activate_previous_app(&app);
-    }
+    capture_prep::go_back(&app);
 }
 
 #[cfg(test)]

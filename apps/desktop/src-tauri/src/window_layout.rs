@@ -57,6 +57,34 @@ fn editor_size(image: (f64, f64), area: DesktopRect) -> (f64, f64) {
     )
 }
 
+/// Gets a window ready to appear on the Space the user is on. Left open on another one, it
+/// would take the user there. One in full screen has its own Space and stays in it.
+/// [`show_in_front`] does the rest.
+pub fn bring_to_this_space(window: &WebviewWindow) {
+    if comes_here(
+        window.is_visible().unwrap_or(false),
+        window.is_fullscreen().unwrap_or(false),
+        || crate::native::is_on_screen(window),
+    ) {
+        let _ = window.hide();
+        crate::native::set_moves_to_active_space(window, true);
+    }
+}
+
+fn comes_here(visible: bool, full_screen: bool, on_screen: impl FnOnce() -> bool) -> bool {
+    !visible || (!full_screen && !on_screen())
+}
+
+/// Shows the window with the keyboard and the app active. From then on it belongs to the
+/// Space it is on.
+pub fn show_in_front(window: &WebviewWindow) -> tauri::Result<()> {
+    let _ = window.unminimize();
+    let shown = window.show();
+    let _ = window.set_focus();
+    crate::native::set_moves_to_active_space(window, false);
+    shown
+}
+
 /// Shows the library. A window the user can already see stays where they put it; a hidden
 /// one reappears on the screen they are working on.
 pub fn present_hub(app: &AppHandle) {
@@ -64,12 +92,11 @@ pub fn present_hub(app: &AppHandle) {
         return;
     };
     if !main.is_visible().unwrap_or(false) {
+        bring_to_this_space(&main);
         let _ = move_to_active_monitor(&main);
     }
-    crate::window_activation::activate_app_for_window(app);
-    let _ = main.unminimize();
-    let _ = main.show();
-    let _ = main.set_focus();
+    crate::window_activation::enter_dock(app);
+    let _ = show_in_front(&main);
 }
 
 #[cfg(test)]
@@ -82,6 +109,14 @@ mod tests {
         width: 1728.0,
         height: 1084.0,
     };
+
+    #[test]
+    fn a_window_in_view_or_in_full_screen_is_not_moved() {
+        assert!(comes_here(true, false, || false));
+        assert!(comes_here(false, false, || false), "closed on another one");
+        assert!(!comes_here(true, false, || true), "already in view");
+        assert!(!comes_here(true, true, || false), "full screen");
+    }
 
     #[test]
     fn a_small_capture_gets_a_comfortable_window() {
