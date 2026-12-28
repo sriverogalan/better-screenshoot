@@ -108,3 +108,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** A branch is deleted as soon as its PR is merged, by GitHub on origin and by whoever works on it locally, agents included. Commits and PRs carry no AI co-author trailers or "Generated with" lines.
 - **Why:** Merged branches piled up on origin. GitHub lists every co-author as a contributor, and the owner wants to be the only one.
 - **Consequences:** Origin keeps only `main`, `develop` and open work. `.claude/settings.json` turns off Claude's attribution, and `AGENTS.md` states the rule for every agent.
+
+## The GitHub repository goes back to better-screenshoot
+
+- **Date:** 2026-12-28. Replaces "The GitHub repository is called better-screenshot".
+- **Decision:** The repository is `sriverogalan/better-screenshoot` again, and every address points to it.
+- **Why:** It matches the name of the app, the cask, the CLI and the Raycast extension. Copies of the app up to 0.10.1 already look for updates at this address.
+- **Consequences:** Never create a repository called `better-screenshot`. Version 0.10.2 looks for updates at that address and depends on GitHub's redirect.
