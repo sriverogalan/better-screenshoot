@@ -168,13 +168,16 @@ function penConfig(item: Annotation | DraftAnnotation) {
 }
 
 function arrowConfig(item: Annotation | DraftAnnotation) {
+  const [x1, y1, x2, y2] = item.points;
+  // A thick arrow that is short would be all head, and longer than it was drawn.
+  const head = Math.min(item.strokeWidth * 4, Math.hypot(x2 - x1, y2 - y1) * 0.7);
   return {
     points: item.points,
     stroke: item.stroke,
     fill: item.stroke,
     strokeWidth: item.strokeWidth,
-    pointerLength: item.strokeWidth * 3.2,
-    pointerWidth: item.strokeWidth * 3.2,
+    pointerLength: head,
+    pointerWidth: head * 0.9,
     lineCap: "round",
     lineJoin: "round",
   };

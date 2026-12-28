@@ -3,13 +3,10 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { IconCheck } from "@tabler/icons-vue";
 import type { EditorStyle, Tool } from "../../lib/editor/types";
-import {
-  COLOR_PRESETS,
-  FONT_SIZES,
-  STROKE_WIDTHS,
-} from "../../lib/editor/types";
+import { COLOR_PRESETS, TOOL_SIZE, type SizeKey } from "../../lib/editor/types";
 import { isLightColor } from "../../lib/editor/utils";
 import AppTooltip from "../ui/AppTooltip.vue";
+import EditorSizePicker from "./EditorSizePicker.vue";
 
 const props = defineProps<{
   style: EditorStyle;
@@ -19,8 +16,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   "update:stroke": [value: string];
-  "update:strokeWidth": [value: number];
-  "update:fontSize": [value: number];
+  "update:size": [name: SizeKey, value: number];
   "update:blurMode": [value: "pixelate" | "blur"];
 }>();
 
@@ -37,11 +33,7 @@ const showColor = computed(
     effectiveTool.value !== "crop",
 );
 
-const showThickness = computed(() =>
-  ["arrow", "rect", "highlight", "pen"].includes(effectiveTool.value),
-);
-
-const showFont = computed(() => effectiveTool.value === "text");
+const size = computed(() => TOOL_SIZE[effectiveTool.value]);
 
 const showBlurMode = computed(() => effectiveTool.value === "blur");
 
@@ -50,13 +42,7 @@ const blurModes = computed(() => [
   { id: "blur" as const, label: t("editor.style.blur") },
 ]);
 
-const isVisible = computed(
-  () =>
-    showColor.value ||
-    showThickness.value ||
-    showFont.value ||
-    showBlurMode.value,
-);
+const isVisible = computed(() => showColor.value || showBlurMode.value);
 </script>
 
 <template>
@@ -82,7 +68,7 @@ const isVisible = computed(
             :class="
               props.style.stroke === color
                 ? 'shadow-[0_0_0_2px_var(--color-sidebar),0_0_0_4px_#F7F6F2]'
-                : 'shadow-[inset_0_0_0_1px_rgb(0_0_0_/_.35)] hover:scale-110'
+                : 'shadow-[0_0_0_1px_rgb(247_246_242_/_.55)] hover:scale-110'
             "
             :style="{ backgroundColor: color }"
             :aria-label="t('editor.style.colorAria', { color })"
@@ -100,39 +86,12 @@ const isVisible = computed(
       </div>
     </div>
 
-    <div v-if="showThickness" class="flex flex-col gap-2">
-      <span class="px-2 text-caption font-medium text-rail-muted">
-        {{ t("editor.style.thickness") }}
-      </span>
-      <div class="grid grid-cols-3 gap-1 px-1">
-        <AppTooltip
-          v-for="width in STROKE_WIDTHS"
-          :key="width"
-          :label="`${t('editor.style.thickness')} ${width}`"
-        >
-          <button
-            type="button"
-            class="flex h-6 w-9 items-center justify-center rounded-[5px] transition-colors duration-100"
-            :class="
-              props.style.strokeWidth === width
-                ? 'bg-[#F7F6F2] font-semibold text-ink'
-                : 'text-rail-muted hover:bg-white/10 hover:text-rail-fg'
-            "
-            :aria-pressed="props.style.strokeWidth === width"
-            :aria-label="`${t('editor.style.thickness')} ${width}`"
-            @click="emit('update:strokeWidth', width)"
-          >
-            <span
-              class="block rounded-full bg-current"
-              :style="{
-                width: '18px',
-                height: `${Math.max(1.5, width * 0.9)}px`,
-              }"
-            />
-          </button>
-        </AppTooltip>
-      </div>
-    </div>
+    <EditorSizePicker
+      v-if="size"
+      :name="size"
+      :value="props.style[size]"
+      @update="emit('update:size', size, $event)"
+    />
 
     <div v-if="showBlurMode" class="flex flex-col gap-2">
       <span class="px-2 text-caption font-medium text-rail-muted">
@@ -157,34 +116,6 @@ const isVisible = computed(
             @click="emit('update:blurMode', mode.id)"
           >
             {{ mode.label }}
-          </button>
-        </AppTooltip>
-      </div>
-    </div>
-
-    <div v-if="showFont" class="flex flex-col gap-2">
-      <span class="px-2 text-caption font-medium text-rail-muted">
-        {{ t("editor.style.font") }}
-      </span>
-      <div class="grid grid-cols-4 gap-1 px-1">
-        <AppTooltip
-          v-for="size in FONT_SIZES"
-          :key="size"
-          :label="`${t('editor.style.font')} ${size}`"
-        >
-          <button
-            type="button"
-            class="h-6 min-w-9 rounded-[5px] px-2 text-subhead tabular-nums transition-colors duration-100"
-            :class="
-              props.style.fontSize === size
-                ? 'bg-[#F7F6F2] font-semibold text-ink'
-                : 'text-rail-muted hover:bg-white/10 hover:text-rail-fg'
-            "
-            :aria-pressed="props.style.fontSize === size"
-            :aria-label="`${t('editor.style.font')} ${size}`"
-            @click="emit('update:fontSize', size)"
-          >
-            {{ size }}
           </button>
         </AppTooltip>
       </div>
