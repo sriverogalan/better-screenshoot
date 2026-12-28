@@ -268,6 +268,8 @@ Copy and save is the canary button with Ink text. Hover darkens to 95%. It is th
 
 The leading capture action, in the main rail and the menu bar, and the selected editor tool, thickness, and type size, are the light top sheet: Sheet fill, Ink text, 8px corner, body semibold. That fill is hardcoded, so it stays Sheet in both appearances. Unselected rail tools are rail text with a 10% white hover.
 
+Everything that can be clicked shows the pointing hand, and the arrow once disabled.
+
 ### Toggle
 
 The switch is 34×20px, fully rounded, with a 16px Sheet thumb and a 14px travel. On is the sidebar fill. Off is the separator. A 0.5px black ring at 12% sits inside the track. Disabled is 40% opacity.

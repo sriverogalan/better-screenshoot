@@ -15,6 +15,7 @@ import {
 import { describeError, translateAppError, translateMessageCode } from "./i18n/resolveError";
 import { listenForSettingsChanges } from "./lib/settings-sync";
 import { useAppUpdater } from "./composables/useAppUpdater";
+import { useWindowPointer } from "./composables/useWindowPointer";
 import { useUpdateAnnouncer } from "./composables/useUpdateAnnouncement";
 import type { AppErrorPayload } from "./i18n/resolveError";
 
@@ -22,6 +23,7 @@ const router = useRouter();
 const settingsStore = useSettingsStore();
 const { t } = useI18n();
 useAppearance();
+useWindowPointer();
 /** Notices go where there is room to read them, not in floating windows. */
 const showsNotices = ["main", "editor"].includes(getCurrentWindow().label);
 const notice = ref<string | null>(null);
