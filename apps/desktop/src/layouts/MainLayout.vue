@@ -134,7 +134,7 @@ onMounted(() => {
       <div v-else class="px-2.5 pb-3">
         <RouterLink to="/history" :class="railRowClass" draggable="false">
           <IconChevronLeft class="size-4 shrink-0" stroke-width="1.75" />
-          <span class="truncate">{{ t("nav.history") }}</span>
+          <span class="truncate">{{ t("nav.back") }}</span>
         </RouterLink>
       </div>
 

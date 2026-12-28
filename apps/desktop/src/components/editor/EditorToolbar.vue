@@ -17,6 +17,7 @@ import AppButton from "../ui/AppButton.vue";
 import AppTooltip from "../ui/AppTooltip.vue";
 import AlertBanner from "../ui/AlertBanner.vue";
 import AppBadge from "../ui/AppBadge.vue";
+import { useShortcutLabels } from "../../composables/useShortcutLabels";
 
 const props = defineProps<{
   /** A recording can be copied or deleted, but not edited. */
@@ -56,6 +57,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { withShortcut } = useShortcutLabels();
 
 const disabled = computed(() => props.busy || !props.ready);
 const copyDisabled = computed(() => props.busy || !(props.ready || props.canCopy));
@@ -81,7 +83,7 @@ const iconButton =
       <AppBadge v-if="unsaved" tone="warning">{{ t("editor.notSaved") }}</AppBadge>
 
       <div v-if="!isGif" class="flex items-center">
-        <AppTooltip :label="`${t('editor.zoomOut')} (⌘−)`">
+        <AppTooltip :label="withShortcut(t('editor.zoomOut'), 'zoom_out')">
           <button
             type="button"
             :class="iconButton"
@@ -92,7 +94,7 @@ const iconButton =
             <IconZoomOut class="size-4" stroke-width="1.75" />
           </button>
         </AppTooltip>
-        <AppTooltip :label="`${t('editor.zoomFit')} (⌘0)`">
+        <AppTooltip :label="withShortcut(t('editor.zoomFit'), 'zoom_reset')">
           <button
             type="button"
             class="h-7 min-w-[46px] rounded-lg text-subhead tabular-nums text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-30"
@@ -103,7 +105,7 @@ const iconButton =
             {{ zoomPercent }}%
           </button>
         </AppTooltip>
-        <AppTooltip :label="`${t('editor.zoomIn')} (⌘+)`">
+        <AppTooltip :label="withShortcut(t('editor.zoomIn'), 'zoom_in')">
           <button
             type="button"
             :class="iconButton"
@@ -121,7 +123,7 @@ const iconButton =
           <IconCrop class="size-3.5" stroke-width="2" />
           {{ t("editor.resetCrop") }}
         </AppButton>
-        <AppTooltip v-if="!isGif" :label="t('editor.copyText')">
+        <AppTooltip v-if="!isGif" :label="withShortcut(t('editor.copyText'), 'copy_text')">
           <button
             type="button"
             :class="iconButton"
@@ -132,7 +134,7 @@ const iconButton =
             <IconTextRecognition class="size-4" stroke-width="1.75" />
           </button>
         </AppTooltip>
-        <AppTooltip v-if="!isGif" :label="t('editor.pin')">
+        <AppTooltip v-if="!isGif" :label="withShortcut(t('editor.pin'), 'pin')">
           <button
             type="button"
             :class="iconButton"
@@ -143,7 +145,7 @@ const iconButton =
             <IconPin class="size-4" stroke-width="1.75" />
           </button>
         </AppTooltip>
-        <AppTooltip :label="t('editor.delete')">
+        <AppTooltip :label="withShortcut(t('editor.delete'), 'delete_capture')">
           <button
             type="button"
             :class="iconButton"
@@ -163,12 +165,12 @@ const iconButton =
             <IconFolderOpen class="size-3.5" stroke-width="2" />
             {{ t("menubar.revealInFinder") }}
           </AppButton>
-          <AppTooltip v-else :label="`${t('editor.saveAs')} (⇧⌘S)`">
+          <AppTooltip v-else :label="withShortcut(t('editor.saveAs'), 'save_as')">
             <AppButton :disabled="disabled" @click="emit('saveAs')">
               {{ t("editor.saveAs") }}
             </AppButton>
           </AppTooltip>
-          <AppTooltip :label="`${t('editor.copyHint')} (⌘C)`">
+          <AppTooltip :label="withShortcut(t('editor.copyHint'), 'copy')">
             <AppButton class="min-w-[92px]" :disabled="copyDisabled" @click="emit('copy')">
               <IconCheck v-if="copied" class="size-3.5 text-success" stroke-width="2.5" />
               <IconCopy v-else class="size-3.5" stroke-width="2" />
@@ -182,7 +184,7 @@ const iconButton =
           >
             {{ t("editor.done") }}
           </AppButton>
-          <AppTooltip v-else :label="`${t('editor.saveHint')} (⌘S)`">
+          <AppTooltip v-else :label="withShortcut(t('editor.saveHint'), 'save')">
             <AppButton
               class="!bg-canary !text-ink enabled:hover:!brightness-95"
               :disabled="saveDisabled"

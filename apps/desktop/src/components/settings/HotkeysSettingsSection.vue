@@ -5,7 +5,8 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { DEFAULT_HOTKEYS, type HotkeyConfig } from "@better-screenshoot/shared-types";
 import { useSettingsStore } from "../../stores/settings";
 import { getHotkeyFailures } from "../../lib/tauri";
-import { findHotkeyConflict, hotkeyHasModifier, restoredHotkeys } from "../../lib/hotkey-rules";
+import { useShortcutActions, type ShortcutAction } from "../../composables/useShortcutActions";
+import { hotkeyHasModifier, restoredHotkeys } from "../../lib/hotkey-rules";
 import SettingsGroup from "../ui/SettingsGroup.vue";
 import SettingsRow from "../ui/SettingsRow.vue";
 import AppButton from "../ui/AppButton.vue";
@@ -19,6 +20,7 @@ const props = defineProps<{
 }>();
 
 const settings = computed(() => settingsStore.settings);
+const { labels, conflictOf } = useShortcutActions();
 
 const hotkeyFields = computed(() => [
   {
@@ -38,7 +40,7 @@ const captureHotkeyKeys: Array<keyof HotkeyConfig> = ["capture_area", "capture_s
 /** Shortcuts macOS could not register, by settings key. */
 const failedKeys = ref<string[]>([]);
 /** A combination the user just tried that another action already uses. */
-const conflict = ref<{ key: keyof HotkeyConfig; other: keyof HotkeyConfig } | null>(null);
+const conflict = ref<{ key: keyof HotkeyConfig; other: ShortcutAction } | null>(null);
 let unlisten: UnlistenFn | null = null;
 
 function isCaptureHotkeyLocked(key: keyof HotkeyConfig) {
@@ -49,10 +51,6 @@ function managedShortcut(key: keyof HotkeyConfig) {
   if (key === "capture_screen") return "⌘⇧3";
   if (key === "capture_area") return "⌘⇧4";
   return "⌘⇧5";
-}
-
-function fieldLabel(key: keyof HotkeyConfig) {
-  return hotkeyFields.value.find((field) => field.key === key)?.label ?? key;
 }
 
 function fieldDescription(field: { key: keyof HotkeyConfig; hint?: string }) {
@@ -67,14 +65,14 @@ function fieldDescription(field: { key: keyof HotkeyConfig; hint?: string }) {
 /** What is wrong with a row, if anything. The saved shortcut is never changed for it. */
 function fieldProblem(key: keyof HotkeyConfig): string | null {
   if (conflict.value?.key === key) {
-    return t("settings.hotkeys.alreadyUsed", { action: fieldLabel(conflict.value.other) });
+    return t("settings.hotkeys.alreadyUsed", { action: labels.value[conflict.value.other] });
   }
   if (isCaptureHotkeyLocked(key)) return null;
-  // Saved before duplicates were refused: only one of the two can work.
-  const saved = findHotkeyConflict(settings.value.hotkeys, key, settings.value.hotkeys[key]);
-  if (saved) return t("settings.hotkeys.alreadyUsed", { action: fieldLabel(saved) });
-  if (failedKeys.value.includes(key)) return t("settings.hotkeys.registrationFailed");
   if (!hotkeyHasModifier(settings.value.hotkeys[key])) return t("settings.hotkeys.missingModifier");
+  // Saved before duplicates were refused: only one of the two can work.
+  const saved = conflictOf(key);
+  if (saved) return t("settings.hotkeys.alreadyUsed", { action: labels.value[saved] });
+  if (failedKeys.value.includes(key)) return t("settings.hotkeys.registrationFailed");
   return null;
 }
 
@@ -98,7 +96,7 @@ async function saveHotkeys(hotkeys: HotkeyConfig) {
 }
 
 async function updateHotkey(key: keyof HotkeyConfig, value: string) {
-  const other = findHotkeyConflict(settings.value.hotkeys, key, value);
+  const other = conflictOf(key, value);
   if (other) {
     conflict.value = { key, other };
     return;

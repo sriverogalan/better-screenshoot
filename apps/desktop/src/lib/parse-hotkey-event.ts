@@ -1,4 +1,4 @@
-const MODIFIER_KEYS = new Set([
+export const MODIFIER_KEYS = new Set([
   "Meta",
   "Control",
   "Alt",
@@ -68,7 +68,8 @@ export function parseHotkeyEvent(event: KeyboardEvent): string | null {
   return parts.join("+");
 }
 
-function keyFromEvent(event: KeyboardEvent): string | null {
+/** The physical key, named as the shortcut plugin does. */
+export function keyFromEvent(event: KeyboardEvent): string | null {
   if (isFunctionKey(event.key)) {
     return event.key;
   }

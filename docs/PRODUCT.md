@@ -50,7 +50,7 @@ Construido y en uso:
 - Fijar en pantalla: la imagen sale en una ventana flotante siempre encima, arrastrable, que sigue en su sitio al cambiar de escritorio y se cierra con Esc (después de un clic en ella si estabas en otra app).
 - Historial de capturas guardadas, reabrir en el editor, borrar, copiar, fijar, mostrar en el Finder. Búsqueda por nombre, fecha o etiqueta, filtro de favoritos y etiquetas editables por captura.
 - Panel de la barra de menú: capturar región, pantalla, ventana, scroll y GIF, recientes, historial, ajustes, salir.
-- Ajustes: idioma, apariencia, carpeta de guardado, copiar al portapapeles, guardar en disco, atajos (región, pantalla, ventana, scroll, GIF, historial), modo de captura del sistema (propio o sustituir los de macOS), control externo, actualizaciones (comprobación automática al arrancar y una vez al día, desactivable), repetir el asistente.
+- Ajustes: idioma, apariencia, carpeta de guardado, copiar al portapapeles, guardar en disco, atajos globales (región, pantalla, ventana, scroll, GIF, historial) y del editor (herramientas, edición, acciones y zoom), modo de captura del sistema (propio o sustituir los de macOS), control externo, actualizaciones (comprobación automática al arrancar y una vez al día, desactivable), repetir el asistente.
 - Onboarding: idioma, permiso de grabación, arranque al iniciar sesión, copia y guardado automáticos.
 - Aviso si la captura está lista pero el editor no se abrió.
 - Actualizaciones firmadas en builds de release, con copia de seguridad del historial y los ajustes antes de cada actualización.

@@ -119,7 +119,7 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 ## Capture actions and settings never share the sidebar
 
 - **Date:** 2026-12-28
-- **Decision:** The main window's sidebar shows either the work (capture actions, History and one Settings row) or the settings pages with a way back to History. Both live in the same window and swap without animation.
+- **Decision:** The main window's sidebar shows either the work (capture actions, History and one Settings row) or the settings pages with a Back row. History is not listed among the settings. Both live in the same window and swap without animation.
 - **Why:** Five capture actions, History and six settings pages in one list made it hard to tell what takes a capture from what changes a preference. A separate settings window would have to load and be managed on its own.
 - **Consequences:** New capture or library actions go in the library rail, and new preferences go in a settings page. The menu bar panel follows the same split. Capturing from the settings needs a global shortcut, the menu bar or going back to History.
 
@@ -129,3 +129,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** The Dock icon and the place in ⌘-Tab exist only while the library or the editor is open. The menu bar panel, the thumbnail and pinned captures never make the app active. The thumbnail and pinned captures stay in place on every Space of their display, and have the keyboard only until the user goes somewhere else.
 - **Why:** The app was always an ordinary Dock app. Any action could bring the library to the front, or move it from its own Space to the one in use.
 - **Consequences:** Show floating windows without `set_focus`, which activates the whole app; see `floating_window.rs`. A capture leaves a library on another Space alone. The library still opens for a normal start, its shortcut, a deep link and an error the user must read.
+
+## Every editor shortcut can be changed
+
+- **Date:** 2026-12-28
+- **Decision:** Settings > Shortcuts has two lists, Global and Editor. Every editor action can get another shortcut or none, and a single key is allowed there. Esc stays fixed, and ⌘Q, ⌘W, ⌘H, ⌘M and ⌘, are refused.
+- **Why:** The editor's keys were fixed and only visible in the editor itself.
+- **Consequences:** The app saves only the shortcuts the user changed; the defaults live in `DEFAULT_EDITOR_SHORTCUTS`. Global and editor shortcuts cannot repeat, because a global one also fires in the editor. Editor shortcuts go by the letter typed and global ones by the position of the key. A new editor action must be added to that list and to the settings page.
