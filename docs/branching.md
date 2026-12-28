@@ -95,3 +95,4 @@ To keep the app's identity, set `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD
 - Don't add AI tools as co-authors of commits or PRs.
 - Don't mix version bumps with unrelated feature changes.
 - Don't treat `pnpm release:mac` as the normal release path.
+- Don't swap files inside an installed app or keep a copy of the program in the data folder. For a program outside `Name.app/Contents/MacOS`, the updater replaces the whole folder it is in.
