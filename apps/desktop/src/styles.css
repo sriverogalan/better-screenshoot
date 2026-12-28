@@ -230,8 +230,21 @@ textarea,
   user-select: text;
 }
 
-button {
-  cursor: default;
+/* What can be clicked says so, and what is disabled does not. In the base layer, so a
+   component can still choose another shape. */
+@layer base {
+  button,
+  select,
+  a[href],
+  [role="button"],
+  [role="menuitem"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: default;
+  }
 }
 
 :focus-visible {

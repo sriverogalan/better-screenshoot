@@ -7,7 +7,7 @@
 
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-use crate::native;
+use crate::{native, pointer};
 
 fn is_floating(label: &str) -> bool {
     label.starts_with("pin-") || label.starts_with("thumbnail-")
@@ -17,6 +17,7 @@ fn is_floating(label: &str) -> bool {
 pub fn prepare(window: &WebviewWindow) {
     native::make_non_activating(window);
     native::show_on_every_space(window);
+    pointer::watch(window);
 }
 
 /// Shows the window, or leaves it where it is, with the keyboard. The app is not activated.

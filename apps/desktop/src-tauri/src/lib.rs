@@ -13,6 +13,7 @@ mod errors;
 mod floating_window;
 mod instance_forward;
 mod native;
+mod pointer;
 mod recorder;
 mod region_selector;
 mod shortcuts;
@@ -150,6 +151,7 @@ pub fn run() {
             if let Some(menubar) = handle.get_webview_window("menubar") {
                 native::make_non_activating(&menubar);
                 native::show_on_every_space(&menubar);
+                pointer::watch(&menubar);
             }
             region_selector::prepare(&handle);
             startup_window::present_at_start(&handle);
@@ -174,6 +176,9 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Focused(false) = event {
                 floating_window::lost_keyboard(window.app_handle(), window.label());
+            }
+            if let tauri::WindowEvent::Destroyed = event {
+                pointer::window_closed(window.app_handle(), window.label());
             }
             let tauri::WindowEvent::CloseRequested { api, .. } = event else {
                 return;
@@ -216,6 +221,7 @@ pub fn run() {
             thumbnail::edit_thumbnail,
             thumbnail::save_thumbnail,
             floating_window::take_keyboard,
+            pointer::set_pointer_shape,
             tray::dismiss_menubar_panel,
             recorder::recorder_state,
             recorder::recorder_advance,

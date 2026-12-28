@@ -19,7 +19,7 @@ use crate::commands::capture::{finalize_capture, library_file_path, show_result,
 use crate::display_geometry::{self, DesktopRect};
 use crate::errors::{app_error, parse_invoke_error};
 use crate::state::AppState;
-use crate::{capture_prep, capture_session, native};
+use crate::{capture_prep, capture_session, native, pointer};
 
 const BAR_LABEL: &str = "recorder";
 const FRAME_LABEL: &str = "recorder-frame";
@@ -673,6 +673,7 @@ fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Resul
         native::disable_window_animation(window);
         native::make_non_activating(window);
         native::raise_above_everything(window);
+        pointer::watch(window);
         let _ = window.show();
     }
     Ok(())

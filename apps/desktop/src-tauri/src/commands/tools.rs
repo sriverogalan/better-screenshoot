@@ -95,7 +95,6 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
         let _ = crate::display_geometry::set_window_origin(&window, x, y);
     }
     crate::floating_window::prepare(&window);
-    crate::native::watch_pointer(&window, PIN_POINTER_EVENT);
     // The user has just asked for it, so Esc closes it.
     crate::floating_window::show_with_keyboard(&window);
     Ok(())
@@ -111,9 +110,6 @@ pub async fn pin_capture_data(app: AppHandle, request: Request<'_>) -> Result<()
     std::fs::write(&path, bytes).map_err(|error| error.to_string())?;
     pin_capture(app, path.to_string_lossy().to_string()).await
 }
-
-/// Tells a pin whether the pointer is over it.
-const PIN_POINTER_EVENT: &str = "pin-pointer";
 
 /// Shows the pin that calls it at `scale` times the size it was pinned at, `width` x `height`,
 /// or as close to it as its screen allows. Returns the scale it has now. `hold` is the point

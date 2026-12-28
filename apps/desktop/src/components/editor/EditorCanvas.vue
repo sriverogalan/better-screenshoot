@@ -61,10 +61,21 @@ const stageRef = ref<{ getStage: () => KonvaStage } | null>(null);
 const layerRef = ref<{ getNode: () => KonvaLayer } | null>(null);
 const transformerRef = ref<{ getNode: () => KonvaTransformer } | null>(null);
 const hoveringShape = ref(false);
+const hoveringArrowEnd = ref(false);
+// A shape that goes away under the pointer never says that the pointer left.
+watch(
+  () => [props.activeTool, props.annotations.length, props.selectedId],
+  () => (hoveringArrowEnd.value = false),
+);
+watch(
+  () => [props.activeTool, props.annotations.length],
+  () => (hoveringShape.value = false),
+);
 
 const cursor = computed(() => {
   if (props.activeTool === "text") return "text";
   if (props.activeTool !== "select") return "crosshair";
+  if (hoveringArrowEnd.value) return "grab";
   return hoveringShape.value ? "move" : "default";
 });
 
@@ -440,6 +451,8 @@ defineExpose({
               name: 'arrow-end',
               draggable: true,
             }"
+            @mouseenter="hoveringArrowEnd = true"
+            @mouseleave="hoveringArrowEnd = false"
             @dragmove="
               emit('moveArrowEnd', selected.id, end, handlePosition($event.target), false)
             "

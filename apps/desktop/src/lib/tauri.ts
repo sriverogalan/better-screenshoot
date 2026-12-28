@@ -344,6 +344,11 @@ export async function resizePin(
   return invoke("resize_pin", { width, height, scale, hold, keepOnScreen });
 }
 
+/** Which CSS cursor goes under the pointer, for a window that is not in front. */
+export async function setPointerShape(cursor: string): Promise<void> {
+  return invoke("set_pointer_shape", { cursor });
+}
+
 export async function closePinWindow(label: string): Promise<void> {
   return invoke("close_pin_window", { label });
 }

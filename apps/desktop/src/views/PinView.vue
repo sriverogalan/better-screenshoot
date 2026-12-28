@@ -13,6 +13,7 @@ import {
   type Handle,
   type Size,
 } from "../lib/pin-size";
+import { pointerIsOver } from "../composables/useWindowPointer";
 import { closePinWindow, resizePin, takeKeyboard } from "../lib/tauri";
 
 type Hold = readonly [number, number];
@@ -48,10 +49,9 @@ const original: Size = {
 const scale = ref(1);
 const windowWidth = ref(window.innerWidth);
 
-const pointerOver = ref(false);
 const hasKeyboard = ref(document.hasFocus());
 const showsSize = computed(
-  () => (pointerOver.value || hasKeyboard.value) && windowWidth.value >= MIN_WIDTH_FOR_BUTTONS,
+  () => (pointerIsOver.value || hasKeyboard.value) && windowWidth.value >= MIN_WIDTH_FOR_BUTTONS,
 );
 
 async function close() {
@@ -142,8 +142,6 @@ function onBlur() {
   hasKeyboard.value = false;
 }
 
-let stopWatchingPointer: Promise<() => void> | null = null;
-
 onMounted(() => {
   document.documentElement.classList.add("pin-mode");
   window.addEventListener("keydown", onKeyDown);
@@ -154,10 +152,6 @@ onMounted(() => {
   window.addEventListener("blur", onBlur);
   window.addEventListener("gesturestart", onPinchStart);
   window.addEventListener("gesturechange", onPinch);
-  // Not `:hover`, which only works while the pin has the keyboard.
-  stopWatchingPointer = pinWindow.listen<boolean>("pin-pointer", ({ payload }) => {
-    pointerOver.value = payload;
-  });
 });
 
 onUnmounted(() => {
@@ -170,7 +164,6 @@ onUnmounted(() => {
   window.removeEventListener("gesturestart", onPinchStart);
   window.removeEventListener("gesturechange", onPinch);
   if (frame !== null) cancelAnimationFrame(frame);
-  void stopWatchingPointer?.then((stop) => stop());
 });
 </script>
 

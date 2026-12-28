@@ -142,4 +142,11 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Date:** 2026-12-28
 - **Decision:** A pin changes size from its edges and corners, its − and + buttons, a pinch, or +, − and 0. It keeps its shape, and 100% is the size it was pinned at. The window itself is not resizable for macOS. The close button is always visible; the size controls appear while the pointer is over the pin or the pin has the keyboard.
 - **Why:** macOS lets a resizable window be maximized with a double click and tiled at the edge of the screen, where pins usually go. The close button only appeared on hover, and the webview does not follow the pointer while the user is in another app.
-- **Consequences:** Do not rely on `:hover` to show something in a floating window; use `native::watch_pointer`. The window of a very thin picture is wider than the picture, to fit the close button, so the page asks `resize_pin` for a scale and never works it out from the window.
+- **Consequences:** Do not rely on `:hover` to show something in a floating window; use `useWindowPointer`. The window of a very thin picture is wider than the picture, to fit the close button, so the page asks `resize_pin` for a scale and never works it out from the window.
+
+## What can be clicked shows the hand
+
+- **Date:** 2026-12-28
+- **Decision:** Buttons, links, menus, selects and switches show the pointing hand, and disabled ones the arrow. Shapes in the editor show the move cursor, and the ends of an arrow the open hand.
+- **Why:** The owner wants every clickable thing to look clickable. macOS apps usually keep the arrow over buttons; this app does not follow that.
+- **Consequences:** The rule is in `styles.css`, so a real `<button>` needs nothing. In the thumbnail, pins, recording controls and menu bar panel the webview does not follow the pointer while another app is in front, so `pointer.rs` and `useWindowPointer` do it. A new floating window needs both. The call that lets a background app change the cursor is private, and is looked up by name: without it only the shape is lost.
