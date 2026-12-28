@@ -224,7 +224,7 @@ The working plate uses four small steps under one large date. A 17px step exists
 
 ## Layout
 
-The main window is a fixed 240px sidebar and a fluid content pane. The editor repeats that split at 188px. History lays thumbnails in an auto-fill grid with a 240px minimum and 32px gaps. Settings intro copy measures about 62 characters. Dialogs are 440px wide, padded 20px, and set 12vh from the top. The menu panel and context menus are 200px wide. Page headers are 44px. The editor action bar is 52px.
+The main window is a fixed 240px sidebar and a fluid content pane. The sidebar holds either the work or the settings, never both (see Navigation). The editor repeats that split at 188px. History lays thumbnails in an auto-fill grid with a 240px minimum and 32px gaps. Settings intro copy measures about 62 characters. Dialogs are 440px wide, padded 20px, and set 12vh from the top. The menu panel and context menus are 200px wide. Page headers are 44px. The editor action bar is 52px.
 
 Spacing walks a 4px grid: 4px tight stacks, 8px control gaps, 12px row padding, 16px toolbar padding, 24px page inset and the gap between settings groups, 32px between history cards. Settings rows are at least 40px tall.
 
@@ -282,7 +282,11 @@ Text fields are 28px tall, 8px corner, field fill, control shadow, body type, pa
 
 ### Navigation
 
-The sidebar is 240px, sidebar fill, rail text. Rows are 32px, 8px corner, padded 8px, with a 16px icon at stroke 1.75. The current page is a 15% white wash and semibold. Other rows hover at 10% white. A section label is caption semibold in the rail's muted color. The editor tool rail is the same pattern at 188px, except the selected tool is the light top sheet.
+The sidebar is 240px, sidebar fill, rail text. Rows are 32px, 8px corner, padded 8px, with a 16px icon at stroke 1.75. The current page is a 15% white wash and semibold. Other rows hover at 10% white. A section label is caption semibold in the rail's muted color.
+
+The main rail has two forms, chosen by the page, with the app header fixed in both. The library rail holds the capture actions, a hairline, History, and one Settings row with ⌘, pinned at the bottom. The settings rail holds a row back to History, a hairline, the Settings label, and the six settings pages, with no capture actions. The swap is instant, with no transition, and keyboard focus moves to the current page. The menu-bar panel follows the same split: captures, recents and History, then Settings and Quit under their own hairline.
+
+The editor tool rail is the same pattern at 188px, except the selected tool is the light top sheet.
 
 ### Carbon sheet
 

@@ -35,12 +35,12 @@ const shortcutClass =
       <kbd v-if="historyHotkey" :class="shortcutClass">{{ historyHotkey }}</kbd>
     </button>
 
+    <div class="mx-2 my-[5px] h-px bg-sep" role="separator" />
+
     <button type="button" :class="itemClass" @click="navigateTo('/settings')">
       <span>{{ t("menubar.settings") }}</span>
       <kbd :class="shortcutClass">⌘,</kbd>
     </button>
-
-    <div class="mx-2 my-[5px] h-px bg-sep" role="separator" />
 
     <button type="button" :class="itemClass" @click="quitApp">
       <span>{{ t("menubar.quit") }}</span>
