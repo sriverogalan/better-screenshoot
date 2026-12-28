@@ -35,7 +35,7 @@ Keep copy, shortcuts, actions, and window roles. Navigation between history and 
 
 **STORY:** The person sees captures grouped by date, whether screen recording is allowed, and the shortcut for another capture. They mark in red, then copy-and-save (the yellow edge appears) or copy-and-discard (no edge is filed).
 
-**FIRST VIEWPORT:** A carbon-blue rail holds History, the settings destinations, Capture region, and the shortcuts. The sheet is a date-ordered grid of large thumbnails. The date is the only large figure. Each cell has a canary edge and a plate with date and size. A missing permission is an alert on the sheet.
+**FIRST VIEWPORT:** A carbon-blue rail holds the capture actions with their shortcuts, History, and one Settings row at the bottom. The settings pages replace that rail when Settings is open. The sheet is a date-ordered grid of large thumbnails. The date is the only large figure. Each cell has a canary edge and a plate with date and size. A missing permission is an alert on the sheet.
 
 **FORM:** Carbon duplicate pad, grounded list position 3, seed:d8ebaffe2eb90ec5
 

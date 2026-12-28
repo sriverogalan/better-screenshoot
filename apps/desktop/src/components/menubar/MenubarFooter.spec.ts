@@ -47,6 +47,19 @@ describe("MenubarFooter", () => {
     expect(invoke).toHaveBeenCalledWith("open_main_route", { route: "/history" })
   })
 
+  it("separates the history from the settings and quit", () => {
+    const wrapper = mount(MenubarFooter, {
+      global: {
+        plugins: [createPinia(), i18n],
+      },
+    })
+
+    const order = wrapper
+      .findAll("button, [role=separator]")
+      .map((item) => (item.element.tagName === "BUTTON" ? "item" : "separator"))
+    expect(order).toEqual(["separator", "item", "separator", "item", "item"])
+  })
+
   it("shows the shortcut the user chose for the library", async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
