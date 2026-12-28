@@ -150,3 +150,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** Buttons, links, menus, selects and switches show the pointing hand, and disabled ones the arrow. Shapes in the editor show the move cursor, and the ends of an arrow the open hand.
 - **Why:** The owner wants every clickable thing to look clickable. macOS apps usually keep the arrow over buttons; this app does not follow that.
 - **Consequences:** The rule is in `styles.css`, so a real `<button>` needs nothing. In the thumbnail, pins, recording controls and menu bar panel the webview does not follow the pointer while another app is in front, so `pointer.rs` and `useWindowPointer` do it. A new floating window needs both. The call that lets a background app change the cursor is private, and is looked up by name: without it only the shape is lost.
+
+## Annotation sizes depend only on the width of the capture
+
+- **Date:** 2026-12-28
+- **Decision:** A size in the style bar is the same number of image pixels in every capture of the same width, whatever its height or the window. There are four standard sizes for strokes, text and numbered steps, − and + for any other, and the last ones used come back. A capture opens whole, or at full width when whole it would be less than half that size.
+- **Why:** Sizes followed the scale that fitted the capture in the window. In a scrolling capture of 1600 × 3900 the same text was almost three times larger than in one of 1600 × 4100, and changed with the window.
+- **Consequences:** Never take sizes from the zoom or the window; see `pixelsPerPoint`. The last sizes are in the editor's `localStorage`, not in the settings file. Highlight has no thickness, because it never used it.

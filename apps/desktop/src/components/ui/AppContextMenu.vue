@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { IconCheck } from "@tabler/icons-vue";
 import { computed, onMounted, onUnmounted, type Component } from "vue";
 
 export interface ContextMenuItem {
@@ -6,6 +7,8 @@ export interface ContextMenuItem {
   label: string;
   icon?: Component;
   danger?: boolean;
+  /** Set in menus where one is the current choice. */
+  checked?: boolean;
   separatorBefore?: boolean;
 }
 
@@ -53,7 +56,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown, true));
       <div v-if="item.separatorBefore" class="mx-2 my-[5px] h-px bg-sep" role="separator" />
       <button
         type="button"
-        role="menuitem"
+        :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+        :aria-checked="item.checked"
         class="group flex h-7 w-full items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-sidebar hover:text-rail-fg focus-visible:bg-sidebar focus-visible:text-rail-fg"
         :class="item.danger ? 'text-danger' : 'text-fg'"
         @click="emit('select', item.id)"
@@ -64,6 +68,9 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown, true));
           class="size-4 shrink-0 opacity-80 group-hover:opacity-100"
           stroke-width="1.75"
         />
+        <span v-if="item.checked !== undefined" class="size-4 shrink-0" aria-hidden="true">
+          <IconCheck v-if="item.checked" class="size-4" stroke-width="2" />
+        </span>
         <span class="truncate">{{ item.label }}</span>
       </button>
     </template>

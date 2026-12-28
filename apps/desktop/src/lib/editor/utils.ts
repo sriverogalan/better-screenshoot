@@ -26,8 +26,8 @@ export interface NormalizedRect {
 
 /** Space kept around the image. */
 export const CANVAS_PADDING = 28;
-/** From this height-to-width ratio on, fitting the whole image makes it unreadable. */
-const TALL_RATIO = 2.5;
+/** A whole capture shown this much smaller than at full width cannot be read. */
+const READABLE_SHARE = 0.5;
 export const MAX_ZOOM = 8;
 
 export interface DisplayLayoutInput {
@@ -35,27 +35,28 @@ export interface DisplayLayoutInput {
   source: NormalizedRect;
   host: { width: number; height: number };
   pixelRatio?: number;
-  /** Screen points per image pixel chosen by the user; `null` fits the image. */
-  zoom?: number | null;
+  /** Screen points per image pixel chosen by the user, or how to fit the image. */
+  zoom?: number | Fit;
   /** Where the user moved the image to; `null` centres it. */
   pan?: PointerPosition | null;
 }
 
-/**
- * Scale that shows a capture completely, never larger than it was on screen. A long page
- * fits its width instead and is scrolled.
- */
+/** `auto` shows all of a capture, or the full width of a long one, which is scrolled. */
+export type Fit = "auto" | "width" | "whole";
+
+/** Scale that fits a capture in the window, never larger than it was on screen. */
 export function fitScale(
   source: { width: number; height: number },
   host: { width: number; height: number },
   pixelRatio = 1,
+  fit: Fit = "auto",
 ): number {
   const availW = Math.max(host.width - CANVAS_PADDING * 2, 1);
   const availH = Math.max(host.height - CANVAS_PADDING * 2, 1);
-  const byWidth = availW / source.width;
-  const byHeight = availH / source.height;
-  const tall = source.height / source.width > TALL_RATIO;
-  return Math.min(tall ? byWidth : Math.min(byWidth, byHeight), 1 / pixelRatio);
+  const width = Math.min(availW / source.width, 1 / pixelRatio);
+  const whole = Math.min(width, availH / source.height);
+  if (fit === "auto") return whole < width * READABLE_SHARE ? width : whole;
+  return fit === "width" ? width : whole;
 }
 
 /** Centres an image that fits, and keeps one that does not from leaving the view. */
@@ -69,12 +70,15 @@ export function computeDisplayLayout({
   source,
   host,
   pixelRatio = 1,
-  zoom = null,
+  zoom = "auto",
   pan = null,
 }: DisplayLayoutInput): DisplayLayout {
   const hostW = Math.max(host.width, 1);
   const hostH = Math.max(host.height, 1);
-  const scale = zoom ?? fitScale(source, { width: hostW, height: hostH }, pixelRatio);
+  const scale =
+    typeof zoom === "number"
+      ? zoom
+      : fitScale(source, { width: hostW, height: hostH }, pixelRatio, zoom);
   const displayW = source.width * scale;
   const displayH = source.height * scale;
 

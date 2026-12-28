@@ -461,8 +461,7 @@ onUnmounted(() => {
         :active-tool="activeTool"
         :selected-tool="selectedTool"
         @update:stroke="editing.setStyle({ stroke: $event })"
-        @update:stroke-width="editing.setStyle({ strokeWidth: $event })"
-        @update:font-size="editing.setStyle({ fontSize: $event })"
+        @update:size="(name, value) => editing.setStyle({ [name]: value })"
         @update:blur-mode="editing.setStyle({ blurMode: $event })"
       />
     </aside>
@@ -478,6 +477,7 @@ onUnmounted(() => {
         :width="isGif ? (capture?.width ?? 0) : displayLayout.imageWidth"
         :height="isGif ? (capture?.height ?? 0) : displayLayout.imageHeight"
         :zoom-percent="displayLayout.zoomPercent"
+        :fit="view.fit.value"
         :is-cropped="crop !== null"
         :copied="copied"
         :error="error"
@@ -494,7 +494,8 @@ onUnmounted(() => {
         @reset-crop="editing.resetCrop"
         @zoom-in="view.zoomBy(ZOOM_STEP)"
         @zoom-out="view.zoomBy(1 / ZOOM_STEP)"
-        @zoom-reset="view.resetView"
+        @fit-view="view.fitView"
+        @zoom-to-percent="view.zoomToPercent"
       />
 
       <div v-if="isGif" class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-7">
