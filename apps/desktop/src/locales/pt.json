@@ -384,7 +384,10 @@
     "revealInFinder": "Mostrar no Finder"
   },
   "pin": {
-    "close": "Fechar imagem fixada"
+    "close": "Fechar imagem fixada",
+    "smaller": "Diminuir",
+    "larger": "Ampliar",
+    "originalSize": "Voltar ao tamanho original"
   },
   "countdown": {
     "waiting": "A capturar em {seconds}"
