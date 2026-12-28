@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { invoke } from "@tauri-apps/api/core";
 import {
   IconAppWindow,
+  IconChevronLeft,
   IconCrop,
   IconDeviceDesktop,
   IconLayoutBottombar,
+  IconSettings,
   IconVideo,
 } from "@tabler/icons-vue";
 import appIcon from "../assets/app-icon.png";
@@ -22,10 +24,21 @@ const route = useRoute();
 const settingsStore = useSettingsStore();
 const { currentVersion, loadCurrentVersion, showPrompt } = useAppUpdater();
 
-const sections: Array<{ labelKey?: string; items: NavItem[] }> = [
-  { items: LIBRARY_NAV },
-  { labelKey: "nav.settings", items: SETTINGS_NAV },
-];
+/** The rail holds either the work (captures and library) or the settings, never both. */
+const inSettings = computed(() => route.path.startsWith("/settings"));
+const navItems = computed(() => (inSettings.value ? SETTINGS_NAV : LIBRARY_NAV));
+
+const railRef = ref<HTMLElement | null>(null);
+
+// Swapping rails removes the link that had the focus: hand it to the current page.
+watch(inSettings, async () => {
+  if (!railRef.value?.contains(document.activeElement)) return;
+  await nextTick();
+  railRef.value?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
+});
+
+const railRowClass =
+  "flex h-8 items-center gap-2 rounded-lg px-2 text-body text-rail-fg outline-none hover:bg-white/10";
 
 const captureActions = computed(() => [
   {
@@ -88,7 +101,7 @@ onMounted(() => {
 
 <template>
   <div class="flex h-full">
-    <aside class="flex w-[240px] shrink-0 flex-col bg-sidebar text-rail-fg">
+    <aside ref="railRef" class="flex w-[240px] shrink-0 flex-col bg-sidebar text-rail-fg">
       <div class="flex items-center gap-2.5 px-4 pb-3 pt-4">
         <img :src="appIcon" alt="" class="size-8 shrink-0" draggable="false" />
         <div class="min-w-0">
@@ -99,12 +112,12 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="flex flex-col gap-2 px-3 pb-4">
+      <div v-if="!inSettings" class="flex flex-col gap-2 px-2.5 pb-3">
         <button
           v-for="capture in captureActions"
           :key="capture.action"
           type="button"
-          class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left outline-none"
+          class="flex items-center gap-2 rounded-lg px-2 py-2 text-left outline-none"
           :class="
             capture.primary
               ? 'bg-[#F7F6F2] text-ink shadow-control'
@@ -118,37 +131,44 @@ onMounted(() => {
         </button>
       </div>
 
+      <div v-else class="px-2.5 pb-3">
+        <RouterLink to="/history" :class="railRowClass" draggable="false">
+          <IconChevronLeft class="size-4 shrink-0" stroke-width="1.75" />
+          <span class="truncate">{{ t("nav.history") }}</span>
+        </RouterLink>
+      </div>
+
+      <div class="mx-4 h-px shrink-0 bg-white/15" role="separator" />
+
       <nav
-        class="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4"
-        :aria-label="t('nav.mainNavigation')"
+        class="min-h-0 flex-1 overflow-y-auto px-2.5 py-3"
+        :aria-label="inSettings ? t('nav.settings') : t('nav.mainNavigation')"
       >
-        <template v-for="(section, index) in sections" :key="index">
-          <p
-            v-if="section.labelKey"
-            class="px-2 pb-1 pt-5 text-caption font-semibold text-rail-muted"
-          >
-            {{ t(section.labelKey) }}
-          </p>
-          <ul class="space-y-0.5">
-            <li v-for="item in section.items" :key="item.path">
-              <RouterLink
-                :to="item.path"
-                class="flex h-8 items-center gap-2 rounded-lg px-2 text-body outline-none"
-                :class="
-                  isActive(item)
-                    ? 'bg-white/15 font-semibold text-rail-fg'
-                    : 'text-rail-fg hover:bg-white/10'
-                "
-                :aria-current="isActive(item) ? 'page' : undefined"
-                draggable="false"
-              >
-                <component :is="item.icon" class="size-4 shrink-0" stroke-width="1.75" />
-                <span class="truncate">{{ t(item.labelKey) }}</span>
-              </RouterLink>
-            </li>
-          </ul>
-        </template>
+        <p v-if="inSettings" class="px-2 pb-1.5 text-caption font-semibold text-rail-muted">
+          {{ t("nav.settings") }}
+        </p>
+        <ul class="space-y-0.5">
+          <li v-for="item in navItems" :key="item.path">
+            <RouterLink
+              :to="item.path"
+              :class="[railRowClass, isActive(item) && 'bg-white/15 font-semibold']"
+              :aria-current="isActive(item) ? 'page' : undefined"
+              draggable="false"
+            >
+              <component :is="item.icon" class="size-4 shrink-0" stroke-width="1.75" />
+              <span class="truncate">{{ t(item.labelKey) }}</span>
+            </RouterLink>
+          </li>
+        </ul>
       </nav>
+
+      <div v-if="!inSettings" class="px-2.5 pb-3">
+        <RouterLink to="/settings/general" :class="railRowClass" draggable="false">
+          <IconSettings class="size-4 shrink-0" stroke-width="1.75" />
+          <span class="min-w-0 flex-1 truncate">{{ t("nav.settings") }}</span>
+          <kbd class="shrink-0 text-caption tabular-nums tracking-wide text-rail-muted">⌘,</kbd>
+        </RouterLink>
+      </div>
     </aside>
 
     <main class="relative min-w-0 flex-1 bg-content">

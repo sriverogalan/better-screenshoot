@@ -116,6 +116,13 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Why:** It matches the name of the app, the cask, the CLI and the Raycast extension. Copies of the app up to 0.10.1 already look for updates at this address.
 - **Consequences:** Never create a repository called `better-screenshot`. Version 0.10.2 looks for updates at that address and depends on GitHub's redirect.
 
+## Capture actions and settings never share the sidebar
+
+- **Date:** 2026-12-28
+- **Decision:** The main window's sidebar shows either the work (capture actions, History and one Settings row) or the settings pages with a way back to History. Both live in the same window and swap without animation.
+- **Why:** Five capture actions, History and six settings pages in one list made it hard to tell what takes a capture from what changes a preference. A separate settings window would have to load and be managed on its own.
+- **Consequences:** New capture or library actions go in the library rail, and new preferences go in a settings page. The menu bar panel follows the same split. Capturing from the settings needs a global shortcut, the menu bar or going back to History.
+
 ## The app stays in the menu bar while you capture
 
 - **Date:** 2026-12-28
