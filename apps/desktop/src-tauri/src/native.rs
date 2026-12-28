@@ -9,15 +9,19 @@ mod macos {
     use image::RgbaImage;
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, ProtocolObject};
-    use objc2::{ffi, AnyThread, ClassType, MainThreadMarker};
+    use objc2::{
+        define_class, ffi, msg_send, AnyThread, ClassType, DefinedClass, MainThreadMarker,
+    };
     use objc2_app_kit::{
         NSApplicationActivationOptions, NSBitmapImageFileType, NSBitmapImageRep, NSCursor, NSEvent,
         NSPanel, NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication,
-        NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
-        NSWorkspace,
+        NSTrackingArea, NSTrackingAreaOptions, NSWindow, NSWindowAnimationBehavior,
+        NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
     };
-    use objc2_foundation::{NSArray, NSData, NSDictionary, NSString, NSURL};
-    use tauri::{AppHandle, WebviewWindow};
+    use objc2_foundation::{
+        NSArray, NSData, NSDictionary, NSObject, NSPoint, NSRect, NSSize, NSString, NSURL,
+    };
+    use tauri::{AppHandle, Emitter, WebviewWindow};
 
     /// Above the menu bar, the Dock and full-screen apps, like the system's own selector.
     const OVERLAY_LEVEL: isize = 1_000;
@@ -113,6 +117,136 @@ mod macos {
                 ns_window.setAnimationBehavior(NSWindowAnimationBehavior::None);
             }
         });
+    }
+
+    struct PointerWatcherIvars {
+        app: AppHandle,
+        label: String,
+        event: &'static str,
+    }
+
+    define_class!(
+        // SAFETY: NSObject has no subclassing requirements, and this has no `Drop`.
+        #[unsafe(super(NSObject))]
+        #[ivars = PointerWatcherIvars]
+        struct PointerWatcher;
+
+        impl PointerWatcher {
+            #[unsafe(method(mouseEntered:))]
+            fn mouse_entered(&self, _event: &NSEvent) {
+                self.tell(true);
+            }
+
+            #[unsafe(method(mouseExited:))]
+            fn mouse_exited(&self, _event: &NSEvent) {
+                self.tell(false);
+            }
+        }
+    );
+
+    impl PointerWatcher {
+        fn tell(&self, over: bool) {
+            let ivars = self.ivars();
+            let _ = ivars.app.emit_to(ivars.label.as_str(), ivars.event, over);
+        }
+    }
+
+    /// Sends `event` to the window's page, with true or false, when the pointer enters or
+    /// leaves the window. The webview only follows the pointer in the window that has the
+    /// keyboard, so `:hover` does nothing while the user is in another app.
+    pub fn watch_pointer(window: &WebviewWindow, event: &'static str) {
+        static WATCHER: u8 = 0;
+
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let Ok(pointer) = target.ns_window() else {
+                return;
+            };
+            // SAFETY: as above.
+            let ns_window = unsafe { &*(pointer as *const NSWindow) };
+            let Some(view) = ns_window.contentView() else {
+                return;
+            };
+            let watcher = PointerWatcher::alloc().set_ivars(PointerWatcherIvars {
+                app: tauri::Manager::app_handle(&target).clone(),
+                label: target.label().to_owned(),
+                event,
+            });
+            // SAFETY: `init` of NSObject. The area does not retain its owner, so the view
+            // that has the area keeps the watcher alive for as long as it lives.
+            unsafe {
+                let watcher: Retained<PointerWatcher> = msg_send![super(watcher), init];
+                let area = NSTrackingArea::initWithRect_options_owner_userInfo(
+                    NSTrackingArea::alloc(),
+                    view.bounds(),
+                    NSTrackingAreaOptions::MouseEnteredAndExited
+                        | NSTrackingAreaOptions::ActiveAlways
+                        | NSTrackingAreaOptions::InVisibleRect,
+                    Some(&watcher),
+                    None,
+                );
+                view.addTrackingArea(&area);
+                ffi::objc_setAssociatedObject(
+                    Retained::as_ptr(&view) as *mut AnyObject,
+                    (&raw const WATCHER).cast(),
+                    Retained::as_ptr(&watcher) as *mut AnyObject,
+                    ffi::OBJC_ASSOCIATION_RETAIN_NONATOMIC,
+                );
+            }
+        });
+    }
+
+    /// Gives a window another size, in points, in a single step. The point `hold` stays where
+    /// it is on the screen: a share of the width and the height from the top left corner.
+    /// With `keep_on_screen`, the window moves as much as it needs to be seen whole.
+    pub fn resize_around(
+        window: &WebviewWindow,
+        size: (f64, f64),
+        hold: (f64, f64),
+        keep_on_screen: bool,
+    ) {
+        let target = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(pointer) = target.ns_window() {
+                // SAFETY: as above.
+                let ns_window = unsafe { &*(pointer as *const NSWindow) };
+                let mut frame = frame_around(ns_window.frame(), size, hold);
+                if let Some(screen) = ns_window.screen().filter(|_| keep_on_screen) {
+                    frame = frame_inside(frame, screen.visibleFrame());
+                }
+                ns_window.setFrame_display(frame, true);
+                // The shadow follows the shape of the picture.
+                ns_window.invalidateShadow();
+            }
+        });
+    }
+
+    /// AppKit counts from the bottom of the screen, and `hold` from the top of the window.
+    fn frame_around(frame: NSRect, (width, height): (f64, f64), hold: (f64, f64)) -> NSRect {
+        let (left, top) = (hold.0.clamp(0.0, 1.0), hold.1.clamp(0.0, 1.0));
+        NSRect::new(
+            NSPoint::new(
+                frame.origin.x + left * (frame.size.width - width),
+                frame.origin.y + (1.0 - top) * (frame.size.height - height),
+            ),
+            NSSize::new(width, height),
+        )
+    }
+
+    /// Moves `frame` into `area`. The top right corner, where the buttons are, goes first when
+    /// it is too large.
+    fn frame_inside(frame: NSRect, area: NSRect) -> NSRect {
+        let x = frame
+            .origin
+            .x
+            .max(area.origin.x)
+            .min(area.origin.x + area.size.width - frame.size.width);
+        let y = frame
+            .origin
+            .y
+            .max(area.origin.y)
+            .min(area.origin.y + area.size.height - frame.size.height);
+        NSRect::new(NSPoint::new(x, y), frame.size)
     }
 
     /// Shows a window on top without taking the keyboard from the app the user is in.
@@ -262,6 +396,38 @@ mod macos {
             assert!(behavior.contains(NSWindowCollectionBehavior::CanJoinAllSpaces));
             assert!(behavior.contains(NSWindowCollectionBehavior::Stationary));
             assert!(behavior.contains(NSWindowCollectionBehavior::FullScreenAuxiliary));
+        }
+
+        #[test]
+        fn a_resized_window_keeps_the_point_it_is_held_by() {
+            let frame = NSRect::new(NSPoint::new(100.0, 200.0), NSSize::new(400.0, 300.0));
+            let origin = |hold| {
+                let resized = frame_around(frame, (800.0, 600.0), hold);
+                assert_eq!((resized.size.width, resized.size.height), (800.0, 600.0));
+                (resized.origin.x, resized.origin.y)
+            };
+            // Top left: x = 100, top = 500.
+            assert_eq!(origin((0.0, 0.0)), (100.0, -100.0));
+            // Top right: right = 500, top = 500.
+            assert_eq!(origin((1.0, 0.0)), (-300.0, -100.0));
+            // Bottom left.
+            assert_eq!(origin((0.0, 1.0)), (100.0, 200.0));
+            assert_eq!(origin((0.5, 0.5)), (-100.0, 50.0));
+        }
+
+        #[test]
+        fn a_window_that_must_be_seen_whole_moves_into_the_screen() {
+            let area = NSRect::new(NSPoint::new(0.0, 50.0), NSSize::new(1000.0, 800.0));
+            let origin = |x, y, width, height| {
+                let frame = NSRect::new(NSPoint::new(x, y), NSSize::new(width, height));
+                let moved = frame_inside(frame, area).origin;
+                (moved.x, moved.y)
+            };
+            assert_eq!(origin(100.0, 100.0, 400.0, 300.0), (100.0, 100.0));
+            assert_eq!(origin(-250.0, 0.0, 400.0, 300.0), (0.0, 50.0));
+            assert_eq!(origin(900.0, 700.0, 400.0, 300.0), (600.0, 550.0));
+            // Wider than the screen: its right side is the one that is seen.
+            assert_eq!(origin(0.0, 100.0, 1200.0, 300.0), (-200.0, 100.0));
         }
     }
 }
