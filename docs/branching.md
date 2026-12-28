@@ -23,7 +23,14 @@
 3. Open a PR to `develop` (or `main` for hotfixes). Title: `[better-screenshoot] Clear description`.
 4. Wait for green CI (`sync-version`, `frontend`, `rust` → `ci-success`).
 5. Merge (squash recommended for a clean history).
-6. Open a PR from `develop` → `main` when ready to ship.
+6. Delete the merged branch. GitHub deletes it on origin when the PR is merged ("Automatically delete head branches" is on). Delete the local copy too:
+   ```bash
+   git checkout develop
+   git pull --prune origin develop
+   git branch -d feat/my-change
+   ```
+   `-d` refuses a branch that is not merged; do not force it with `-D`. `main` and `develop` are never deleted: their protection blocks it.
+7. Open a PR from `develop` → `main` when ready to ship.
 
 ## `main` / `develop` protection
 
@@ -84,5 +91,7 @@ To keep the app's identity, set `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD
 
 - Don't push directly to `main` or `develop` (except agreed hotfixes).
 - Don't create tags from feature branches.
+- Don't leave merged branches on origin.
+- Don't add AI tools as co-authors of commits or PRs.
 - Don't mix version bumps with unrelated feature changes.
 - Don't treat `pnpm release:mac` as the normal release path.
