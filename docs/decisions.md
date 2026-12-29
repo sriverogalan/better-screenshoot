@@ -199,3 +199,24 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** Recording stays GIF only for now. Video with an editor is a goal for later, and people will be able to connect their own AI agent to it. This replaces the roadmap rule against a video editor.
 - **Why:** Captures, the editor and the integrations matter more today. An agent the user already has needs no servers or keys from us.
 - **Consequences:** The MCP server is the base for it and comes first. The app does not call an AI service itself. AGENTS.md and PRODUCT.md keep saying "GIF only" until video ships.
+
+## Scrolling captures follow the screen at 60 frames per second
+
+- **Date:** 2026-12-29
+- **Decision:** A scrolling capture reads the region from a ScreenCaptureKit stream, and stitches in another thread. Each part of the page that changed votes for how far it moved, and the comparison of whole rows only decides when the vote is not clear. The page is followed down and up, and each row is kept from the frame that showed it away from the edges. The user still scrolls: scrolling for them needs Accessibility, which the app does not ask for.
+- **Why:** With a picture every 90 ms, a normal scroll in a short region moved further than the region between two pictures, and the app asked to go back up. A video, pictures that load late or a header that shrinks also made most frames fail.
+- **Consequences:** ScreenCaptureKit exists from macOS 12.3 and the app runs on 12.0, so it is loaded at run time and never linked. Without it, the region is grabbed over and over. The system does not leave protected windows out of a stream, so the bar and the outline are left out by number. A stream sends nothing while the screen is still: do not wait for a frame to answer a button. `scroll_joins.rs` has the page types and speeds that must join exactly; its ignored tests report on many more.
+
+## A scrolling capture can start from a window
+
+- **Date:** 2026-12-29
+- **Decision:** In the scrolling selector a click picks the window under the pointer and a drag picks a region. Of a window, only the part that scrolls is kept: what never changes above, below or beside it is cut off when the user finishes.
+- **Why:** Drawing a region around a page is slow and easy to get wrong. macOS gives the frame of a window but not where the page starts inside it: that needs Accessibility, which the app does not ask for. Watching what moves works in any app.
+- **Consequences:** A header, banner or side panel of the page that never moves is cut off as well, as if it were part of the browser; dragging a region keeps it. A side column is kept if anything in it changes, because cutting text is worse than keeping a panel. The region is what is on screen, so another window on top of the page is captured too.
+
+## Copying text from the screen leaves no capture
+
+- **Date:** 2026-12-29
+- **Decision:** "Copy text" picks a region with the macOS selector, copies its text or QR code and saves nothing. A QR code that covers at least a tenth of the region is copied instead of the text; a smaller one, only when there is no text. The address in a code is never opened.
+- **Why:** People who want the text do not want one more picture in their library. Whoever frames a code wants the code, and a small one in the corner of a page is not what they are reading. A code can lead anywhere, so opening it is up to the user.
+- **Consequences:** A short message near the bottom of the screen says what was copied, because nothing else shows it. It lives in `notice.rs`, never takes the keyboard and clicks go through it; use it for other actions that leave nothing to see. The capture ends before the reading starts, because macOS can take half a minute the first time. The global action is `capture_text`; `copy_text` is the editor's.

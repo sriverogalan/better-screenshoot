@@ -43,6 +43,7 @@
     "captureWindow": "Capturar janela",
     "captureScroll": "Captura com scroll",
     "captureGif": "Gravar GIF",
+    "captureText": "Copiar texto",
     "pin": "Fixar no ecrã",
     "searchPlaceholder": "Procurar por nome, data ou etiqueta",
     "favorites": "Favoritos",
@@ -130,6 +131,7 @@
       "captureWindow": "Capturar janela",
       "captureScroll": "Captura com scroll",
       "captureGif": "Gravar GIF",
+      "captureText": "Copiar texto ou código QR",
       "needsModifier": "Adicione ⌘, ⌃ ou ⌥",
       "alreadyUsed": "Já é usado por «{action}». Escolha outra combinação.",
       "registrationFailed": "O macOS não aceitou este atalho. Provavelmente outra app já o usa. Escolha outra combinação.",
@@ -210,7 +212,7 @@
   "overlay": {
     "regionSelector": "Seletor de região de captura",
     "hint": "Arraste para selecionar · Esc para cancelar",
-    "hintScroll": "Arraste sobre a parte da página que se desloca · Esc para cancelar",
+    "hintScroll": "Clique numa janela ou arraste uma área · Esc para cancelar",
     "hintGif": "Arraste sobre a área a gravar · Esc para cancelar"
   },
   "editor": {
@@ -401,13 +403,19 @@
   "countdown": {
     "waiting": "A capturar em {seconds}"
   },
+  "notice": {
+    "reading": "Lendo o texto…",
+    "text": "Texto copiado",
+    "code": "Código QR copiado",
+    "nothing": "Não há texto aqui"
+  },
   "recorder": {
     "gifReady": "Pronto para gravar",
     "start": "Gravar",
     "stop": "Parar",
     "done": "Concluir",
     "finishing": "A guardar…",
-    "scrollHint": "Desça devagar dentro da moldura",
+    "scrollHint": "Desça dentro da moldura",
     "scrollProgress": "{height} px capturados · continue",
     "scrollLost": "Demasiado rápido. Suba um pouco"
   },

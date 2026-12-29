@@ -80,6 +80,12 @@ export async function setSystemCaptureMode(
 export interface RegionSelectorState {
   tool: "area" | "scroll" | "gif";
   display: DisplayInfo;
+  /** Windows that a click picks, front to back. */
+  windows: PickableWindow[];
+}
+
+export interface PickableWindow extends Region {
+  pid: number;
 }
 
 export async function regionSelectorState(): Promise<RegionSelectorState | null> {
@@ -94,8 +100,9 @@ export async function completeRegionSelection(
   tool: RegionSelectorState["tool"],
   displayId: number,
   region: Region,
+  windowPid: number | null = null,
 ): Promise<void> {
-  return invoke("complete_region_selection", { tool, displayId, region });
+  return invoke("complete_region_selection", { tool, displayId, region, windowPid });
 }
 
 export interface RecorderProgress {
@@ -163,6 +170,21 @@ export async function editThumbnail(): Promise<void> {
 /** Adds the capture to the library. */
 export async function saveThumbnail(): Promise<ThumbnailState | null> {
   return invoke("save_thumbnail");
+}
+
+/** The short message near the bottom of the screen. */
+export type Notice =
+  | { kind: "reading" }
+  | { kind: "text"; preview: string }
+  | { kind: "code"; preview: string }
+  | { kind: "nothing" };
+
+export async function noticeState(): Promise<Notice | null> {
+  return invoke("notice_state");
+}
+
+export async function noticeReady(): Promise<void> {
+  return invoke("notice_ready");
 }
 
 export function isGifPath(filePath: string): boolean {

@@ -33,6 +33,8 @@ pub struct HotkeyConfig {
     pub capture_scroll: String,
     #[serde(default = "default_gif_hotkey")]
     pub capture_gif: String,
+    #[serde(default = "default_text_hotkey")]
+    pub capture_text: String,
     pub open_history: String,
 }
 
@@ -48,6 +50,10 @@ fn default_gif_hotkey() -> String {
     "CommandOrControl+Shift+Option+G".into()
 }
 
+fn default_text_hotkey() -> String {
+    "CommandOrControl+Shift+Option+T".into()
+}
+
 impl Default for HotkeyConfig {
     fn default() -> Self {
         Self {
@@ -56,6 +62,7 @@ impl Default for HotkeyConfig {
             capture_window: default_window_hotkey(),
             capture_scroll: default_scroll_hotkey(),
             capture_gif: default_gif_hotkey(),
+            capture_text: default_text_hotkey(),
             open_history: "CommandOrControl+Shift+H".into(),
         }
     }

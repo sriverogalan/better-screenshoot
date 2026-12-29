@@ -300,6 +300,9 @@ html.pin-mode #app {
 html.countdown-mode,
 html.countdown-mode body,
 html.countdown-mode #app,
+html.notice-mode,
+html.notice-mode body,
+html.notice-mode #app,
 html.thumbnail-mode,
 html.thumbnail-mode body,
 html.thumbnail-mode #app {

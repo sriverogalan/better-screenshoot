@@ -65,6 +65,7 @@ fn parse_action(url: &str) -> Option<&str> {
 pub fn dispatch_action(app: &AppHandle, action: &str) {
     match action {
         "capture-area" | "capture-screen" | "capture-window" | "capture-scroll"
+        | "capture-text"
         | "open-history" => {
             handle_hotkey_action(app, action);
         }

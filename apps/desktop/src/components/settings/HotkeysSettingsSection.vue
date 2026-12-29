@@ -32,6 +32,7 @@ const hotkeyFields = computed(() => [
   { key: "capture_window" as const, label: t("settings.hotkeys.captureWindow") },
   { key: "capture_scroll" as const, label: t("settings.hotkeys.captureScroll") },
   { key: "capture_gif" as const, label: t("settings.hotkeys.captureGif") },
+  { key: "capture_text" as const, label: t("settings.hotkeys.captureText") },
   { key: "open_history" as const, label: t("settings.hotkeys.openHistory") },
 ]);
 

@@ -43,6 +43,7 @@
     "captureWindow": "Capture window",
     "captureScroll": "Scrolling capture",
     "captureGif": "Record GIF",
+    "captureText": "Copy text",
     "pin": "Pin on screen",
     "searchPlaceholder": "Search by name, date or tag",
     "favorites": "Favorites",
@@ -130,6 +131,7 @@
       "captureWindow": "Capture window",
       "captureScroll": "Scrolling capture",
       "captureGif": "Record GIF",
+      "captureText": "Copy text or QR code",
       "needsModifier": "Add ⌘, ⌃ or ⌥",
       "alreadyUsed": "Already used by «{action}». Choose another combination.",
       "registrationFailed": "macOS did not accept this shortcut. Another app is probably using it. Choose another combination.",
@@ -210,7 +212,7 @@
   "overlay": {
     "regionSelector": "Capture region selector",
     "hint": "Drag to select · Esc to cancel",
-    "hintScroll": "Drag over the part of the page that scrolls · Esc to cancel",
+    "hintScroll": "Click a window or drag an area · Esc to cancel",
     "hintGif": "Drag over the area to record · Esc to cancel"
   },
   "editor": {
@@ -401,13 +403,19 @@
   "countdown": {
     "waiting": "Capturing in {seconds}"
   },
+  "notice": {
+    "reading": "Reading the text…",
+    "text": "Text copied",
+    "code": "QR code copied",
+    "nothing": "No text here"
+  },
   "recorder": {
     "gifReady": "Ready to record",
     "start": "Record",
     "stop": "Stop",
     "done": "Done",
     "finishing": "Saving…",
-    "scrollHint": "Scroll down slowly inside the frame",
+    "scrollHint": "Scroll down inside the frame",
     "scrollProgress": "{height} px captured · keep scrolling",
     "scrollLost": "Too fast. Scroll back up a little"
   },

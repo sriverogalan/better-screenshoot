@@ -43,6 +43,7 @@
     "captureWindow": "Cattura finestra",
     "captureScroll": "Cattura con scroll",
     "captureGif": "Registra GIF",
+    "captureText": "Copia testo",
     "pin": "Fissa sullo schermo",
     "searchPlaceholder": "Cerca per nome, data o tag",
     "favorites": "Preferiti",
@@ -130,6 +131,7 @@
       "captureWindow": "Cattura finestra",
       "captureScroll": "Cattura con scroll",
       "captureGif": "Registra GIF",
+      "captureText": "Copia testo o codice QR",
       "needsModifier": "Aggiungi ⌘, ⌃ o ⌥",
       "alreadyUsed": "Già usata da «{action}». Scegli un'altra combinazione.",
       "registrationFailed": "macOS non ha accettato questa scorciatoia. Probabilmente la usa un'altra app. Scegli un'altra combinazione.",
@@ -210,7 +212,7 @@
   "overlay": {
     "regionSelector": "Selettore regione di cattura",
     "hint": "Trascina per selezionare · Esc per annullare",
-    "hintScroll": "Trascina sulla parte della pagina che scorre · Esc per annullare",
+    "hintScroll": "Fai clic su una finestra o trascina un’area · Esc per annullare",
     "hintGif": "Trascina sull’area da registrare · Esc per annullare"
   },
   "editor": {
@@ -401,13 +403,19 @@
   "countdown": {
     "waiting": "Cattura tra {seconds}"
   },
+  "notice": {
+    "reading": "Lettura del testo…",
+    "text": "Testo copiato",
+    "code": "Codice QR copiato",
+    "nothing": "Qui non c’è testo"
+  },
   "recorder": {
     "gifReady": "Pronto a registrare",
     "start": "Registra",
     "stop": "Ferma",
     "done": "Fine",
     "finishing": "Salvataggio…",
-    "scrollHint": "Scorri lentamente dentro la cornice",
+    "scrollHint": "Scorri dentro la cornice",
     "scrollProgress": "{height} px catturati · continua",
     "scrollLost": "Troppo veloce. Torna un po’ su"
   },

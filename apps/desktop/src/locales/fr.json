@@ -43,6 +43,7 @@
     "captureWindow": "Capturer une fenêtre",
     "captureScroll": "Capture défilante",
     "captureGif": "Enregistrer un GIF",
+    "captureText": "Copier le texte",
     "pin": "Épingler à l'écran",
     "searchPlaceholder": "Rechercher par nom, date ou étiquette",
     "favorites": "Favoris",
@@ -130,6 +131,7 @@
       "captureWindow": "Capturer une fenêtre",
       "captureScroll": "Capture défilante",
       "captureGif": "Enregistrer un GIF",
+      "captureText": "Copier le texte ou le code QR",
       "needsModifier": "Ajoutez ⌘, ⌃ ou ⌥",
       "alreadyUsed": "Déjà utilisé par « {action} ». Choisissez une autre combinaison.",
       "registrationFailed": "macOS n'a pas accepté ce raccourci. Une autre app l'utilise sans doute. Choisissez une autre combinaison.",
@@ -210,7 +212,7 @@
   "overlay": {
     "regionSelector": "Sélecteur de région de capture",
     "hint": "Faites glisser pour sélectionner · Échap pour annuler",
-    "hintScroll": "Faites glisser sur la partie de la page qui défile · Échap pour annuler",
+    "hintScroll": "Cliquez sur une fenêtre ou tracez une zone · Échap pour annuler",
     "hintGif": "Faites glisser sur la zone à enregistrer · Échap pour annuler"
   },
   "editor": {
@@ -401,13 +403,19 @@
   "countdown": {
     "waiting": "Capture dans {seconds}"
   },
+  "notice": {
+    "reading": "Lecture du texte…",
+    "text": "Texte copié",
+    "code": "Code QR copié",
+    "nothing": "Aucun texte ici"
+  },
   "recorder": {
     "gifReady": "Prêt à enregistrer",
     "start": "Enregistrer",
     "stop": "Arrêter",
     "done": "Terminé",
     "finishing": "Enregistrement…",
-    "scrollHint": "Faites défiler lentement dans le cadre",
+    "scrollHint": "Faites défiler dans le cadre",
     "scrollProgress": "{height} px capturés · continuez",
     "scrollLost": "Trop vite. Remontez un peu"
   },
