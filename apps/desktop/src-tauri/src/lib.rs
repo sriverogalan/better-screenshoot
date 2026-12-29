@@ -1,4 +1,5 @@
 mod app_log;
+mod bundle_name;
 mod capture_prep;
 mod capture_session;
 mod clipboard;
@@ -63,7 +64,9 @@ pub(crate) fn hand_focus_back(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    bundle_name::close_old_app();
     instance_forward::forward_to_primary_instance();
+    bundle_name::settle();
 
     let app_state = AppState::new();
 

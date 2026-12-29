@@ -43,6 +43,7 @@ pub fn init() -> TauriPlugin<Wry> {
             }
             log_panics();
             crate::app_trace!("started, version {}", app.package_info().version);
+            crate::bundle_name::log_notes();
             if let (Ok(data_dir), Ok(base)) = (app.path().app_data_dir(), app.path().data_dir()) {
                 let root = base.join(data_backup::FOLDER);
                 bring_back_lost_data(&data_dir, &root);
