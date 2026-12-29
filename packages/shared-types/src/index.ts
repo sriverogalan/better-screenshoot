@@ -28,8 +28,8 @@ export interface CaptureRecord {
 
 export type SystemCaptureMode = "independent" | "replace_system";
 
-/** Where a capture goes once it is taken. */
-export type AfterCapture = "editor" | "thumbnail";
+/** Where a capture is shown once it is taken. With `nothing` it is only copied and saved. */
+export type AfterCapture = "editor" | "thumbnail" | "nothing";
 
 /** Who lets the user pick a region: macOS, or the app, which can repeat it. */
 export type RegionSelector = "system" | "app";
@@ -50,7 +50,7 @@ export interface AppSettings {
   hide_desktop_icons: boolean;
   /** Look for a new version on GitHub at start and once a day. Never installs by itself. */
   check_updates_automatically: boolean;
-  /** Open each capture in the editor, or show it as a floating thumbnail. */
+  /** Open each capture in the editor, show it as a floating thumbnail, or neither. */
   after_capture: AfterCapture;
   region_selector: RegionSelector;
 }

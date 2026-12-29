@@ -24,4 +24,14 @@ describe("CaptureSettingsSection", () => {
 
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ region_selector: "app" }));
   });
+
+  it("can leave a capture only copied and saved", async () => {
+    const save = vi.spyOn(useSettingsStore(), "save").mockResolvedValue(undefined as never);
+    const wrapper = mount(CaptureSettingsSection);
+    const nowhere = wrapper
+      .findAll("button")
+      .find((button) => button.text() === "settings.showCapture.nothing");
+    await nowhere!.trigger("click");
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ after_capture: "nothing" }));
+  });
 });

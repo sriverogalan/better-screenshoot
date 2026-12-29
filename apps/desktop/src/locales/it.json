@@ -197,7 +197,8 @@
       "label": "Mostra la cattura in",
       "editor": "Editor",
       "thumbnail": "Miniatura",
-      "footer": "La miniatura appare in un angolo dello schermo senza interromperti. Trascinala in un’altra app, oppure ignorala e sparisce dopo qualche secondo."
+      "nothing": "Da nessuna parte",
+      "footer": "La miniatura appare in un angolo dello schermo senza interromperti. Trascinala in un’altra app, oppure ignorala e sparisce dopo qualche secondo. Con «Da nessuna parte» viene solo copiata e salvata, e un breve messaggio lo conferma. Se entrambe le opzioni sono disattivate, appare la miniatura per non perdere la cattura."
     },
     "regionSelector": {
       "title": "Regione",
@@ -416,7 +417,10 @@
     "reading": "Lettura del testo…",
     "text": "Testo copiato",
     "code": "Codice QR copiato",
-    "nothing": "Qui non c’è testo"
+    "nothing": "Qui non c’è testo",
+    "captured": "Cattura copiata e salvata",
+    "copied": "Cattura copiata",
+    "saved": "Cattura salvata"
   },
   "recorder": {
     "gifReady": "Pronto a registrare",

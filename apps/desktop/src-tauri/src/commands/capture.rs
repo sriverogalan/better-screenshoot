@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 use crate::errors::{app_error, AppErrorPayload};
 use crate::shortcuts::setting;
+use crate::notice::{self, Notice};
 use crate::state::{AfterCapture, AppState};
 use crate::{capture_prep, capture_session, clipboard, editor, last_region, thumbnail};
 
@@ -145,7 +146,7 @@ pub(crate) async fn add_to_library(
     Ok(record)
 }
 
-/// Stores a capture according to the settings and shows it: in the editor or as a thumbnail.
+/// Stores a capture according to the settings and shows it where they say.
 ///
 /// With "save captures" on there is one file and one history entry, the one the editor
 /// works on. With it off the capture is a working file until the user saves it.
@@ -203,8 +204,18 @@ pub(crate) async fn finalize_capture(
     Ok(record)
 }
 
-/// Shows a capture where the settings say. `as_asked` is false when copying or saving it
-/// failed: only the editor has room to say so and lets the user save it.
+/// Where a capture is shown. `kept` is false when it is neither in the clipboard nor in the
+/// library: not shown either, it would be lost. `as_asked` is false when copying or saving
+/// it failed: only the editor has room to say so and lets the user save it.
+fn shown_in(after: AfterCapture, kept: bool, as_asked: bool) -> AfterCapture {
+    match after {
+        _ if !as_asked => AfterCapture::Editor,
+        AfterCapture::Nothing if !kept => AfterCapture::Thumbnail,
+        after => after,
+    }
+}
+
+/// Shows a capture where the settings say, as [`shown_in`] decides.
 pub(crate) async fn show_result(
     app: &AppHandle,
     record: &SavedCapture,
@@ -212,11 +223,18 @@ pub(crate) async fn show_result(
     as_asked: bool,
 ) -> Result<(), String> {
     let after = setting(app, |settings| settings.after_capture);
-    if after == AfterCapture::Thumbnail && as_asked {
-        match thumbnail::present(app, record, copied || record.in_library).await {
+    let kept = copied || record.in_library;
+    match shown_in(after, kept, as_asked) {
+        AfterCapture::Nothing => {
+            capture_prep::return_hidden_windows(app);
+            notice::show_after_capture(app, Notice::capture(copied, record.in_library));
+            return Ok(());
+        }
+        AfterCapture::Thumbnail => match thumbnail::present(app, record, kept).await {
             Ok(()) => return Ok(()),
             Err(error) => crate::app_warn!("no thumbnail, opening the editor: {error}"),
-        }
+        },
+        AfterCapture::Editor => {}
     }
     editor::present(app, record)
 }
@@ -489,6 +507,16 @@ mod tests {
             .with_ymd_and_hms(2026, 10, 26, 14, 30, 52)
             .single()
             .expect("valid local datetime")
+    }
+
+    #[test]
+    fn a_capture_goes_unseen_only_when_it_is_kept_somewhere() {
+        use AfterCapture::{Editor, Nothing, Thumbnail};
+        assert_eq!(shown_in(Nothing, true, true), Nothing);
+        assert_eq!(shown_in(Nothing, false, true), Thumbnail, "it would be lost");
+        assert_eq!(shown_in(Nothing, true, false), Editor, "saving or copying failed");
+        assert_eq!(shown_in(Thumbnail, false, true), Thumbnail);
+        assert_eq!(shown_in(Editor, true, true), Editor);
     }
 
     #[test]

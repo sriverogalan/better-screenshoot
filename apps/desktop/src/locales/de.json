@@ -197,7 +197,8 @@
       "label": "Aufnahme anzeigen in",
       "editor": "Editor",
       "thumbnail": "Miniatur",
-      "footer": "Die Miniatur erscheint in einer Bildschirmecke, ohne dich zu unterbrechen. Zieh sie in eine andere App oder ignoriere sie, dann verschwindet sie nach ein paar Sekunden."
+      "nothing": "Nirgends",
+      "footer": "Die Miniatur erscheint in einer Bildschirmecke, ohne dich zu unterbrechen. Zieh sie in eine andere App oder ignoriere sie, dann verschwindet sie nach ein paar Sekunden. Mit «Nirgends» wird die Aufnahme nur kopiert und gespeichert, und eine kurze Meldung bestätigt es. Ist beides ausgeschaltet, erscheint die Miniatur, damit die Aufnahme nicht verloren geht."
     },
     "regionSelector": {
       "title": "Bereich",
@@ -416,7 +417,10 @@
     "reading": "Text wird gelesen…",
     "text": "Text kopiert",
     "code": "QR-Code kopiert",
-    "nothing": "Hier ist kein Text"
+    "nothing": "Hier ist kein Text",
+    "captured": "Aufnahme kopiert und gespeichert",
+    "copied": "Aufnahme kopiert",
+    "saved": "Aufnahme gespeichert"
   },
   "recorder": {
     "gifReady": "Bereit zur Aufnahme",

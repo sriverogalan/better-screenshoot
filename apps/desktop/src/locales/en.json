@@ -197,7 +197,8 @@
       "label": "Show the capture in",
       "editor": "Editor",
       "thumbnail": "Thumbnail",
-      "footer": "The thumbnail appears in a corner of the screen without interrupting you. Drag it into another app, or ignore it and it leaves after a few seconds."
+      "nothing": "Nowhere",
+      "footer": "The thumbnail appears in a corner of the screen without interrupting you. Drag it into another app, or ignore it and it leaves after a few seconds. With “Nowhere” it is only copied and saved, and a short message confirms it. If both are off, the thumbnail appears so you do not lose the capture."
     },
     "regionSelector": {
       "title": "Region",
@@ -416,7 +417,10 @@
     "reading": "Reading the text…",
     "text": "Text copied",
     "code": "QR code copied",
-    "nothing": "No text here"
+    "nothing": "No text here",
+    "captured": "Capture copied and saved",
+    "copied": "Capture copied",
+    "saved": "Capture saved"
   },
   "recorder": {
     "gifReady": "Ready to record",

@@ -197,7 +197,8 @@
       "label": "Afficher la capture dans",
       "editor": "Éditeur",
       "thumbnail": "Vignette",
-      "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes."
+      "nothing": "Nulle part",
+      "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes. Avec « Nulle part », elle est seulement copiée et enregistrée, et un court message le confirme. Si les deux options sont désactivées, la vignette apparaît pour ne pas perdre la capture."
     },
     "regionSelector": {
       "title": "Région",
@@ -416,7 +417,10 @@
     "reading": "Lecture du texte…",
     "text": "Texte copié",
     "code": "Code QR copié",
-    "nothing": "Aucun texte ici"
+    "nothing": "Aucun texte ici",
+    "captured": "Capture copiée et enregistrée",
+    "copied": "Capture copiée",
+    "saved": "Capture enregistrée"
   },
   "recorder": {
     "gifReady": "Prêt à enregistrer",

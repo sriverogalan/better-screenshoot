@@ -21,6 +21,8 @@ pub enum AfterCapture {
     Editor,
     #[default]
     Thumbnail,
+    /// Only copied and saved, as the settings say.
+    Nothing,
 }
 
 /// Who lets the user pick the region of a still capture.
@@ -120,7 +122,7 @@ pub struct AppSettings {
     pub hide_desktop_icons: bool,
     /// Look for a new version on GitHub at start and once a day. Never installs by itself.
     pub check_updates_automatically: bool,
-    /// Open each capture in the editor, or show it as a floating thumbnail.
+    /// Open each capture in the editor, show it as a floating thumbnail, or neither.
     pub after_capture: AfterCapture,
     pub region_selector: RegionSelector,
 }
@@ -371,6 +373,10 @@ mod tests {
         let json = r#"{ "save_directory": "/tmp", "after_capture": "editor" }"#;
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert_eq!(settings.after_capture, AfterCapture::Editor);
+
+        let json = r#"{ "save_directory": "/tmp", "after_capture": "nothing" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert_eq!(settings.after_capture, AfterCapture::Nothing);
     }
 
     #[test]

@@ -197,7 +197,8 @@
       "label": "Mostrar a captura em",
       "editor": "Editor",
       "thumbnail": "Miniatura",
-      "footer": "A miniatura aparece num canto do ecrã sem o interromper. Arraste-a para outra app, ou ignore-a e ela desaparece após alguns segundos."
+      "nothing": "Nenhum lugar",
+      "footer": "A miniatura aparece num canto do ecrã sem o interromper. Arraste-a para outra app, ou ignore-a e ela desaparece após alguns segundos. Com «Nenhum lugar» é apenas copiada e guardada, e uma mensagem breve confirma-o. Se as duas opções estiverem desativadas, a miniatura aparece para não perder a captura."
     },
     "regionSelector": {
       "title": "Região",
@@ -416,7 +417,10 @@
     "reading": "Lendo o texto…",
     "text": "Texto copiado",
     "code": "Código QR copiado",
-    "nothing": "Não há texto aqui"
+    "nothing": "Não há texto aqui",
+    "captured": "Captura copiada e guardada",
+    "copied": "Captura copiada",
+    "saved": "Captura guardada"
   },
   "recorder": {
     "gifReady": "Pronto para gravar",

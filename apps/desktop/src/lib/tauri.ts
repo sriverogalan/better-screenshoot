@@ -177,7 +177,10 @@ export type Notice =
   | { kind: "reading" }
   | { kind: "text"; preview: string }
   | { kind: "code"; preview: string }
-  | { kind: "nothing" };
+  | { kind: "nothing" }
+  | { kind: "captured" }
+  | { kind: "copied" }
+  | { kind: "saved" };
 
 export async function noticeState(): Promise<Notice | null> {
   return invoke("notice_state");

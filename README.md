@@ -109,7 +109,7 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 - **Copy text or a QR code from the screen.** Press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>T</kbd> and select a region: what it says is ready to paste, and no capture is saved.
 - **Repeat a region.** Press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>R</kbd> to capture the same place again without selecting it. The first time, you select it. To repeat every region you capture, choose the app's own selector in **Settings → Capture**.
 - **Menu bar panel.** Every kind of capture and your latest ones, one click away.
-- **Floating thumbnail.** Each capture appears in a corner. Drag it into another app, copy it, edit it or pin it.
+- **Floating thumbnail.** Each capture appears in a corner. Drag it into another app, copy it, edit it or pin it. In **Settings → Capture** you can open the editor instead, or only copy and save.
 - **Capture delay.** Wait 3, 5 or 10 seconds to catch an open menu.
 - **Clean desktop.** Leave the desktop icons out of full-screen captures.
 - **System shortcuts.** Use the app in place of the macOS captures, and go back whenever you want.
