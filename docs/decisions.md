@@ -171,3 +171,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** Vision reads a capture in overlapping tiles of up to 1200 × 1600 px, margins apart, without language correction. "Select text" marks what was found over the capture and the user picks what to copy; nothing can be edited meanwhile. It replaces the button that copied all the text at once.
 - **Why:** Vision shrinks what it is given, and lost a large part of the text of a 5K or dense Retina screen. Language correction changed code and addresses and did not help prose in our samples. Live Text, which Photos uses, was no better in a small sample, needs macOS 13, and would put a native view over the editor that has to follow its zoom.
 - **Consequences:** Words are split only at spaces, so addresses stay whole. Columns are told apart from tables by the text on both sides of the space between them; see `ocr/layout.rs`. The tests draw full screens of text and fail under 95% of the words. The saved shortcut keeps its id, `copy_text`.
+
+## A link that takes a capture does not open the library
+
+- **Date:** 2026-12-29
+- **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, a link that opens the app leads to the setup.
+- **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
+- **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.

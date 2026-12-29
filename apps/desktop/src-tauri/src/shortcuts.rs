@@ -19,6 +19,43 @@ use crate::{capture_prep, recorder, region_selector, window_layout};
 /// (`capture_area`, ...). The settings show a warning next to each one.
 static FAILED_HOTKEYS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
+/// The page the library should open on. Events only reach a page that has loaded, so until
+/// the library asks for it the last route waits here.
+struct StartRoute {
+    library_loaded: bool,
+    route: Option<String>,
+}
+
+impl StartRoute {
+    fn ask(&mut self, route: &str) {
+        if !self.library_loaded {
+            self.route = Some(route.to_string());
+        }
+    }
+
+    fn take(&mut self) -> Option<String> {
+        self.library_loaded = true;
+        self.route.take()
+    }
+}
+
+static START_ROUTE: Mutex<StartRoute> = Mutex::new(StartRoute {
+    library_loaded: false,
+    route: None,
+});
+
+fn start_route() -> std::sync::MutexGuard<'static, StartRoute> {
+    START_ROUTE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Hands the library, once it listens for routes, the one it missed while loading.
+#[tauri::command]
+pub fn take_start_route() -> Option<String> {
+    start_route().take()
+}
+
 /// Registers every shortcut in the settings and returns the settings keys of the ones that
 /// failed, usually because another app already uses that combination.
 ///
@@ -283,6 +320,7 @@ pub fn show_main_window(app: &AppHandle, route: &str) {
         region_selector::dismiss(app);
         let _ = crate::countdown::close_countdown(app);
     }
+    start_route().ask(route);
     let _ = app.emit_to("main", "navigate", route);
     window_layout::present_hub(app);
 }
@@ -300,6 +338,18 @@ mod tests {
             capture_gif: "CommandOrControl+Shift+Option+G".into(),
             open_history: "Control+Shift+H".into(),
         }
+    }
+
+    #[test]
+    fn a_route_waits_only_until_the_library_has_loaded() {
+        let mut start = StartRoute { library_loaded: false, route: None };
+        start.ask("/history");
+        start.ask("/settings");
+        assert_eq!(start.take().as_deref(), Some("/settings"));
+        assert_eq!(start.take(), None);
+        // From here on the event is enough. Kept, it would come back on a reload.
+        start.ask("/settings");
+        assert_eq!(start.take(), None);
     }
 
     #[test]

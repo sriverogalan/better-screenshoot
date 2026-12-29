@@ -16,6 +16,10 @@ Requires **Allow external control** to be enabled in Settings.
 | `betterscreenshoot://open-history` | Opens history |
 | `betterscreenshoot://open-settings` | Opens settings |
 
+If the app is closed, the link opens it and then runs. A capture link leaves the library closed. Until the first setup is finished, the app opens the setup instead.
+
+Up to version 0.11.1, a link that opened the app was lost.
+
 ### Example
 
 ```bash

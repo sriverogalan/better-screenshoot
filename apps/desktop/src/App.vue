@@ -14,6 +14,7 @@ import {
 } from "./i18n";
 import { describeError, translateAppError, translateMessageCode } from "./i18n/resolveError";
 import { listenForSettingsChanges } from "./lib/settings-sync";
+import { takeStartRoute } from "./lib/tauri";
 import { useAppUpdater } from "./composables/useAppUpdater";
 import { useWindowPointer } from "./composables/useWindowPointer";
 import { useUpdateAnnouncer } from "./composables/useUpdateAnnouncement";
@@ -54,6 +55,14 @@ function showNotice(payload: string | AppErrorPayload) {
     notice.value = null;
     noticeTimeout = null;
   }, NOTICE_MS);
+}
+
+/** Goes to a page another part of the app asked for. The first setup is not left halfway. */
+function goTo(target: string | null) {
+  if (!target) return;
+  const current = router.currentRoute.value.path;
+  if (current === "/onboarding" || current === target || current.startsWith(`${target}/`)) return;
+  void router.push(target);
 }
 
 /** ⌘, opens the settings, as in any Mac app. The menu bar panel handles its own. */
@@ -116,18 +125,15 @@ onMounted(async () => {
   // listeners receive targeted events too, so other windows (menubar,
   // overlay, editor) would otherwise navigate themselves.
   if (getCurrentWindow().label === "main") {
-    listeners.push(
-      listen<string>("navigate", (event) => {
-        const target = event.payload;
-        if (!target) return;
-        const current = router.currentRoute.value.path;
-        if (current === target || current.startsWith(`${target}/`)) return;
-        void router.push(target);
-      }),
-    );
+    listeners.push(listen<string>("navigate", (event) => goTo(event.payload)));
   }
 
   unlisteners = await Promise.all(listeners);
+
+  // A link can open the app and ask for a page before anything here was listening.
+  if (getCurrentWindow().label === "main") {
+    goTo(await takeStartRoute().catch(() => null));
+  }
 });
 
 onUnmounted(() => {
