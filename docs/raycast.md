@@ -6,6 +6,7 @@ The extension in `packages/better-screenshoot/` is [published in the Raycast Sto
 
 - Every command needs an action in `apps/desktop/src-tauri/src/deep_link.rs`. `pnpm test:scripts` checks it.
 - Never rename or remove the `name` of a published command: people lose their hotkey and alias for it.
+- The description in `package.json` is one sentence of 50 to 155 characters, and says that the app is needed.
 - The licence stays MIT and the lock file is npm's. Raycast requires both.
 - A new command only works with app versions that know its action. Publish the app first, and write the minimum version in the extension's README.
 - The Store copy can change without us: Raycast updates dependencies and descriptions. Compare it with `extensions/better-screenshoot` in [raycast/extensions](https://github.com/raycast/extensions) before you publish.
