@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use capture_core::OcrResult;
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -12,9 +13,54 @@ use crate::errors::{app_error, AppErrorPayload};
 
 #[derive(Debug, Serialize)]
 pub struct ExtractedText {
+    /// Everything that was read. Empty means the capture had no text.
     pub text: String,
-    /// Number of text blocks Vision found. Zero means the capture had no text.
-    pub blocks: usize,
+    /// The same, line by line, with the place of each word.
+    pub lines: Vec<ExtractedLine>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ExtractedLine {
+    pub paragraph_start: bool,
+    pub words: Vec<ExtractedWord>,
+}
+
+/// Its box goes from 0 to 1 over the size of the image, from the top left.
+#[derive(Debug, Serialize)]
+pub struct ExtractedWord {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl From<OcrResult> for ExtractedText {
+    fn from(result: OcrResult) -> Self {
+        let (width, height) = (result.width.max(1) as f64, result.height.max(1) as f64);
+        let lines = result
+            .lines
+            .into_iter()
+            .map(|line| ExtractedLine {
+                paragraph_start: line.paragraph_start,
+                words: line
+                    .words
+                    .into_iter()
+                    .map(|word| ExtractedWord {
+                        text: word.text,
+                        x: word.x / width,
+                        y: word.y / height,
+                        width: word.width / width,
+                        height: word.height / height,
+                    })
+                    .collect(),
+            })
+            .collect();
+        Self {
+            text: result.text,
+            lines,
+        }
+    }
 }
 
 /// Recognizes the text of an image sent as raw bytes.
@@ -34,10 +80,7 @@ pub async fn extract_text(request: Request<'_>) -> Result<ExtractedText, String>
                 .to_invoke_error()
         })?;
 
-    Ok(ExtractedText {
-        blocks: result.blocks.len(),
-        text: result.text,
-    })
+    Ok(result.into())
 }
 
 /// Copies plain text to the system clipboard.

@@ -78,11 +78,14 @@ vi.mock("../composables/useEditorHistory", async (importOriginal) => {
 });
 
 import EditorView from "./EditorView.vue";
+import TextSelectionLayer from "../components/editor/TextSelectionLayer.vue";
 import { i18n } from "../i18n/index";
 import {
   closeEditorWindow,
   copyCaptureFile,
   copyEditedImage,
+  copyTextToClipboard,
+  extractText,
   getSettings,
   pinCapture,
   pinCaptureData,
@@ -465,5 +468,124 @@ describe("EditorView: captures waiting their turn", () => {
     press("Escape");
     await flushPromises();
     expect(shownId()).toBe("c3");
+  });
+});
+
+describe("EditorView: picking text", () => {
+  const word = (text: string, x: number, y: number) => ({ text, x, y, width: 0.2, height: 0.1 });
+  const found = {
+    text: "hola mundo\nadiós",
+    lines: [
+      { paragraph_start: true, words: [word("hola", 0, 0), word("mundo", 0.3, 0)] },
+      { paragraph_start: false, words: [word("adiós", 0, 0.5)] },
+    ],
+  };
+  const layer = () => wrapper!.findComponent(TextSelectionLayer);
+  const button = (key: string) => wrapper!.find(`button[aria-label="${t(key)}"]`);
+
+  async function startPicking() {
+    await button("editor.selectText").trigger("click");
+    await flushPromises();
+  }
+
+  beforeEach(() => {
+    vi.mocked(extractText).mockResolvedValue(found);
+  });
+
+  it("marks the text without copying it, and reads only what is visible", async () => {
+    await open(makeCapture());
+    crop();
+    await startPicking();
+
+    expect(vi.mocked(extractText).mock.calls.map(([png]) => png[0])).toEqual([CROP_WIDTH]);
+    expect(layer().exists()).toBe(true);
+    expect(copyTextToClipboard).not.toHaveBeenCalled();
+  });
+
+  it("copies everything with ⌘C, or only what is picked", async () => {
+    await open(makeCapture());
+    await startPicking();
+
+    command("c");
+    await flushPromises();
+    layer().vm.$emit("update:modelValue", [
+      { start: 0, end: 0 },
+      { start: 2, end: 2 },
+    ]);
+    await flushPromises();
+    command("c");
+    await flushPromises();
+
+    expect(vi.mocked(copyTextToClipboard).mock.calls).toEqual([[found.text], ["hola\nadiós"]]);
+    expect(copyCaptureFile).not.toHaveBeenCalled();
+    expect(layer().exists()).toBe(true);
+  });
+
+  it("nothing can be edited or saved meanwhile", async () => {
+    await open(makeCapture());
+    crop();
+    await startPicking();
+
+    const rail = wrapper!.findComponent({ name: "EditorToolRail" });
+    const tool = rail.props("activeTool");
+    command("z");
+    command("s");
+    for (const key of ["v", "r", "t"]) press(key);
+    await flushPromises();
+
+    expect(holder.history!.crop.value).not.toBeNull();
+    expect(saveEditedImage).not.toHaveBeenCalled();
+    expect(rail.attributes("inert")).toBeDefined();
+    expect(rail.props("activeTool")).toBe(tool);
+    expect(button("editor.pin").exists()).toBe(false);
+  });
+
+  it("Escape goes back to editing before it closes the editor", async () => {
+    await open(makeCapture());
+    await startPicking();
+
+    press("Escape");
+    await flushPromises();
+    expect(layer().exists()).toBe(false);
+    expect(closeEditorWindow).not.toHaveBeenCalled();
+
+    press("Escape");
+    await flushPromises();
+    expect(closeEditorWindow).toHaveBeenCalled();
+  });
+
+  it("says so when there is no text", async () => {
+    vi.mocked(extractText).mockResolvedValue({ text: "", lines: [] });
+    await open(makeCapture());
+    await startPicking();
+
+    expect(layer().exists()).toBe(false);
+    expect(wrapper!.text()).toContain(t("editor.ocrEmpty"));
+  });
+
+  it("leaves the text when another capture arrives", async () => {
+    await open(makeCapture());
+    await startPicking();
+    await arrives(makeCapture({ id: "c2" }));
+
+    expect(shownId()).toBe("c2");
+    expect(layer().exists()).toBe(false);
+  });
+
+  it.each(["another capture", "Escape"])("drops a reading overtaken by %s", async (what) => {
+    let finish!: (value: typeof found) => void;
+    vi.mocked(extractText).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await open(makeCapture());
+    await startPicking();
+    expect(wrapper!.text()).toContain(t("editor.ocrReading"));
+
+    if (what === "Escape") press("Escape");
+    else await arrives(makeCapture({ id: "c2" }));
+    finish(found);
+    await flushPromises();
+
+    expect(layer().exists()).toBe(false);
+    expect(wrapper!.text()).not.toContain(t("editor.ocrReading"));
+    expect(closeEditorWindow).not.toHaveBeenCalled();
   });
 });

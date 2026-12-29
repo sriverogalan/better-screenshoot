@@ -78,7 +78,7 @@ Your captures stay in your folder. To remove your history and settings too, see 
 <td width="50%" valign="top">
 <img src="docs/assets/feature-copy-text.webp" alt="The text of an invoice capture, copied and pasted into a note">
 <h3>Copy text</h3>
-<p>Take the text out of any capture and paste it anywhere. macOS reads it on your Mac.</p>
+<p>See the text found in a capture, pick the parts you want and paste them anywhere. macOS reads it on your Mac.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/assets/feature-pin.webp" alt="A pinned capture floating above three browser windows">
