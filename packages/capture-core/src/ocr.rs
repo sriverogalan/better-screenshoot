@@ -676,7 +676,8 @@ mod reading_tests {
 
     #[test]
     fn reads_a_long_address_across_two_tiles() {
-        let address = "https://github.com/sample/repository/issues?q=open+label%3Abug&sort=updated&page=24&view=compact";
+        // Without an "l": some versions of macOS read it as "|", and this is about the seam.
+        let address = "https://github.com/demo/repository/issues?q=open+state%3Abug&sort=updated&page=24&view=compact";
         let png = draw(
             2880,
             600,
