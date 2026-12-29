@@ -30,7 +30,6 @@ apps/desktop/src-tauri/       Tauri 2 backend in Rust (capture flow, editor wind
 packages/capture-core/        Rust capture engine: capture, stitching, GIF, OCR, PNG encoding
 packages/shared-types/        TypeScript types shared between windows and IPC
 packages/better-screenshoot/  Raycast extension
-packages/alfred/              Alfred workflow (not published yet)
 cli/                          better-screenshoot-cli, opens betterscreenshoot:// actions
 scripts/                      version sync, release, signing and updater key scripts with their tests
 docs/                         all documentation and decisions; start at docs/README.md

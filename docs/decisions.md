@@ -182,9 +182,9 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 ## Integrations grow around the links, without a cloud
 
 - **Date:** 2026-12-29
-- **Decision:** After Raycast come Alfred, AI agents (MCP), the macOS share menu and Stream Deck, mixed with new capture and editor features. The packages for launchers and devices are MIT; the app stays under PolyForm Shield. Links take no parameters.
+- **Decision:** After Raycast come AI agents (MCP), the macOS share menu and Stream Deck, mixed with new capture and editor features. The packages for launchers and devices are MIT; the app stays under PolyForm Shield. Links take no parameters.
 - **Why:** Few people find the app, and each catalogue is another place to find it. Any web page can try to open a link, so a link must not carry file paths or addresses to answer to.
-- **Consequences:** No direct uploads to Slack, Notion or Drive. Access for AI agents needs its own decision here and is off by default. Every launcher is checked against the actions in `deep_link.rs`. An Apple Developer account is left for later.
+- **Consequences:** No direct uploads to Slack, Notion or Drive. No Alfred workflow for now: workflows need its paid Powerpack, and its Gallery is usually by invitation. Access for AI agents needs its own decision here and is off by default. Every launcher is checked against the actions in `deep_link.rs`. An Apple Developer account is left for later.
 
 ## Video comes later, edited with the user's own AI agent
 

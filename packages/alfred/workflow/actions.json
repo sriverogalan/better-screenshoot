@@ -1,9 +1,0 @@
-[
-  { "action": "capture-area", "title": "Capture Area", "subtitle": "Select a region of the screen and capture it", "match": "capture area region screenshot" },
-  { "action": "capture-screen", "title": "Capture Screen", "subtitle": "Capture the full screen", "match": "capture screen full screenshot" },
-  { "action": "capture-window", "title": "Capture Window", "subtitle": "Pick a window and capture it", "match": "capture window screenshot" },
-  { "action": "capture-scroll", "title": "Capture Scrolling Page", "subtitle": "Select the content, scroll and press Done to get one tall image", "match": "capture scrolling page scroll long full page" },
-  { "action": "capture-gif", "title": "Record GIF", "subtitle": "Select a region and record it as a GIF, up to one minute", "match": "record gif capture screen recording" },
-  { "action": "open-history", "title": "Open History", "subtitle": "Search and reuse your captures in the app", "match": "open history library captures" },
-  { "action": "open-settings", "title": "Open Settings", "subtitle": "Change the save folder, shortcuts and other settings in the app", "match": "open settings preferences" }
-]

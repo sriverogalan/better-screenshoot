@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
-import { appActions } from "./lib/app-actions.mjs";
 
 const root = new URL("../", import.meta.url);
 const extension = new URL("packages/better-screenshoot/", root);
@@ -16,12 +15,12 @@ const raycast = `
   export const confirmAlert = call("confirmAlert");
   export const getApplications = call("getApplications");
   export const open = call("open");
-  export const showToast = call("showToast");
-  export const Toast = { Style: { Failure: "failure" } };
+  export const showFailureToast = call("showFailureToast");
+  export const Clipboard = { copy: call("copy") };
 `;
 registerHooks({
   resolve: (specifier, context, next) =>
-    specifier === "@raycast/api"
+    specifier === "@raycast/api" || specifier === "@raycast/utils"
       ? { url: `data:text/javascript,${encodeURIComponent(raycast)}`, shortCircuit: true }
       : next(specifier, context),
 });
@@ -42,12 +41,17 @@ beforeEach(() => {
     closeMainWindow: record("closeMainWindow"),
     confirmAlert: record("confirmAlert", true),
     open: record("open"),
-    showToast: record("showToast"),
+    showFailureToast: async (error, options) => calls.push(["showFailureToast", error.message, options]),
+    copy: record("copy"),
   };
 });
 
 test("every command has its file and icon, and the app knows its action", () => {
-  assert.deepEqual(commands.map((command) => command.name).sort(), appActions());
+  const app = read("apps/desktop/src-tauri/src/deep_link.rs");
+  const dispatch = app.slice(app.indexOf("fn dispatch_action"), app.indexOf("fn notify_external_blocked"));
+  const actions = [...dispatch.matchAll(/"((?:capture|open)-[a-z]+)"/g)].map((match) => match[1]);
+
+  assert.deepEqual(commands.map((command) => command.name).sort(), [...new Set(actions)].sort());
   for (const { name, icon } of commands) {
     assert.match(read(`src/${name}.tsx`, extension), new RegExp(`runInApp\\("${name}"\\)`));
     assert.ok(existsSync(new URL(`assets/${icon}`, extension)), icon);
@@ -88,15 +92,36 @@ test("if the list of apps fails, the command still tries the app", async () => {
   assert.deepEqual(calls.at(-1), ["open", "betterscreenshoot://open-history"]);
 });
 
-test("if the app cannot be opened, the message offers the install guide", async () => {
+test("if the app cannot be opened, the message says why and offers the install guide", async () => {
   const open = globalThis.raycast.open;
   globalThis.raycast.open = async () => {
     throw new Error("no handler");
   };
   await runInApp("capture-gif");
-  const [name, toast] = calls.at(-1);
-  assert.equal(name, "showToast");
+  const [name, reason, { primaryAction }] = calls.at(-1);
+  assert.deepEqual([name, reason], ["showFailureToast", "no handler"]);
   globalThis.raycast.open = open;
-  await toast.primaryAction.onAction();
+  await primaryAction.onAction();
   assert.deepEqual(calls.at(-1), ["open", GUIDE]);
+});
+
+test("if the install guide cannot be opened, its link can be copied", async () => {
+  globalThis.raycast.getApplications = async () => [];
+  globalThis.raycast.open = async () => {
+    throw new Error("no browser");
+  };
+  await runInApp("capture-area");
+  const [name, reason, { primaryAction }] = calls.at(-1);
+  assert.deepEqual([name, reason], ["showFailureToast", "no browser"]);
+  await primaryAction.onAction();
+  assert.deepEqual(calls.at(-1), ["copy", GUIDE]);
+});
+
+test("the images of the README are in the media folder", () => {
+  const images = [...read("README.md", extension).matchAll(/!\[[^\]]+\]\(([^)]+)\)/g)].map((match) => match[1]);
+  assert.ok(images.length > 0);
+  for (const image of images) {
+    assert.match(image, /^media\//);
+    assert.ok(existsSync(new URL(image, extension)), image);
+  }
 });
