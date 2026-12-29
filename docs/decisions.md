@@ -220,3 +220,17 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** "Copy text" picks a region with the macOS selector, copies its text or QR code and saves nothing. A QR code that covers at least a tenth of the region is copied instead of the text; a smaller one, only when there is no text. The address in a code is never opened.
 - **Why:** People who want the text do not want one more picture in their library. Whoever frames a code wants the code, and a small one in the corner of a page is not what they are reading. A code can lead anywhere, so opening it is up to the user.
 - **Consequences:** A short message near the bottom of the screen says what was copied, because nothing else shows it. It lives in `notice.rs`, never takes the keyboard and clicks go through it; use it for other actions that leave nothing to see. The capture ends before the reading starts, because macOS can take half a minute the first time. The global action is `capture_text`; `copy_text` is the editor's.
+
+## Repeating a region never repeats an old one
+
+- **Date:** 2026-12-29
+- **Decision:** "Repeat last region" captures at once the last region picked with the app's own selector. A setting uses that selector for every region capture; the macOS one stays the default. A capture with the macOS selector makes the app forget the region it knew, and with none to repeat the own selector opens.
+- **Why:** The macOS selector returns an image, not a place. If an older region stayed, repeating after ⌘⇧X would silently capture the wrong place, and people who keep the default could never pick another one.
+- **Consequences:** The region lives in memory, in `last_region.rs`, not in the settings: the settings window saves the whole object and would overwrite it. It is repeated only on the same screen at the same size. The capture delay does not apply, as in any region capture. Regions for a GIF, a scrolling page or copying text do not count.
+
+## A capture that is shown nowhere is never lost
+
+- **Date:** 2026-12-29
+- **Decision:** A capture can be only copied and saved, without a thumbnail or the editor. A short message says which of the two happened. If the settings do neither, the thumbnail appears anyway; if copying or saving fails, the editor opens, as with the other choices.
+- **Why:** People who capture many times in a row do not want a window each time. But a capture that is not shown, copied or saved would be gone without a word.
+- **Consequences:** `shown_in` in `commands/capture.rs` decides it for stills, scrolling captures and GIFs. The thumbnail stays the default.

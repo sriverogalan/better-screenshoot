@@ -1,8 +1,10 @@
 # Better Screenshoot Changelog
 
-## [Copy Text] - {PR_MERGE_DATE}
+## [Copy Text and Repeat Last Region] - {PR_MERGE_DATE}
 
-- Copy the text or the QR code of a region, without saving a capture. It needs a version of the app later than 0.12.0
+- Copy the text or the QR code of a region, without saving a capture
+- Capture the last region again without selecting it
+- Both need a version of the app later than 0.12.0
 
 ## [New Commands and Install Guide] - {PR_MERGE_DATE}
 

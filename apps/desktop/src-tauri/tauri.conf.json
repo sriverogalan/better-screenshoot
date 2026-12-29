@@ -65,7 +65,7 @@
         "label": "menubar",
         "url": "/menubar",
         "width": 300,
-        "height": 542,
+        "height": 584,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,

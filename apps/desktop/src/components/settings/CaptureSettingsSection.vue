@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { IconFolderFilled } from "@tabler/icons-vue";
-import type { AfterCapture } from "@better-screenshoot/shared-types";
+import type { AfterCapture, RegionSelector } from "@better-screenshoot/shared-types";
 import { useSettingsStore } from "../../stores/settings";
 import { pickDirectory } from "../../lib/tauri";
 import SettingsGroup from "../ui/SettingsGroup.vue";
@@ -26,9 +26,16 @@ const delayOptions = computed(() =>
 );
 
 const afterCaptureOptions = computed(() =>
-  (["thumbnail", "editor"] as const).map((value) => ({
+  (["thumbnail", "editor", "nothing"] as const).map((value) => ({
     value,
     label: t(`settings.showCapture.${value}`),
+  })),
+);
+
+const regionSelectorOptions = computed(() =>
+  (["system", "app"] as const).map((value) => ({
+    value,
+    label: t(`settings.regionSelector.${value}`),
   })),
 );
 
@@ -85,6 +92,19 @@ async function browseFolder() {
         :model-value="settings.auto_save"
         :label="t('settings.autoSave')"
         @update:model-value="updateField('auto_save', $event)"
+      />
+    </SettingsRow>
+  </SettingsGroup>
+
+  <SettingsGroup
+    :label="t('settings.regionSelector.title')"
+    :footer="t('settings.regionSelector.footer')"
+  >
+    <SettingsRow :label="t('settings.regionSelector.label')">
+      <AppSegmentedControl
+        :model-value="settings.region_selector"
+        :options="regionSelectorOptions"
+        @update:model-value="updateField('region_selector', $event as RegionSelector)"
       />
     </SettingsRow>
   </SettingsGroup>

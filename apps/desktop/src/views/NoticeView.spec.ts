@@ -65,4 +65,13 @@ describe("NoticeView", () => {
     expect(wrapper.text()).toBe("Aquí no hay texto");
     expect(wrapper.find("[data-test=preview]").exists()).toBe(false);
   });
+
+  it.each([
+    ["captured", "Captura copiada y guardada"],
+    ["copied", "Captura copiada"],
+    ["saved", "Captura guardada"],
+  ])("confirms a capture that is shown nowhere else: %s", async (kind, text) => {
+    await open({ kind });
+    expect(wrapper.text()).toBe(text);
+  });
 });

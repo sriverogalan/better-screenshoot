@@ -25,6 +25,7 @@
     "captureShortcuts": "Capture shortcuts",
     "captureShortcutsHint": "Use global shortcuts to capture. You can also use the tray icon menu.",
     "captureRegion": "Capture region",
+    "captureRepeat": "Repeat region",
     "captureScreen": "Capture screen",
     "customizeShortcuts": "Customize shortcuts in Settings",
     "loadingCaptures": "Loading captures…",
@@ -119,6 +120,7 @@
     },
     "hotkeys": {
       "captureArea": "Capture region",
+      "captureRepeat": "Repeat last region",
       "captureAreaHint": "On macOS opens the native system selector",
       "captureScreen": "Capture screen",
       "openHistory": "Open history",
@@ -195,7 +197,15 @@
       "label": "Show the capture in",
       "editor": "Editor",
       "thumbnail": "Thumbnail",
-      "footer": "The thumbnail appears in a corner of the screen without interrupting you. Drag it into another app, or ignore it and it leaves after a few seconds."
+      "nothing": "Nowhere",
+      "footer": "The thumbnail appears in a corner of the screen without interrupting you. Drag it into another app, or ignore it and it leaves after a few seconds. With “Nowhere” it is only copied and saved, and a short message confirms it. If both are off, the thumbnail appears so you do not lose the capture."
+    },
+    "regionSelector": {
+      "title": "Region",
+      "label": "Select the region with",
+      "system": "macOS",
+      "app": "Better Screenshoot",
+      "footer": "The macOS one can also pick a window. The one in Better Screenshoot remembers the region, so “Repeat last region” captures it again without selecting."
     },
     "editorShortcuts": {
       "scope": "Which shortcuts to show",
@@ -407,7 +417,10 @@
     "reading": "Reading the text…",
     "text": "Text copied",
     "code": "QR code copied",
-    "nothing": "No text here"
+    "nothing": "No text here",
+    "captured": "Capture copied and saved",
+    "copied": "Capture copied",
+    "saved": "Capture saved"
   },
   "recorder": {
     "gifReady": "Ready to record",

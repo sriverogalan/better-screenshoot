@@ -25,6 +25,7 @@
     "captureShortcuts": "Raccourcis de capture",
     "captureShortcutsHint": "Utilisez les raccourcis globaux pour capturer. Vous pouvez aussi utiliser le menu de la barre des menus.",
     "captureRegion": "Capturer une région",
+    "captureRepeat": "Répéter la région",
     "captureScreen": "Capturer l'écran",
     "customizeShortcuts": "Personnaliser les raccourcis dans Réglages",
     "loadingCaptures": "Chargement des captures…",
@@ -119,6 +120,7 @@
     },
     "hotkeys": {
       "captureArea": "Capturer une région",
+      "captureRepeat": "Répéter la dernière région",
       "captureAreaHint": "Sur macOS, ouvre le sélecteur système natif",
       "captureScreen": "Capturer l'écran",
       "openHistory": "Ouvrir l'historique",
@@ -195,7 +197,15 @@
       "label": "Afficher la capture dans",
       "editor": "Éditeur",
       "thumbnail": "Vignette",
-      "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes."
+      "nothing": "Nulle part",
+      "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes. Avec « Nulle part », elle est seulement copiée et enregistrée, et un court message le confirme. Si les deux options sont désactivées, la vignette apparaît pour ne pas perdre la capture."
+    },
+    "regionSelector": {
+      "title": "Région",
+      "label": "Sélectionner la région avec",
+      "system": "macOS",
+      "app": "Better Screenshoot",
+      "footer": "Celui de macOS permet aussi de choisir une fenêtre. Celui de Better Screenshoot mémorise la région : « Répéter la dernière région » la capture de nouveau sans sélection."
     },
     "editorShortcuts": {
       "scope": "Raccourcis à afficher",
@@ -407,7 +417,10 @@
     "reading": "Lecture du texte…",
     "text": "Texte copié",
     "code": "Code QR copié",
-    "nothing": "Aucun texte ici"
+    "nothing": "Aucun texte ici",
+    "captured": "Capture copiée et enregistrée",
+    "copied": "Capture copiée",
+    "saved": "Capture enregistrée"
   },
   "recorder": {
     "gifReady": "Prêt à enregistrer",

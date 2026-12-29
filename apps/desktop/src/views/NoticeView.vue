@@ -17,6 +17,9 @@ const ICONS = {
   text: IconCheck,
   code: IconQrcode,
   nothing: IconTextScan2,
+  captured: IconCheck,
+  copied: IconCheck,
+  saved: IconCheck,
 };
 
 const preview = computed(() =>

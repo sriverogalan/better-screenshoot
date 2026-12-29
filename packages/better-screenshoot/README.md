@@ -25,6 +25,7 @@ To install without Homebrew, follow the [install guide](https://github.com/srive
 | Command | What it does |
 | --- | --- |
 | Capture Area | Select a region and capture it |
+| Repeat Last Region | Capture the same region again. The first time, you select it |
 | Capture Screen | Capture the full screen |
 | Capture Window | Pick a window and capture it |
 | Capture Scrolling Page | Select the content, scroll and press **Done** to get one tall image |
@@ -46,10 +47,14 @@ If you give Record GIF or Capture Scrolling Page a hotkey in Raycast, the same h
 
 See [everything it does](https://github.com/sriverogalan/better-screenshoot#features).
 
+## Repeat a region
+
+Repeat Last Region works with regions selected in Better Screenshoot's own selector, not in the macOS one. To repeat the regions of Capture Area too, open **Settings → Capture** in the app and select the region with **Better Screenshoot**.
+
 ## If a command does nothing
 
 - **Open the app.** Finish its first setup if you have not. Up to version 0.11.1, the app must be open before you run a command.
-- **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later. Copy Text needs one later than 0.12.0.
+- **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later. Copy Text and Repeat Last Region need one later than 0.12.0.
 - **Check external control.** In the app, open **Settings → Integrations** and turn on **Allow external control**. It is on by default.
 - **Check the permission.** Open **System Settings → Privacy & Security → Screen Recording** and turn on Better Screenshoot.
 

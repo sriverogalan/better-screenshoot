@@ -1,8 +1,9 @@
 //! Picking a region with a live, transparent overlay.
 //!
 //! macOS has its own selector for stills, which returns an image. Recording a GIF or a
-//! scrolling page needs the coordinates instead, so those two use this overlay. It shows
-//! the real screen underneath rather than a frozen picture of it.
+//! scrolling page needs the coordinates instead, and so does repeating the last region, so
+//! they use this overlay. The user can choose it for every region too. It shows the real
+//! screen underneath rather than a frozen picture of it.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};

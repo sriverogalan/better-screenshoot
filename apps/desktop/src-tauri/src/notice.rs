@@ -19,6 +19,8 @@ const TICK: Duration = Duration::from_millis(50);
 const READY_TIMEOUT: Duration = Duration::from_secs(2);
 /// The page cuts the preview to what fits; this only keeps a long text out of it.
 const PREVIEW_LETTERS: usize = 120;
+/// Longest wait for a capture that has its result to end. It takes a moment.
+const END_OF_CAPTURE: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -28,6 +30,10 @@ pub enum Notice {
     Text { preview: String },
     Code { preview: String },
     Nothing,
+    /// A capture that is shown nowhere else was copied and saved, or only one of them.
+    Captured,
+    Copied,
+    Saved,
 }
 
 impl Notice {
@@ -37,6 +43,15 @@ impl Notice {
 
     pub fn code(text: &str) -> Self {
         Self::Code { preview: preview(text) }
+    }
+
+    /// What happened to a capture that was copied, saved or both.
+    pub fn capture(copied: bool, saved: bool) -> Self {
+        match (copied, saved) {
+            (true, true) => Self::Captured,
+            (true, false) => Self::Copied,
+            _ => Self::Saved,
+        }
     }
 }
 
@@ -93,10 +108,26 @@ pub fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(&label)
 }
 
+/// `true` while the user is choosing or taking a capture: the notice must not be in it.
+fn capture_in_progress() -> bool {
+    capture_session::is_active() || region_selector::is_open()
+}
+
+/// Shows `notice` once the capture that asks for it has ended.
+pub fn show_after_capture(app: &AppHandle, notice: Notice) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let asked = Instant::now();
+        while capture_in_progress() && asked.elapsed() < END_OF_CAPTURE {
+            tokio::time::sleep(TICK).await;
+        }
+        show(&app, notice);
+    });
+}
+
 /// Shows `notice`, in the same window if there is already one.
 pub fn show(app: &AppHandle, notice: Notice) {
-    // The user is already choosing or taking the next capture: it must not be in it.
-    if capture_session::is_active() || region_selector::is_open() {
+    if capture_in_progress() {
         return dismiss(app);
     }
     if let Some(window) = window(app) {
@@ -207,6 +238,18 @@ mod tests {
         assert_eq!(preview("  Hola\n\n mundo\t!"), "Hola mundo !");
         let long = preview(&"ñandú ".repeat(5_000));
         assert_eq!(long.chars().count(), PREVIEW_LETTERS);
+    }
+
+    #[test]
+    fn it_says_only_what_happened_to_the_capture() {
+        assert_eq!(Notice::capture(true, true), Notice::Captured);
+        assert_eq!(Notice::capture(true, false), Notice::Copied);
+        assert_eq!(Notice::capture(false, true), Notice::Saved);
+        // The page looks its text and its icon up by this name.
+        assert_eq!(
+            serde_json::to_string(&Notice::capture(true, true)).unwrap(),
+            r#"{"kind":"captured"}"#
+        );
     }
 
     #[test]
