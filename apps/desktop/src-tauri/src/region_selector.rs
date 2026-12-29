@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use capture_core::types::DisplayInfo;
+use capture_core::WindowPlace;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
@@ -30,6 +31,56 @@ pub struct SelectorState {
     /// `area`, `scroll` or `gif`.
     pub tool: String,
     pub display: DisplayInfo,
+    /// Windows that a click picks, front to back. Only for `scroll`.
+    pub windows: Vec<PickableWindow>,
+}
+
+/// The part of a window that is on the display, in points from its corner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PickableWindow {
+    pub pid: u32,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Smallest side of a window that can be picked.
+const MIN_WINDOW_SIDE: i32 = 100;
+
+impl SelectorState {
+    fn new(tool: String, display: DisplayInfo) -> Self {
+        let windows = if tool == "scroll" {
+            on_display(&display, capture_core::windows_in_sight())
+        } else {
+            Vec::new()
+        };
+        Self {
+            tool,
+            display,
+            windows,
+        }
+    }
+}
+
+fn on_display(display: &DisplayInfo, windows: Vec<WindowPlace>) -> Vec<PickableWindow> {
+    windows
+        .into_iter()
+        .filter_map(|window| {
+            let left = (window.x - display.x).max(0);
+            let top = (window.y - display.y).max(0);
+            let right = (window.x - display.x + window.width as i32).min(display.width as i32);
+            let bottom = (window.y - display.y + window.height as i32).min(display.height as i32);
+            let (width, height) = (right - left, bottom - top);
+            (width >= MIN_WINDOW_SIDE && height >= MIN_WINDOW_SIDE).then_some(PickableWindow {
+                pid: window.pid,
+                x: left,
+                y: top,
+                width: width as u32,
+                height: height as u32,
+            })
+        })
+        .collect()
 }
 
 /// Every time the selector opens or closes a new turn starts. Work left over from an
@@ -132,7 +183,7 @@ pub fn open(app: &AppHandle, tool: &str) {
                 );
                 return;
             };
-            show_on(&app, turn, SelectorState { tool, display });
+            show_on(&app, turn, SelectorState::new(tool, display));
             follow_mouse(&app, turn).await;
         });
     });
@@ -204,7 +255,7 @@ async fn follow_mouse(app: &AppHandle, turn: u64) {
         }
         if let Some(display) = active_display(app) {
             if display.id != state.display.id {
-                show_on(app, turn, SelectorState { display, ..state });
+                show_on(app, turn, SelectorState::new(state.tool, display));
             }
         }
     }
@@ -285,7 +336,7 @@ pub fn cancel_region_selector(app: AppHandle) {
 mod tests {
     use super::*;
 
-    fn on_display(id: u32) -> SelectorState {
+    fn on_screen(id: u32) -> SelectorState {
         SelectorState {
             tool: "gif".into(),
             display: DisplayInfo {
@@ -298,18 +349,48 @@ mod tests {
                 x: 0,
                 y: 0,
             },
+            windows: Vec::new(),
         }
+    }
+
+    #[test]
+    fn only_the_part_of_a_window_on_the_display_is_picked() {
+        let display = DisplayInfo {
+            x: 1440,
+            y: -100,
+            ..on_screen(1).display
+        };
+        let window = |x, y, width, height| WindowPlace {
+            pid: 5,
+            x,
+            y,
+            width,
+            height,
+        };
+        let windows = vec![
+            window(1500, 0, 600, 500),
+            // Half on the display to the left.
+            window(1240, -100, 400, 300),
+            window(0, 0, 1440, 900),
+            // Only a strip of it.
+            window(1400, 0, 100, 500),
+        ];
+        let places: Vec<_> = on_display(&display, windows)
+            .iter()
+            .map(|window| (window.x, window.y, window.width, window.height))
+            .collect();
+        assert_eq!(places, [(60, 100, 600, 500), (0, 0, 200, 300)]);
     }
 
     #[test]
     fn a_move_to_another_screen_does_not_reopen_a_closed_selector() {
         let mut selector = Selector::new();
         let turn = selector.open();
-        assert!(selector.place(turn, &on_display(1)));
+        assert!(selector.place(turn, &on_screen(1)));
         // `follow_mouse` has read the state and is looking for the display.
         assert!(selector.placed(turn).is_some());
         selector.close();
-        assert!(!selector.place(turn, &on_display(2)));
+        assert!(!selector.place(turn, &on_screen(2)));
         assert!(selector.state.is_none());
     }
 
@@ -317,7 +398,7 @@ mod tests {
     fn a_window_waiting_to_be_shown_is_not_shown_after_closing() {
         let mut selector = Selector::new();
         let turn = selector.open();
-        selector.place(turn, &on_display(1));
+        selector.place(turn, &on_screen(1));
         selector.close();
         assert!(selector.placed(turn).is_none());
     }
@@ -327,8 +408,8 @@ mod tests {
         let mut selector = Selector::new();
         let first = selector.open();
         let second = selector.open();
-        assert!(!selector.place(first, &on_display(1)));
-        assert!(selector.place(second, &on_display(2)));
+        assert!(!selector.place(first, &on_screen(1)));
+        assert!(selector.place(second, &on_screen(2)));
         assert!(selector.placed(first).is_none(), "the first stops following");
         assert_eq!(selector.placed(second).unwrap().display.id, 2);
     }

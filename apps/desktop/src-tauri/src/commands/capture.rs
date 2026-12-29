@@ -248,13 +248,15 @@ pub(crate) fn display_under_cursor(app: &AppHandle) -> Option<DisplayInfo> {
         })
 }
 
-/// The region picked in the overlay, for a still or for a recording.
+/// The region picked in the overlay, for a still or for a recording. With `window_pid` it is
+/// a whole window of that app.
 #[tauri::command]
 pub async fn complete_region_selection(
     app: AppHandle,
     tool: String,
     display_id: u32,
     region: Region,
+    window_pid: Option<u32>,
 ) -> Result<(), String> {
     crate::region_selector::dismiss(&app);
     let kind = match tool.as_str() {
@@ -269,7 +271,7 @@ pub async fn complete_region_selection(
             return Ok(());
         }
     };
-    crate::recorder::record(app, kind, display_id, region).await;
+    crate::recorder::record(app, kind, display_id, region, window_pid).await;
     Ok(())
 }
 

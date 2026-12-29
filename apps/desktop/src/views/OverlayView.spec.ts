@@ -18,6 +18,10 @@ import OverlayView from "./OverlayView.vue";
 const state = {
   tool: "scroll",
   display: { id: 7, width: window.innerWidth, height: window.innerHeight },
+  windows: [
+    { pid: 11, x: 300, y: 100, width: 200, height: 200 },
+    { pid: 22, x: 100, y: 50, width: 600, height: 500 },
+  ],
 };
 
 async function open() {
@@ -48,13 +52,18 @@ describe("OverlayView", () => {
     expect(wrapper.html()).toContain("box-shadow");
     await send("pointerup", 200, 150);
 
-    expect(completeRegionSelection).toHaveBeenCalledWith("scroll", 7, expect.anything());
+    expect(completeRegionSelection).toHaveBeenCalledWith(
+      "scroll",
+      7,
+      { x: 10, y: 10, width: 190, height: 140 },
+      null,
+    );
     expect(root.classes()).not.toContain("bg-black/30");
     expect(wrapper.html()).not.toContain("box-shadow");
   });
 
   it("hands over a still region in screen points", async () => {
-    regionSelectorState.mockResolvedValue({ ...state, tool: "area" });
+    regionSelectorState.mockResolvedValue({ ...state, tool: "area", windows: [] });
     const root = mount(OverlayView).get('[role="application"]');
     await flushPromises();
     (root.element as HTMLElement).setPointerCapture = vi.fn();
@@ -63,7 +72,32 @@ describe("OverlayView", () => {
       root.element.dispatchEvent(new MouseEvent(type, { button: 0, clientX, clientY }));
       await flushPromises();
     }
-    expect(completeRegionSelection).toHaveBeenCalledWith("area", 7, { x: 10, y: 20, width: 190, height: 130 });
+    expect(completeRegionSelection).toHaveBeenCalledWith("area", 7, { x: 10, y: 20, width: 190, height: 130 }, null);
+  });
+
+  it("picks the front window under a click, and a region with a drag over it", async () => {
+    const { wrapper, root } = await open();
+    const send = async (type: string, clientX: number, clientY: number) => {
+      root.element.dispatchEvent(new MouseEvent(type, { button: 0, clientX, clientY }));
+      await flushPromises();
+    };
+    await send("pointermove", 350, 150);
+    expect(wrapper.html()).toContain("width: 200px");
+    await send("pointerdown", 350, 150);
+    await send("pointermove", 353, 151);
+    await send("pointerup", 353, 151);
+    const picked = { x: 300, y: 100, width: 200, height: 200 };
+    expect(completeRegionSelection).toHaveBeenLastCalledWith("scroll", 7, picked, 11);
+  });
+
+  it("does nothing with a click outside any window", async () => {
+    const { root } = await open();
+    for (const type of ["pointerdown", "pointerup"]) {
+      root.element.dispatchEvent(new MouseEvent(type, { button: 0, clientX: 5, clientY: 5 }));
+    }
+    await flushPromises();
+    expect(completeRegionSelection).not.toHaveBeenCalled();
+    expect(root.classes()).toContain("bg-black/30");
   });
 
   it("leaves nothing painted once cancelled", async () => {

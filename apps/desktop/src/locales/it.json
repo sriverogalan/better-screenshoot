@@ -221,7 +221,7 @@
   "overlay": {
     "regionSelector": "Selettore regione di cattura",
     "hint": "Trascina per selezionare · Esc per annullare",
-    "hintScroll": "Trascina sulla parte della pagina che scorre · Esc per annullare",
+    "hintScroll": "Fai clic su una finestra o trascina un’area · Esc per annullare",
     "hintGif": "Trascina sull’area da registrare · Esc per annullare"
   },
   "editor": {
@@ -424,7 +424,7 @@
     "stop": "Ferma",
     "done": "Fine",
     "finishing": "Salvataggio…",
-    "scrollHint": "Scorri lentamente dentro la cornice",
+    "scrollHint": "Scorri dentro la cornice",
     "scrollProgress": "{height} px catturati · continua",
     "scrollLost": "Troppo veloce. Torna un po’ su"
   },

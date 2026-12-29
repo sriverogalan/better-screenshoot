@@ -221,7 +221,7 @@
   "overlay": {
     "regionSelector": "Capture region selector",
     "hint": "Drag to select · Esc to cancel",
-    "hintScroll": "Drag over the part of the page that scrolls · Esc to cancel",
+    "hintScroll": "Click a window or drag an area · Esc to cancel",
     "hintGif": "Drag over the area to record · Esc to cancel"
   },
   "editor": {
@@ -424,7 +424,7 @@
     "stop": "Stop",
     "done": "Done",
     "finishing": "Saving…",
-    "scrollHint": "Scroll down slowly inside the frame",
+    "scrollHint": "Scroll down inside the frame",
     "scrollProgress": "{height} px captured · keep scrolling",
     "scrollLost": "Too fast. Scroll back up a little"
   },
