@@ -242,11 +242,15 @@
     "loadingImage": "Carregando imagem…",
     "textPlaceholder": "Digite aqui…",
     "editAnnotationText": "Editar texto da anotação",
-    "copyText": "Copiar texto",
+    "selectText": "Selecionar texto",
+    "textMode": {
+      "hint": "Arraste sobre o texto. Com ⌘ você adiciona outro trecho.",
+      "copySelection": "Copiar seleção",
+      "copyAll": "Copiar tudo"
+    },
     "pin": "Fixar no ecrã",
     "ocrReading": "Lendo o texto…",
     "ocrEmpty": "Nenhum texto encontrado nesta captura",
-    "ocrCopied": "Texto copiado para a área de transferência",
     "resetCrop": "Remover recorte",
     "copy": "Copiar",
     "copied": "Copiado",

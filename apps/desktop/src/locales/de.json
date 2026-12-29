@@ -242,11 +242,15 @@
     "loadingImage": "Bild wird geladen…",
     "textPlaceholder": "Hier eingeben…",
     "editAnnotationText": "Anmerkungstext bearbeiten",
-    "copyText": "Text kopieren",
+    "selectText": "Text auswählen",
+    "textMode": {
+      "hint": "Ziehe über den Text. Mit ⌘ fügst du eine weitere Stelle hinzu.",
+      "copySelection": "Auswahl kopieren",
+      "copyAll": "Alles kopieren"
+    },
     "pin": "Auf dem Bildschirm anheften",
     "ocrReading": "Text wird gelesen…",
     "ocrEmpty": "In dieser Aufnahme wurde kein Text gefunden",
-    "ocrCopied": "Text in die Zwischenablage kopiert",
     "resetCrop": "Zuschnitt zurücksetzen",
     "copy": "Kopieren",
     "copied": "Kopiert",
