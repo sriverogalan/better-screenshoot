@@ -1,0 +1,10 @@
+#!/bin/sh
+# Hands the chosen action to the app, or opens the install guide.
+case "$1" in
+  install) exec open "https://github.com/sriverogalan/better-screenshoot#install" ;;
+  capture-* | open-*) exec open "betterscreenshoot://$1" ;;
+  *)
+    echo "Unknown action: $1" >&2
+    exit 1
+    ;;
+esac

@@ -15,6 +15,7 @@ Everything about how Better Screenshoot works, how to work on it, and why it is 
 - [i18n.md](i18n.md): the six interface languages and how to add or check strings (in Spanish).
 - [api.md](api.md): the `betterscreenshoot://` URL scheme and the CLI.
 - [raycast.md](raycast.md): the Raycast extension, how to run it and how to publish it.
+- [alfred.md](alfred.md): the Alfred workflow, how to build it, try it and publish it.
 
 ## Releases
 

@@ -1,0 +1,38 @@
+#!/usr/bin/osascript -l JavaScript
+// Prints the actions for Alfred's Script Filter, or one row to install the app if it is missing.
+
+ObjC.import("AppKit");
+
+const BUNDLE_ID = "com.betterscreenshoot.app";
+
+function isAppInstalled() {
+  return !$.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier(BUNDLE_ID).isNil();
+}
+
+function readActions() {
+  // Alfred runs scripts from the folder of the workflow.
+  const text = $.NSString.stringWithContentsOfFileEncodingError("actions.json", $.NSUTF8StringEncoding, null);
+  return JSON.parse(text.js);
+}
+
+function run() {
+  const items = isAppInstalled()
+    ? readActions().map(({ action, title, subtitle, match }) => ({
+        uid: action,
+        title,
+        subtitle,
+        match,
+        arg: action,
+        icon: { path: `icons/${action}.png` },
+      }))
+    : [
+        {
+          title: "Install Better Screenshoot",
+          subtitle: "These actions need the free app, which is not on this Mac. Open the install guide",
+          // The row has to show whatever the user typed after the keyword.
+          match: readActions().map(({ match }) => match).join(" ") + " install",
+          arg: "install",
+        },
+      ];
+  return JSON.stringify({ items });
+}

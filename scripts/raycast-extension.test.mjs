@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
+import { appActions } from "./lib/app-actions.mjs";
 
 const root = new URL("../", import.meta.url);
 const extension = new URL("packages/better-screenshoot/", root);
@@ -46,11 +47,7 @@ beforeEach(() => {
 });
 
 test("every command has its file and icon, and the app knows its action", () => {
-  const app = read("apps/desktop/src-tauri/src/deep_link.rs");
-  const dispatch = app.slice(app.indexOf("fn dispatch_action"), app.indexOf("fn notify_external_blocked"));
-  const actions = [...dispatch.matchAll(/"((?:capture|open)-[a-z]+)"/g)].map((match) => match[1]);
-
-  assert.deepEqual(commands.map((command) => command.name).sort(), [...new Set(actions)].sort());
+  assert.deepEqual(commands.map((command) => command.name).sort(), appActions());
   for (const { name, icon } of commands) {
     assert.match(read(`src/${name}.tsx`, extension), new RegExp(`runInApp\\("${name}"\\)`));
     assert.ok(existsSync(new URL(`assets/${icon}`, extension)), icon);

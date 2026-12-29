@@ -178,3 +178,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, a link that opens the app leads to the setup.
 - **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
 - **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.
+
+## Integrations grow around the links, without a cloud
+
+- **Date:** 2026-12-29
+- **Decision:** After Raycast come Alfred, AI agents (MCP), the macOS share menu and Stream Deck, mixed with new capture and editor features. The packages for launchers and devices are MIT; the app stays under PolyForm Shield. Links take no parameters.
+- **Why:** Few people find the app, and each catalogue is another place to find it. Any web page can try to open a link, so a link must not carry file paths or addresses to answer to.
+- **Consequences:** No direct uploads to Slack, Notion or Drive. Access for AI agents needs its own decision here and is off by default. Every launcher is checked against the actions in `deep_link.rs`. An Apple Developer account is left for later.
