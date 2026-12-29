@@ -7,12 +7,12 @@
 **Screenshots for your Mac, with an editor and a history built in.**
 
 Capture a region, a window, a long page or a GIF from the menu bar.<br>
-Mark it up, copy it, and find it again later. Free and open source.
+Mark it up, copy it, and find it again later. Free, and the code is public.
 
 [![Latest version](https://img.shields.io/github/v/release/sriverogalan/better-screenshoot?style=flat-square&label=version&color=1F4E79)](https://github.com/sriverogalan/better-screenshoot/releases/latest)
 [![macOS 12 or later](https://img.shields.io/badge/macOS-12%2B-1F4E79?style=flat-square&logo=apple&logoColor=white)](#install)
 [![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-only-1F4E79?style=flat-square)](#install)
-[![MIT License](https://img.shields.io/badge/license-MIT-E8B931?style=flat-square)](LICENSE)
+[![PolyForm Shield license](https://img.shields.io/badge/license-PolyForm%20Shield-E8B931?style=flat-square)](LICENSE)
 
 [Install](#install) · [Features](#features) · [Shortcuts](#shortcuts) · [Privacy](#privacy) · [Help](#help) · [Development](#development)
 
@@ -211,4 +211,12 @@ pnpm dev
 
 ## License
 
-[MIT](LICENSE). Free, with no paid plans.
+[PolyForm Shield 1.0.0](LICENSE). In short, and without replacing the license:
+
+- You can use the app for free, at home and at work.
+- You can read the code, change it and share it under the same terms.
+- You cannot sell it, or use it to offer a product that competes with it, even a free one.
+
+Versions up to 0.11.1 were released under the MIT License and stay under it. The [Raycast extension](packages/better-screenshoot/LICENSE) is still MIT.
+
+By sending a contribution, you let the owner of the project use it and license it under other terms, including commercial ones.

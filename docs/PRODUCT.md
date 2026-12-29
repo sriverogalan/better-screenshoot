@@ -22,7 +22,7 @@ Better Screenshoot toma capturas en macOS, las muestra en una miniatura flotante
 
 Captura de región o pantalla, editor integrado, historial local en carpetas por fecha (`YYYY-MM-DD`) y atajos globales. Puede convivir con las capturas de macOS o sustituirlas (⌘⇧3 / ⌘⇧4), con copia de seguridad para restaurarlas.
 
-Gratis y de código abierto (MIT). No hay planes de pago ni claves de licencia. Raycast, la CLI y el esquema `betterscreenshoot://` pueden disparar capturas si el control externo está permitido.
+Gratis, con el código público bajo la licencia PolyForm Shield: nadie más puede venderla ni ofrecer un producto que compita con ella. No es código abierto. No hay planes de pago ni claves de licencia. Raycast, la CLI y el esquema `betterscreenshoot://` pueden disparar capturas si el control externo está permitido.
 
 Todo lo construido está disponible para todos: OCR local (Vision de macOS), captura de ventana desde un selector propio, captura con scroll, grabación de GIF corta y fijar una imagen en pantalla.
 

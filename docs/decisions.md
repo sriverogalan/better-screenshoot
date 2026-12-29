@@ -143,3 +143,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** A pin changes size from its edges and corners, its − and + buttons, a pinch, or +, − and 0. It keeps its shape, and 100% is the size it was pinned at. The window itself is not resizable for macOS. The close button is always visible; the size controls appear while the pointer is over the pin or the pin has the keyboard.
 - **Why:** macOS lets a resizable window be maximized with a double click and tiled at the edge of the screen, where pins usually go. The close button only appeared on hover, and the webview does not follow the pointer while the user is in another app.
 - **Consequences:** Do not rely on `:hover` to show something in a floating window; use `native::watch_pointer`. The window of a very thin picture is wider than the picture, to fit the close button, so the page asks `resize_pin` for a scale and never works it out from the window.
+
+## PolyForm Shield instead of MIT
+
+- **Date:** 2026-12-29
+- **Decision:** The app changes from MIT to the PolyForm Shield License 1.0.0. It replaces the licence in "Free and MIT, no paid plans for now"; the rest of that entry stands: the app is free, there are no paid plans, and nothing that is free today becomes paid. The Raycast extension stays MIT.
+- **Why:** The owner wants to be the only one who can sell the app, and may sell a paid part in the future. MIT lets anyone sell it. PolyForm Noncommercial would also stop people from using it at work. Raycast only accepts extensions under MIT.
+- **Consequences:** Versions up to 0.11.1 stay under MIT, and anyone can still use that code under it. Do not call the app open source. A contribution must come with permission to license it under other terms, as the README says. The code of a paid part would need its own licence and a private repository, because anyone could build public code without the check. Do not set `licenseFile` in the Tauri config: it would show the licence when the DMG opens. Keep the two notice lines at the top of `LICENSE`.
