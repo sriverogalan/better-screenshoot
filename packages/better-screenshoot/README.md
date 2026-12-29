@@ -1,6 +1,6 @@
 # Zashot
 
-Take screenshots with [Zashot](https://github.com/sriverogalan/better-screenshoot) from Raycast: a region, a window, the full screen, a scrolling page or a short GIF. Mark them up in the app's editor and find them again in its history.
+Take screenshots with [Zashot](https://github.com/sriverogalan/zashot) from Raycast: a region, a window, the full screen, a scrolling page or a short GIF. Mark them up in the app's editor and find them again in its history.
 
 > **You need the Zashot app.** It is a free menu bar app, and it does all the work: these commands only tell it what to do. If it is not on your Mac, any command offers to open the install guide.
 
@@ -14,7 +14,7 @@ brew install --cask sriverogalan/tap/zashot
 
 Open it once and allow **Screen Recording** when macOS asks. You need macOS 12 or later and a Mac with Apple Silicon.
 
-To install without Homebrew, follow the [install guide](https://github.com/sriverogalan/better-screenshoot#install).
+To install without Homebrew, follow the [install guide](https://github.com/sriverogalan/zashot#install).
 
 ## How it works
 
@@ -45,7 +45,7 @@ If you give Record GIF or Capture Scrolling Page a hotkey in Raycast, the same h
 - **Pinned captures** that stay above your other windows.
 - **Text from a capture**, read on your Mac.
 
-See [everything it does](https://github.com/sriverogalan/better-screenshoot#features).
+See [everything it does](https://github.com/sriverogalan/zashot#features).
 
 ## Repeat a region
 

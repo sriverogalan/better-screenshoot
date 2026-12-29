@@ -2,7 +2,7 @@ import { Clipboard, closeMainWindow, confirmAlert, getApplications, open } from 
 import { showFailureToast } from "@raycast/utils";
 
 const BUNDLE_ID = "com.betterscreenshoot.app";
-const INSTALL_URL = "https://github.com/sriverogalan/better-screenshoot#install";
+const INSTALL_URL = "https://github.com/sriverogalan/zashot#install";
 
 export type Action =
   | "capture-area"

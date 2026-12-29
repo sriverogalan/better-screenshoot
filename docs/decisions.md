@@ -238,6 +238,13 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 ## The app is called Zashot
 
 - **Date:** 2026-12-29. Replaces the name in every earlier entry.
-- **Decision:** Better Screenshoot becomes Zashot, from "¡zas!" and "screenshot", in the app, the DMG, the cask, the Raycast extension and the documents. What installed copies depend on keeps the old name: the bundle identifier, the certificate, the updater key and its address, the program inside the bundle, the `betterscreenshoot://` links, the database, the folder of the copies, the login item and the repository.
+- **Decision:** Better Screenshoot becomes Zashot, from "¡zas!" and "screenshot", in the app, the DMG, the cask, the Raycast extension and the documents. What installed copies depend on keeps the old name: the bundle identifier, the certificate, the updater key, the program inside the bundle, the `betterscreenshoot://` links, the database, the folder of the copies and the login item.
 - **Why:** The old name read as a misspelling, a search for it showed guides and other apps, and it was easy to confuse with BetterShot, a similar and better known app. Few people had installed it, so changing it was cheap.
 - **Consequences:** `scripts/app-name.test.mjs` fails if one of the kept names changes. An update from inside the app keeps the file `Better Screenshoot.app` with Zashot in it, because the updater replaces what is there; Homebrew installs `Zashot.app` and removes the old one; from the DMG the user has to delete the old one. The tap renames the cask with `cask_renames.json`, and the release tells it the name of the app. Captures already in `Pictures/BetterScreenshoot` stay there. The Raycast extension keeps its address in the Store. Never reuse the old cask name.
+
+## The GitHub repository is called zashot
+
+- **Date:** 2026-12-29. Replaces "The GitHub repository goes back to better-screenshoot".
+- **Decision:** The repository is `sriverogalan/zashot`, and every address points to it, the updater's included. The local folders, the npm and Cargo packages and the address in the Raycast Store keep the old name.
+- **Why:** People look for the app by its name, and the videos and posts show this address.
+- **Consequences:** Never create a repository called `better-screenshoot` or `better-screenshot`. Versions up to 0.12 look for updates at those addresses and depend on GitHub's redirect.

@@ -20,7 +20,7 @@ test("what installed copies depend on keeps the old name", () => {
   assert.match(read("apps/desktop/src-tauri/Cargo.toml"), /^name = "better-screenshoot"$/m);
   assert.deepEqual(conf.plugins["deep-link"].desktop.schemes, ["betterscreenshoot"]);
   assert.deepEqual(conf.plugins.updater.endpoints, [
-    "https://github.com/sriverogalan/better-screenshoot/releases/latest/download/latest.json",
+    "https://github.com/sriverogalan/zashot/releases/latest/download/latest.json",
   ]);
   const backup = read("apps/desktop/src-tauri/src/data_backup.rs");
   assert.match(backup, /FOLDER: &str = "Better Screenshoot Backups"/);

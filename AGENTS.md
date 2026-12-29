@@ -4,7 +4,7 @@
 
 A free, source-available (PolyForm Shield) menu bar screenshot app for macOS 12+ on Apple Silicon. Capture a region, a screen, a window, a scrolling page or a short GIF, annotate it in the built-in editor, and copy or save it. Captures go to a folder the user picks, in `YYYY-MM-DD` subfolders, with a searchable local history.
 
-It was called Better Screenshoot until 0.12. The identifier, the links, the repository and other things installed copies depend on keep that name on purpose: see the last entry about the name in [docs/decisions.md](docs/decisions.md).
+It was called Better Screenshoot until 0.12. The identifier, the links and other things installed copies depend on keep that name on purpose: see the entry about the name in [docs/decisions.md](docs/decisions.md).
 
 ## What it is not
 

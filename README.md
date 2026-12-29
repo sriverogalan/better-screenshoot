@@ -9,7 +9,7 @@
 Capture a region, a window, a long page or a GIF from the menu bar.<br>
 Mark it up, copy it, and find it again later. Free, and the code is public.
 
-[![Latest version](https://img.shields.io/github/v/release/sriverogalan/better-screenshoot?style=flat-square&label=version&color=1F4E79)](https://github.com/sriverogalan/better-screenshoot/releases/latest)
+[![Latest version](https://img.shields.io/github/v/release/sriverogalan/zashot?style=flat-square&label=version&color=1F4E79)](https://github.com/sriverogalan/zashot/releases/latest)
 [![macOS 12 or later](https://img.shields.io/badge/macOS-12%2B-1F4E79?style=flat-square&logo=apple&logoColor=white)](#install)
 [![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-only-1F4E79?style=flat-square)](#install)
 [![PolyForm Shield license](https://img.shields.io/badge/license-PolyForm%20Shield-E8B931?style=flat-square)](LICENSE)
@@ -37,7 +37,7 @@ You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no 
 
 <br>
 
-1. Download the DMG from the [latest release](https://github.com/sriverogalan/better-screenshoot/releases/latest) and drag the app to Applications.
+1. Download the DMG from the [latest release](https://github.com/sriverogalan/zashot/releases/latest) and drag the app to Applications.
 2. The app is not signed with an Apple Developer certificate, so macOS blocks a direct download. Run this once:
 
 ```sh
@@ -196,7 +196,7 @@ To remove everything, delete both folders.
 
 </details>
 
-Something else? [Open an issue](https://github.com/sriverogalan/better-screenshoot/issues/new/choose) and include your macOS version, how many displays you use, and whether the app replaces the macOS captures.
+Something else? [Open an issue](https://github.com/sriverogalan/zashot/issues/new/choose) and include your macOS version, how many displays you use, and whether the app replaces the macOS captures.
 
 ## Development
 
