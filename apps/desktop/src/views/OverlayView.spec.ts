@@ -62,6 +62,19 @@ describe("OverlayView", () => {
     expect(wrapper.html()).not.toContain("box-shadow");
   });
 
+  it("hands over a still region in screen points", async () => {
+    regionSelectorState.mockResolvedValue({ ...state, tool: "area", windows: [] });
+    const root = mount(OverlayView).get('[role="application"]');
+    await flushPromises();
+    (root.element as HTMLElement).setPointerCapture = vi.fn();
+    expect(root.text()).toBe("overlay.hint");
+    for (const [type, clientX, clientY] of [["pointerdown", 200, 150], ["pointerup", 10, 20]] as const) {
+      root.element.dispatchEvent(new MouseEvent(type, { button: 0, clientX, clientY }));
+      await flushPromises();
+    }
+    expect(completeRegionSelection).toHaveBeenCalledWith("area", 7, { x: 10, y: 20, width: 190, height: 130 }, null);
+  });
+
   it("picks the front window under a click, and a region with a drag over it", async () => {
     const { wrapper, root } = await open();
     const send = async (type: string, clientX: number, clientY: number) => {

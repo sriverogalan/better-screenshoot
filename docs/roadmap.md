@@ -10,27 +10,23 @@ The best free screenshot app for the Mac: as good as CleanShot X at capturing an
 
 ## Next, in this order
 
-Integrations and features take turns: an integration brings new people, a feature gives them a reason to stay. One PR per feature, and each step can ship alone.
+Integrations and features take turns: an integration brings new people, a feature gives them a reason to stay. One PR per feature, and each step can ship alone. Each new capture action also needs its link and its command in Raycast, published after the app.
 
-1. **Faster captures.**
-   - Repeat the last region, with the own selector as an option.
-   - After capture: only copy and save, as a third choice next to the editor and the thumbnail.
-   - Each new action also needs its link, and its command in Raycast. Publish the app first.
-2. **Editor.**
+1. **Editor.**
    - Ellipse, line, filled rectangle and spotlight.
    - Backgrounds: margin, rounded corners, shadow, and a color or gradient.
-3. **Ship the CLI.** The README mentions it, but no release includes it.
+2. **Ship the CLI.** The README mentions it, but no release includes it.
    - First find out which app macOS asks to allow Screen Recording when the CLI captures from a terminal.
    - Bundle it with `externalBin`, in a Tauri config used only for packaging, and check its signature in `macos-signing.sh verify`.
    - `capture` and `windows` must respect **Allow external control**, base64 becomes optional, and errors need clear messages.
    - Run its tests in CI, and use one name in [api.md](api.md).
-4. **AI agents (MCP).** `better-screenshoot-cli mcp`, a local server over stdio, for Claude Code, Cursor, Gemini CLI and others.
+3. **AI agents (MCP).** `better-screenshoot-cli mcp`, a local server over stdio, for Claude Code, Cursor, Gemini CLI and others.
    - Read the latest saved captures, list windows, and capture a screen or a window. It deletes and changes nothing.
    - Off by default, with its own setting. The setting must say that images and window titles can leave the Mac through the agent, and must not promise to stop an agent that can already read the folder.
    - Write its decision in [decisions.md](decisions.md) before any code.
-5. **Share with the macOS share menu** (AirDrop, Messages, Mail), from the editor, the thumbnail and the history. The thumbnail must not close while the menu is open.
-6. **Stream Deck.** A plugin with one button per action. Its SDK cannot open our links, so it has to run `/usr/bin/open`: check first that Elgato allows it.
-7. **What sets the app apart.**
+4. **Share with the macOS share menu** (AirDrop, Messages, Mail), from the editor, the thumbnail and the history. The thumbnail must not close while the menu is open.
+5. **Stream Deck.** A plugin with one button per action. Its SDK cannot open our links, so it has to run `/usr/bin/open`: check first that Elgato allows it.
+6. **What sets the app apart.**
    - Search the history by the text in a capture. OCR and the database already exist; connect them.
    - Annotations that can be edited again after saving. Design it together with automatic redaction, since both raise the question of keeping the unredacted original.
 
@@ -40,7 +36,7 @@ Checked against [its feature list](https://cleanshot.com/features) on 2026-12-29
 
 | Area | Still missing here |
 |:--|:--|
-| Capture | Repeat the last region, freeze the screen, magnifier, all-in-one mode, background for window captures |
+| Capture | Freeze the screen, magnifier, all-in-one mode, background for window captures |
 | Editor | Ellipse, line, filled rectangle, spotlight, curved arrow, rotate, combine images, backgrounds, editable annotations |
 | Thumbnail and pins | Bring back the last thumbnail, opacity, click through a pin |
 | Recording | MP4, microphone, system audio, camera, clicks, keystrokes, video editor |

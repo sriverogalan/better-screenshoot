@@ -9,6 +9,7 @@ import {
   IconCrop,
   IconDeviceDesktop,
   IconLayoutBottombar,
+  IconRepeat,
   IconSettings,
   IconTextScan2,
   IconVideo,
@@ -48,6 +49,13 @@ const captureActions = computed(() => [
     hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_area),
     icon: IconCrop,
     primary: true,
+  },
+  {
+    action: "capture-repeat" as const,
+    label: t("history.captureRepeat"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_repeat),
+    icon: IconRepeat,
+    primary: false,
   },
   {
     action: "capture-screen" as const,
@@ -93,6 +101,7 @@ function isActive(item: NavItem) {
 async function triggerCapture(
   action:
     | "capture-area"
+    | "capture-repeat"
     | "capture-screen"
     | "capture-window"
     | "capture-scroll"

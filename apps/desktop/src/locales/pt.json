@@ -25,6 +25,7 @@
     "captureShortcuts": "Atalhos de captura",
     "captureShortcutsHint": "Use atalhos globais para capturar. Você também pode usar o menu do ícone na bandeja.",
     "captureRegion": "Capturar região",
+    "captureRepeat": "Repetir região",
     "captureScreen": "Capturar tela",
     "customizeShortcuts": "Personalizar atalhos em Configurações",
     "loadingCaptures": "Carregando capturas…",
@@ -119,6 +120,7 @@
     },
     "hotkeys": {
       "captureArea": "Capturar região",
+      "captureRepeat": "Repetir a última região",
       "captureAreaHint": "No macOS abre o seletor nativo do sistema",
       "captureScreen": "Capturar tela",
       "openHistory": "Abrir histórico",
@@ -195,7 +197,15 @@
       "label": "Mostrar a captura em",
       "editor": "Editor",
       "thumbnail": "Miniatura",
-      "footer": "A miniatura aparece num canto do ecrã sem o interromper. Arraste-a para outra app, ou ignore-a e ela desaparece após alguns segundos."
+      "nothing": "Nenhum lugar",
+      "footer": "A miniatura aparece num canto do ecrã sem o interromper. Arraste-a para outra app, ou ignore-a e ela desaparece após alguns segundos. Com «Nenhum lugar» é apenas copiada e guardada, e uma mensagem breve confirma-o. Se as duas opções estiverem desativadas, a miniatura aparece para não perder a captura."
+    },
+    "regionSelector": {
+      "title": "Região",
+      "label": "Selecionar a região com",
+      "system": "macOS",
+      "app": "Better Screenshoot",
+      "footer": "O do macOS também permite escolher uma janela. O do Better Screenshoot memoriza a região, e «Repetir a última região» captura-a de novo sem selecionar."
     },
     "editorShortcuts": {
       "scope": "Atalhos a mostrar",
@@ -407,7 +417,10 @@
     "reading": "Lendo o texto…",
     "text": "Texto copiado",
     "code": "Código QR copiado",
-    "nothing": "Não há texto aqui"
+    "nothing": "Não há texto aqui",
+    "captured": "Captura copiada e guardada",
+    "copied": "Captura copiada",
+    "saved": "Captura guardada"
   },
   "recorder": {
     "gifReady": "Pronto para gravar",

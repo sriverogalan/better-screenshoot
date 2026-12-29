@@ -25,6 +25,7 @@
     "captureShortcuts": "Aufnahme-Tastenkürzel",
     "captureShortcutsHint": "Verwenden Sie globale Tastenkürzel zum Aufnehmen. Sie können auch das Menüleistensymbol verwenden.",
     "captureRegion": "Bereich aufnehmen",
+    "captureRepeat": "Bereich wiederholen",
     "captureScreen": "Bildschirm aufnehmen",
     "customizeShortcuts": "Tastenkürzel in Einstellungen anpassen",
     "loadingCaptures": "Aufnahmen werden geladen…",
@@ -119,6 +120,7 @@
     },
     "hotkeys": {
       "captureArea": "Bereich aufnehmen",
+      "captureRepeat": "Letzten Bereich wiederholen",
       "captureAreaHint": "Öffnet auf macOS den nativen Systemselektor",
       "captureScreen": "Bildschirm aufnehmen",
       "openHistory": "Verlauf öffnen",
@@ -195,7 +197,15 @@
       "label": "Aufnahme anzeigen in",
       "editor": "Editor",
       "thumbnail": "Miniatur",
-      "footer": "Die Miniatur erscheint in einer Bildschirmecke, ohne dich zu unterbrechen. Zieh sie in eine andere App oder ignoriere sie, dann verschwindet sie nach ein paar Sekunden."
+      "nothing": "Nirgends",
+      "footer": "Die Miniatur erscheint in einer Bildschirmecke, ohne dich zu unterbrechen. Zieh sie in eine andere App oder ignoriere sie, dann verschwindet sie nach ein paar Sekunden. Mit «Nirgends» wird die Aufnahme nur kopiert und gespeichert, und eine kurze Meldung bestätigt es. Ist beides ausgeschaltet, erscheint die Miniatur, damit die Aufnahme nicht verloren geht."
+    },
+    "regionSelector": {
+      "title": "Bereich",
+      "label": "Bereich auswählen mit",
+      "system": "macOS",
+      "app": "Better Screenshoot",
+      "footer": "Mit der Auswahl von macOS lässt sich auch ein Fenster wählen. Die von Better Screenshoot merkt sich den Bereich, und «Letzten Bereich wiederholen» nimmt ihn ohne neue Auswahl auf."
     },
     "editorShortcuts": {
       "scope": "Angezeigte Tastenkürzel",
@@ -407,7 +417,10 @@
     "reading": "Text wird gelesen…",
     "text": "Text kopiert",
     "code": "QR-Code kopiert",
-    "nothing": "Hier ist kein Text"
+    "nothing": "Hier ist kein Text",
+    "captured": "Aufnahme kopiert und gespeichert",
+    "copied": "Aufnahme kopiert",
+    "saved": "Aufnahme gespeichert"
   },
   "recorder": {
     "gifReady": "Bereit zur Aufnahme",
