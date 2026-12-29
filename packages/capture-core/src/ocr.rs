@@ -41,15 +41,12 @@ pub struct OcrResult {
 const TILE_WIDTH: usize = 1200;
 const TILE_HEIGHT: usize = 1600;
 /// Extra pixels read around a tile, so what is on a seam is seen whole. Wider to the
-/// sides, because a web address can be very long.
-const MARGIN_X: usize = 400;
+/// sides, because words are longer than they are tall.
+const MARGIN_X: usize = 240;
 const MARGIN_Y: usize = 160;
 
 /// A word this close to the edge of what was read may be cut.
 const EDGE: f64 = 6.0;
-/// How far outside its tile a word may be and still count, in case the tile next to it
-/// places it a little differently and neither takes it.
-const SEAM_SLACK: f64 = 24.0;
 /// Two boxes that share more than this part of the smaller one are the same word.
 const SAME_WORD: f64 = 0.3;
 
@@ -155,9 +152,9 @@ fn cut_everywhere(seen: &[Seen]) -> Vec<[f64; 4]> {
     areas
 }
 
-/// Keeps each word once, as the tile that saw it best did.
+/// Keeps each word once, as the tile that saw it best did. What only the margin of a tile
+/// saw counts too: Vision misses some loose letters depending on what is around them.
 fn merge_tiles(mut seen: Vec<Seen>) -> Vec<OcrWord> {
-    seen.retain(|item| item.distance <= SEAM_SLACK);
     seen.sort_by(|a, b| a.cut.cmp(&b.cut).then(a.distance.total_cmp(&b.distance)));
     let mut kept: Vec<Seen> = Vec::new();
     for item in seen {
@@ -463,12 +460,20 @@ mod tests {
             word("", 300.0, 1590.0, 60.0, 30.0),
             word("", 1170.0, 1585.0, 60.0, 30.0),
             // A long address, cut for one of the tiles.
-            word("", 900.0, 500.0, 680.0, 30.0),
+            word("", 1000.0, 500.0, 390.0, 30.0),
         ] {
             let kept = merge_tiles(seen_by_tiles(&whole));
             assert_eq!(kept.len(), 1, "{whole:?}");
             assert_eq!(kept[0].text, "whole", "{whole:?}");
         }
+    }
+
+    #[test]
+    fn keeps_a_loose_letter_that_only_the_tile_beside_it_found() {
+        let mut seen = seen_by_tiles(&word("", 1300.0, 500.0, 12.0, 30.0));
+        seen.retain(|item| item.distance > 0.0);
+        assert_eq!(seen.len(), 1);
+        assert_eq!(merge_tiles(seen).len(), 1);
     }
 
     #[test]
