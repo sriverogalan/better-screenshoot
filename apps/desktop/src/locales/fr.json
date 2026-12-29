@@ -212,7 +212,7 @@
   "overlay": {
     "regionSelector": "Sélecteur de région de capture",
     "hint": "Faites glisser pour sélectionner · Échap pour annuler",
-    "hintScroll": "Faites glisser sur la partie de la page qui défile · Échap pour annuler",
+    "hintScroll": "Cliquez sur une fenêtre ou tracez une zone · Échap pour annuler",
     "hintGif": "Faites glisser sur la zone à enregistrer · Échap pour annuler"
   },
   "editor": {
@@ -415,7 +415,7 @@
     "stop": "Arrêter",
     "done": "Terminé",
     "finishing": "Enregistrement…",
-    "scrollHint": "Faites défiler lentement dans le cadre",
+    "scrollHint": "Faites défiler dans le cadre",
     "scrollProgress": "{height} px capturés · continuez",
     "scrollLost": "Trop vite. Remontez un peu"
   },

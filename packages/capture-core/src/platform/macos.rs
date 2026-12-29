@@ -191,6 +191,34 @@ pub fn frontmost_app_pid() -> Option<u32> {
     .map(|window| window.pid)
 }
 
+/// Where a window is on the desktop, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowPlace {
+    pub pid: u32,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The windows of other apps on screen, front to back.
+pub fn windows_in_sight() -> Vec<WindowPlace> {
+    let own_pid = std::process::id();
+    list_windows_with(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+    )
+    .into_iter()
+    .filter(|window| is_ordinary_window(window, own_pid))
+    .map(|window| WindowPlace {
+        pid: window.pid,
+        x: window.x,
+        y: window.y,
+        width: window.width,
+        height: window.height,
+    })
+    .collect()
+}
+
 /// What the window list says about the Screen Recording permission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WindowTitleEvidence {

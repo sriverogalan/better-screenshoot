@@ -732,6 +732,7 @@ dependencies = [
 name = "capture-core"
 version = "0.12.0"
 dependencies = [
+ "block2",
  "color_quant",
  "dispatch2",
  "gif",
@@ -740,6 +741,8 @@ dependencies = [
  "objc2-app-kit",
  "objc2-core-foundation",
  "objc2-core-graphics",
+ "objc2-core-media",
+ "objc2-core-video",
  "objc2-foundation",
  "objc2-image-io",
  "objc2-vision",

@@ -212,7 +212,7 @@
   "overlay": {
     "regionSelector": "Bereichsauswahl für Aufnahme",
     "hint": "Ziehen zum Auswählen · Esc zum Abbrechen",
-    "hintScroll": "Ziehe über den Teil der Seite, der scrollt · Esc zum Abbrechen",
+    "hintScroll": "Fenster anklicken oder Bereich aufziehen · Esc zum Abbrechen",
     "hintGif": "Ziehe über den Bereich für die Aufnahme · Esc zum Abbrechen"
   },
   "editor": {
@@ -415,7 +415,7 @@
     "stop": "Stoppen",
     "done": "Fertig",
     "finishing": "Wird gesichert…",
-    "scrollHint": "Scrolle im Rahmen langsam nach unten",
+    "scrollHint": "Scrolle im Rahmen nach unten",
     "scrollProgress": "{height} px erfasst · weiterscrollen",
     "scrollLost": "Zu schnell. Scrolle etwas zurück"
   },

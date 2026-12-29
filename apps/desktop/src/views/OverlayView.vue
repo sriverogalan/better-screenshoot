@@ -6,6 +6,7 @@ import {
   cancelRegionSelector,
   completeRegionSelection,
   regionSelectorState,
+  type PickableWindow,
   type RegionSelectorState,
 } from "../lib/tauri";
 import { normalizeRect, type PointerPosition } from "../lib/editor/utils";
@@ -18,11 +19,34 @@ const state = ref<RegionSelectorState | null>(null);
 const start = ref<PointerPosition | null>(null);
 const end = ref<PointerPosition | null>(null);
 
-const selection = computed(() => {
+/** The window under the pointer. A click picks it, a drag picks a region instead. */
+const hovered = ref<PickableWindow | null>(null);
+
+const dragged = computed(() => {
   if (!start.value || !end.value) return null;
   const { x, y } = start.value;
   return normalizeRect(x, y, end.value.x - x, end.value.y - y);
 });
+
+const isClick = computed(
+  () => !dragged.value || dragged.value.width < MIN_SIDE || dragged.value.height < MIN_SIDE,
+);
+
+const selection = computed(() => {
+  if (!isClick.value || !hovered.value) return dragged.value;
+  const units = unitsPerPixel();
+  const { x, y, width, height } = hovered.value;
+  return { x: x / units, y: y / units, width: width / units, height: height / units };
+});
+
+function windowAt(point: PointerPosition): PickableWindow | null {
+  const units = unitsPerPixel();
+  const [x, y] = [point.x * units, point.y * units];
+  const found = state.value?.windows.find(
+    (area) => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height,
+  );
+  return found ?? null;
+}
 
 /** Screen units per CSS pixel: 1 on macOS, the scale factor where screens use pixels. */
 function unitsPerPixel(): number {
@@ -53,6 +77,7 @@ function reset(next: RegionSelectorState | null) {
   state.value = next;
   start.value = null;
   end.value = null;
+  hovered.value = null;
 }
 
 function at(event: PointerEvent): PointerPosition {
@@ -71,31 +96,35 @@ function onPointerDown(event: PointerEvent) {
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   start.value = at(event);
   end.value = start.value;
+  hovered.value = windowAt(start.value);
 }
 
 function onPointerMove(event: PointerEvent) {
   if (start.value) end.value = at(event);
+  else hovered.value = windowAt(at(event));
 }
 
 function onPointerUp(event: PointerEvent) {
   if (!start.value || !state.value) return;
   end.value = at(event);
-  const { x, y, width, height } = selection.value!;
-  if (width < MIN_SIDE || height < MIN_SIDE) {
+  if (isClick.value && !hovered.value) {
     start.value = null;
     end.value = null;
     return;
   }
+  const picked = isClick.value ? hovered.value : null;
+  const { x, y, width, height } = selection.value!;
 
   const units = unitsPerPixel();
   const { tool, display } = state.value;
   reset(null);
-  void completeRegionSelection(tool, display.id, {
+  const region = {
     x: Math.round(x * units),
     y: Math.round(y * units),
     width: Math.round(width * units),
     height: Math.round(height * units),
-  });
+  };
+  void completeRegionSelection(tool, display.id, region, picked?.pid ?? null);
 }
 
 function cancel() {
@@ -157,7 +186,7 @@ onUnmounted(() => {
     </div>
 
     <p
-      v-else-if="state"
+      v-if="state && !start"
       class="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-[#14181C]/90 px-5 py-3 text-title3 font-medium text-[#F7F6F2]"
     >
       {{ hint }}

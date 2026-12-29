@@ -80,6 +80,12 @@ export async function setSystemCaptureMode(
 export interface RegionSelectorState {
   tool: "area" | "scroll" | "gif";
   display: DisplayInfo;
+  /** Windows that a click picks, front to back. */
+  windows: PickableWindow[];
+}
+
+export interface PickableWindow extends Region {
+  pid: number;
 }
 
 export async function regionSelectorState(): Promise<RegionSelectorState | null> {
@@ -94,8 +100,9 @@ export async function completeRegionSelection(
   tool: RegionSelectorState["tool"],
   displayId: number,
   region: Region,
+  windowPid: number | null = null,
 ): Promise<void> {
-  return invoke("complete_region_selection", { tool, displayId, region });
+  return invoke("complete_region_selection", { tool, displayId, region, windowPid });
 }
 
 export interface RecorderProgress {
