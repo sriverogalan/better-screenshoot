@@ -30,7 +30,7 @@ If you give Record GIF or Capture Scrolling Page a hotkey in Raycast, the same h
 
 ## If a command does nothing
 
-- **Open the app first.** Its icon must be in the menu bar. Then run the command again.
+- **Open the app.** Finish its first setup if you have not. Up to version 0.11.1, the app must be open before you run a command.
 - **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later.
 - **Check external control.** In the app, open **Settings → Integrations** and turn on **Allow external control**. It is on by default.
 - **Check the permission.** Open **System Settings → Privacy & Security → Screen Recording** and turn on Better Screenshoot.

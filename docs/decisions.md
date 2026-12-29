@@ -164,3 +164,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** The app changes from MIT to the PolyForm Shield License 1.0.0. It replaces the licence in "Free and MIT, no paid plans for now"; the rest of that entry stands: the app is free, there are no paid plans, and nothing that is free today becomes paid. The Raycast extension stays MIT.
 - **Why:** The owner wants to be the only one who can sell the app, and may sell a paid part in the future. MIT lets anyone sell it. PolyForm Noncommercial would also stop people from using it at work. Raycast only accepts extensions under MIT.
 - **Consequences:** Versions up to 0.11.1 stay under MIT, and anyone can still use that code under it. Do not call the app open source. A contribution must come with permission to license it under other terms, as the README says. The code of a paid part would need its own licence and a private repository, because anyone could build public code without the check. Do not set `licenseFile` in the Tauri config: it would show the licence when the DMG opens. Keep the two notice lines at the top of `LICENSE`.
+
+## A link that takes a capture does not open the library
+
+- **Date:** 2026-12-29
+- **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, every link leads to the setup.
+- **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
+- **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.

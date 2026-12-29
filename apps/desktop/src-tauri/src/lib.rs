@@ -154,7 +154,11 @@ pub fn run() {
                 pointer::watch(&menubar);
             }
             region_selector::prepare(&handle);
-            startup_window::present_at_start(&handle);
+            let launch_action = deep_link::launch_action(&handle);
+            startup_window::present_at_start(
+                &handle,
+                launch_action.as_deref().is_some_and(deep_link::is_capture),
+            );
             startup_window::refresh_login_item(&handle);
             commands::capture::clean_work_dirs(&handle);
 
@@ -170,6 +174,10 @@ pub fn run() {
                     .collect();
                 deep_link::handle_deep_link(&link_handle, urls);
             });
+            // The link that opened the app came before that listener.
+            if let Some(action) = launch_action {
+                deep_link::dispatch_action(&handle, &action);
+            }
 
             Ok(())
         })
@@ -246,6 +254,7 @@ pub fn run() {
             commands::set_system_capture_mode,
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
+            shortcuts::take_start_route,
             shortcuts::get_hotkey_failures,
             tray::update_tray_tooltip,
             update_guard::prepare_update,

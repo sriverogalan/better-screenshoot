@@ -123,6 +123,11 @@ export async function takePendingCapture(): Promise<SavedCapture | null> {
   return invoke("take_pending_capture");
 }
 
+/** The page asked for while the library was still loading, if any. */
+export async function takeStartRoute(): Promise<string | null> {
+  return invoke("take_start_route");
+}
+
 export async function openCaptureInEditor(captureId: string): Promise<void> {
   return invoke("open_capture_in_editor", { captureId });
 }
