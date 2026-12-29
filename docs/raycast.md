@@ -27,6 +27,6 @@ Only with the owner's OK: it opens a public pull request in raycast/extensions.
 1. In `packages/better-screenshoot`, run `npm ci`, `npm run build` and `npm run lint`.
 2. Try every command in Raycast, also on a Mac without the app.
 3. Images for the README go in `media/`, not in `assets/`. The Store copy leaves out `LICENSE`: Raycast covers every extension with its own MIT file.
-4. Put 3 to 6 Store screenshots in `metadata/`, as 2000 × 1250 PNG files.
+4. The Store images are in `metadata/`: up to 6 PNG files of 2000 × 1250. Update them when the app changes.
 5. Leave `{PR_MERGE_DATE}` in the changelog. Raycast fills it in. After the merge, write the date here too.
 6. Run `npm run publish`.
