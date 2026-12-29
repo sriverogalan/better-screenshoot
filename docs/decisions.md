@@ -168,6 +168,6 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 ## A link that takes a capture does not open the library
 
 - **Date:** 2026-12-29
-- **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, every link leads to the setup.
+- **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, a link that opens the app leads to the setup.
 - **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
 - **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.
