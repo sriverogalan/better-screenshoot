@@ -9,19 +9,17 @@ mod macos {
     use image::RgbaImage;
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, ProtocolObject};
-    use objc2::{
-        define_class, ffi, msg_send, AnyThread, ClassType, DefinedClass, MainThreadMarker,
-    };
+    use objc2::{ffi, AnyThread, ClassType, MainThreadMarker};
     use objc2_app_kit::{
         NSApplicationActivationOptions, NSBitmapImageFileType, NSBitmapImageRep, NSCursor, NSEvent,
         NSPanel, NSPasteboard, NSPasteboardTypePNG, NSPasteboardWriting, NSRunningApplication,
-        NSTrackingArea, NSTrackingAreaOptions, NSWindow, NSWindowAnimationBehavior,
-        NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+        NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
+        NSWorkspace,
     };
     use objc2_foundation::{
-        NSArray, NSData, NSDictionary, NSObject, NSPoint, NSRect, NSSize, NSString, NSURL,
+        NSArray, NSData, NSDictionary, NSPoint, NSRect, NSSize, NSString, NSURL,
     };
-    use tauri::{AppHandle, Emitter, WebviewWindow};
+    use tauri::{AppHandle, WebviewWindow};
 
     /// Above the menu bar, the Dock and full-screen apps, like the system's own selector.
     const OVERLAY_LEVEL: isize = 1_000;
@@ -115,83 +113,6 @@ mod macos {
                 // SAFETY: as above.
                 let ns_window = unsafe { &*(pointer as *const NSWindow) };
                 ns_window.setAnimationBehavior(NSWindowAnimationBehavior::None);
-            }
-        });
-    }
-
-    struct PointerWatcherIvars {
-        app: AppHandle,
-        label: String,
-        event: &'static str,
-    }
-
-    define_class!(
-        // SAFETY: NSObject has no subclassing requirements, and this has no `Drop`.
-        #[unsafe(super(NSObject))]
-        #[ivars = PointerWatcherIvars]
-        struct PointerWatcher;
-
-        impl PointerWatcher {
-            #[unsafe(method(mouseEntered:))]
-            fn mouse_entered(&self, _event: &NSEvent) {
-                self.tell(true);
-            }
-
-            #[unsafe(method(mouseExited:))]
-            fn mouse_exited(&self, _event: &NSEvent) {
-                self.tell(false);
-            }
-        }
-    );
-
-    impl PointerWatcher {
-        fn tell(&self, over: bool) {
-            let ivars = self.ivars();
-            let _ = ivars.app.emit_to(ivars.label.as_str(), ivars.event, over);
-        }
-    }
-
-    /// Sends `event` to the window's page, with true or false, when the pointer enters or
-    /// leaves the window. The webview only follows the pointer in the window that has the
-    /// keyboard, so `:hover` does nothing while the user is in another app.
-    pub fn watch_pointer(window: &WebviewWindow, event: &'static str) {
-        static WATCHER: u8 = 0;
-
-        let target = window.clone();
-        let _ = window.run_on_main_thread(move || {
-            let Ok(pointer) = target.ns_window() else {
-                return;
-            };
-            // SAFETY: as above.
-            let ns_window = unsafe { &*(pointer as *const NSWindow) };
-            let Some(view) = ns_window.contentView() else {
-                return;
-            };
-            let watcher = PointerWatcher::alloc().set_ivars(PointerWatcherIvars {
-                app: tauri::Manager::app_handle(&target).clone(),
-                label: target.label().to_owned(),
-                event,
-            });
-            // SAFETY: `init` of NSObject. The area does not retain its owner, so the view
-            // that has the area keeps the watcher alive for as long as it lives.
-            unsafe {
-                let watcher: Retained<PointerWatcher> = msg_send![super(watcher), init];
-                let area = NSTrackingArea::initWithRect_options_owner_userInfo(
-                    NSTrackingArea::alloc(),
-                    view.bounds(),
-                    NSTrackingAreaOptions::MouseEnteredAndExited
-                        | NSTrackingAreaOptions::ActiveAlways
-                        | NSTrackingAreaOptions::InVisibleRect,
-                    Some(&watcher),
-                    None,
-                );
-                view.addTrackingArea(&area);
-                ffi::objc_setAssociatedObject(
-                    Retained::as_ptr(&view) as *mut AnyObject,
-                    (&raw const WATCHER).cast(),
-                    Retained::as_ptr(&watcher) as *mut AnyObject,
-                    ffi::OBJC_ASSOCIATION_RETAIN_NONATOMIC,
-                );
             }
         });
     }

@@ -42,6 +42,12 @@ fn gets_in_the_way(label: &str, on_screen: impl FnOnce() -> bool) -> bool {
     !is_work_window(label) || on_screen()
 }
 
+/// Even without windows to hide the app can be in front: macOS puts it there when a link
+/// opens it, and the window to capture would look inactive.
+fn screen_is_ready(hiding: usize, app_in_front: bool) -> bool {
+    hiding == 0 && !app_in_front
+}
+
 /// Hides every app window in the way and waits until none of them is on screen.
 pub async fn hide_app_windows_before_capture(app: &AppHandle) {
     let user_in_app = user_is_in_app(app);
@@ -69,7 +75,7 @@ pub async fn hide_app_windows_before_capture(app: &AppHandle) {
         let _ = thumbnail.hide();
         waiting.push(thumbnail);
     }
-    if waiting.is_empty() {
+    if screen_is_ready(waiting.len(), crate::native::is_active_app()) {
         return;
     }
 
@@ -136,6 +142,13 @@ pub fn forget_hidden_editor() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_app_in_front_without_windows_still_steps_aside() {
+        assert!(screen_is_ready(0, false));
+        assert!(!screen_is_ready(0, true), "opened by a link");
+        assert!(!screen_is_ready(1, false));
+    }
 
     #[test]
     fn a_library_on_another_space_stays_there() {

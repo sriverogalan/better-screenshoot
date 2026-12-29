@@ -1,9 +1,11 @@
 import { computed, onUnmounted, ref, watch, type Ref } from "vue";
 import type { DisplayLayout, ImageRect } from "../lib/editor/types";
+import { pixelsPerPoint } from "../lib/editor/sizes";
 import {
   MAX_ZOOM,
   computeDisplayLayout,
   fitScale,
+  type Fit,
   type PointerPosition,
 } from "../lib/editor/utils";
 
@@ -14,7 +16,7 @@ export function useEditorLayout(
   crop: Ref<ImageRect | null>,
 ) {
   const hostSize = ref({ width: 0, height: 0 });
-  const zoom = ref<number | null>(null);
+  const zoom = ref<number | Fit>("auto");
   const pan = ref<PointerPosition | null>(null);
 
   const pixelRatio = () => window.devicePixelRatio || 1;
@@ -34,14 +36,15 @@ export function useEditorLayout(
     }),
   );
 
-  const isFitted = computed(() => zoom.value === null);
+  /** The fit in use, `auto` as the one it stands for. `null` once zoomed by hand. */
+  const fit = computed<Fit | null>(() => {
+    if (typeof zoom.value === "number") return null;
+    if (zoom.value !== "auto") return zoom.value;
+    const whole = fitScale(sourceRect.value, hostSize.value, pixelRatio(), "whole");
+    return displayLayout.value.scale === whole ? "whole" : "width";
+  });
 
-  /** Image pixels per screen point when the whole capture is in view. */
-  function imagePixelsPerPoint(): number {
-    const { width, height } = imageNatural.value;
-    if (!width || !height) return 1;
-    return 1 / fitScale({ width, height }, hostSize.value, pixelRatio());
-  }
+  const imagePixelsPerPoint = () => pixelsPerPoint(imageNatural.value.width, pixelRatio());
 
   function measureHost() {
     const el = canvasHost.value;
@@ -55,8 +58,8 @@ export function useEditorLayout(
     const { width, height } = hostSize.value;
     const at = anchor ?? { x: width / 2, y: height / 2 };
     const before = displayLayout.value;
-    const fitted = fitScale(sourceRect.value, hostSize.value, pixelRatio());
-    const next = Math.min(Math.max(scale, Math.min(fitted, 0.1)), MAX_ZOOM);
+    const whole = fitScale(sourceRect.value, hostSize.value, pixelRatio(), "whole");
+    const next = Math.min(Math.max(scale, Math.min(whole, 0.1)), MAX_ZOOM);
     const factor = next / before.scale;
     zoom.value = next;
     pan.value = {
@@ -69,10 +72,17 @@ export function useEditorLayout(
     zoomTo(displayLayout.value.scale * factor, anchor);
   }
 
-  function resetView() {
-    zoom.value = null;
+  /** 100 is one image pixel per screen pixel. */
+  function zoomToPercent(percent: number) {
+    zoomTo(percent / 100 / pixelRatio());
+  }
+
+  function fitView(fit: Fit) {
+    zoom.value = fit;
     pan.value = null;
   }
+
+  const resetView = () => fitView("auto");
 
   function panBy(dx: number, dy: number) {
     const { offsetX, offsetY } = displayLayout.value;
@@ -98,10 +108,12 @@ export function useEditorLayout(
   return {
     sourceRect,
     displayLayout,
-    isFitted,
+    fit,
     imagePixelsPerPoint,
     zoomTo,
     zoomBy,
+    zoomToPercent,
+    fitView,
     resetView,
     panBy,
   };

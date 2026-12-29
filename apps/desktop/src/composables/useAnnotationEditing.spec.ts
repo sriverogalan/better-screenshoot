@@ -109,6 +109,40 @@ describe("useAnnotationEditing", () => {
     expect(history.annotations.value[0].stroke).toBe("#1F4E79");
   });
 
+  it("keeps a size of its own when a shape is selected and gets another colour", () => {
+    editing.setTool("rect");
+    editing.setStyle({ strokeWidth: 9 });
+    drag([10, 10], [60, 40]);
+    const [shape] = history.annotations.value;
+    editing.setStyle({ strokeWidth: 2 });
+
+    editing.setTool("select");
+    editing.select(shape.id);
+    expect(editing.editorStyle.value.strokeWidth).toBe(9);
+    editing.setStyle({ stroke: "#1F4E79" });
+    expect(history.annotations.value[0]).toMatchObject({ strokeWidth: 18, stroke: "#1F4E79" });
+  });
+
+  it("leaves the text size alone when another kind of shape is selected", () => {
+    editing.setTool("rect");
+    drag([10, 10], [60, 40]);
+    editing.setStyle({ fontSize: 56 });
+    editing.select(history.annotations.value[0].id);
+    expect(editing.editorStyle.value.fontSize).toBe(56);
+  });
+
+  it("changes the size of a numbered step", async () => {
+    editing.setTool("step");
+    editing.setStyle({ stepSize: 48 });
+    await click(50, 50);
+    expect(history.annotations.value[0]).toMatchObject({ width: 96, height: 96 });
+
+    editing.setTool("select");
+    editing.select(history.annotations.value[0].id);
+    editing.setStyle({ stepSize: 24 });
+    expect(history.annotations.value[0]).toMatchObject({ width: 48, height: 48, x: 100 });
+  });
+
   it("draws with the size seen on screen, whatever the resolution", () => {
     editing.setTool("rect");
     drag([10, 10], [60, 40]);

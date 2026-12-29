@@ -123,6 +123,11 @@ export async function takePendingCapture(): Promise<SavedCapture | null> {
   return invoke("take_pending_capture");
 }
 
+/** The page asked for while the library was still loading, if any. */
+export async function takeStartRoute(): Promise<string | null> {
+  return invoke("take_start_route");
+}
+
 export async function openCaptureInEditor(captureId: string): Promise<void> {
   return invoke("open_capture_in_editor", { captureId });
 }
@@ -298,9 +303,24 @@ export async function launchesAtLogin(): Promise<boolean> {
   return invoke("launches_at_login");
 }
 
+/** Its box goes from 0 to 1 over the size of the image, from the top left. */
+export interface ExtractedWord {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ExtractedLine {
+  /** There is a blank line before it in the text. */
+  paragraph_start: boolean;
+  words: ExtractedWord[];
+}
+
 export interface ExtractedText {
   text: string;
-  blocks: number;
+  lines: ExtractedLine[];
 }
 
 export async function extractText(png: Uint8Array): Promise<ExtractedText> {
@@ -342,6 +362,11 @@ export async function resizePin(
   keepOnScreen: boolean,
 ): Promise<number> {
   return invoke("resize_pin", { width, height, scale, hold, keepOnScreen });
+}
+
+/** Which CSS cursor goes under the pointer, for a window that is not in front. */
+export async function setPointerShape(cursor: string): Promise<void> {
+  return invoke("set_pointer_shape", { cursor });
 }
 
 export async function closePinWindow(label: string): Promise<void> {

@@ -142,7 +142,21 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Date:** 2026-12-28
 - **Decision:** A pin changes size from its edges and corners, its − and + buttons, a pinch, or +, − and 0. It keeps its shape, and 100% is the size it was pinned at. The window itself is not resizable for macOS. The close button is always visible; the size controls appear while the pointer is over the pin or the pin has the keyboard.
 - **Why:** macOS lets a resizable window be maximized with a double click and tiled at the edge of the screen, where pins usually go. The close button only appeared on hover, and the webview does not follow the pointer while the user is in another app.
-- **Consequences:** Do not rely on `:hover` to show something in a floating window; use `native::watch_pointer`. The window of a very thin picture is wider than the picture, to fit the close button, so the page asks `resize_pin` for a scale and never works it out from the window.
+- **Consequences:** Do not rely on `:hover` to show something in a floating window; use `useWindowPointer`. The window of a very thin picture is wider than the picture, to fit the close button, so the page asks `resize_pin` for a scale and never works it out from the window.
+
+## What can be clicked shows the hand
+
+- **Date:** 2026-12-28
+- **Decision:** Buttons, links, menus, selects and switches show the pointing hand, and disabled ones the arrow. Shapes in the editor show the move cursor, and the ends of an arrow the open hand.
+- **Why:** The owner wants every clickable thing to look clickable. macOS apps usually keep the arrow over buttons; this app does not follow that.
+- **Consequences:** The rule is in `styles.css`, so a real `<button>` needs nothing. In the thumbnail, pins, recording controls and menu bar panel the webview does not follow the pointer while another app is in front, so `pointer.rs` and `useWindowPointer` do it. A new floating window needs both. The call that lets a background app change the cursor is private, and is looked up by name: without it only the shape is lost.
+
+## Annotation sizes do not depend on the height of the capture or the window
+
+- **Date:** 2026-12-28
+- **Decision:** A size in the style bar is the same number of image pixels in every capture of the same width on the same display, whatever its height or the window. There are four standard sizes for strokes, text and numbered steps, − and + for any other, and the last ones used come back. A capture opens whole, or at full width when whole it would be less than half that size.
+- **Why:** Sizes followed the scale that fitted the capture in the window. In a scrolling capture of 1600 × 3900 the same text was almost three times larger than in one of 1600 × 4100, and changed with the window.
+- **Consequences:** Never take sizes from the zoom or the window; see `pixelsPerPoint`. The last sizes are in the editor's `localStorage`, not in the settings file. Highlight has no thickness, because it never used it.
 
 ## PolyForm Shield instead of MIT
 
@@ -150,3 +164,17 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** The app changes from MIT to the PolyForm Shield License 1.0.0. It replaces the licence in "Free and MIT, no paid plans for now"; the rest of that entry stands: the app is free, there are no paid plans, and nothing that is free today becomes paid. The Raycast extension stays MIT.
 - **Why:** The owner wants to be the only one who can sell the app, and may sell a paid part in the future. MIT lets anyone sell it. PolyForm Noncommercial would also stop people from using it at work. Raycast only accepts extensions under MIT.
 - **Consequences:** Versions up to 0.11.1 stay under MIT, and anyone can still use that code under it. Do not call the app open source. A contribution must come with permission to license it under other terms, as the README says. The code of a paid part would need its own licence and a private repository, because anyone could build public code without the check. Do not set `licenseFile` in the Tauri config: it would show the licence when the DMG opens. Keep the two notice lines at the top of `LICENSE`.
+
+## Text is read in tiles and picked over the capture
+
+- **Date:** 2026-12-29
+- **Decision:** Vision reads a capture in overlapping tiles of up to 1200 × 1600 px, margins apart, without language correction. "Select text" marks what was found over the capture and the user picks what to copy; nothing can be edited meanwhile. It replaces the button that copied all the text at once.
+- **Why:** Vision shrinks what it is given, and lost a large part of the text of a 5K or dense Retina screen. Language correction changed code and addresses and did not help prose in our samples. Live Text, which Photos uses, was no better in a small sample, needs macOS 13, and would put a native view over the editor that has to follow its zoom.
+- **Consequences:** Words are split only at spaces, so addresses stay whole. Columns are told apart from tables by the text on both sides of the space between them; see `ocr/layout.rs`. The tests draw full screens of text and fail under 95% of the words. The saved shortcut keeps its id, `copy_text`.
+
+## A link that takes a capture does not open the library
+
+- **Date:** 2026-12-29
+- **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, a link that opens the app leads to the setup.
+- **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
+- **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.

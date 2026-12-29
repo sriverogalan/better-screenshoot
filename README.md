@@ -78,7 +78,7 @@ Your captures stay in your folder. To remove your history and settings too, see 
 <td width="50%" valign="top">
 <img src="docs/assets/feature-copy-text.webp" alt="The text of an invoice capture, copied and pasted into a note">
 <h3>Copy text</h3>
-<p>Take the text out of any capture and paste it anywhere. macOS reads it on your Mac.</p>
+<p>See the text found in a capture, pick the parts you want and paste them anywhere. macOS reads it on your Mac.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/assets/feature-pin.webp" alt="A pinned capture floating above three browser windows">
@@ -112,7 +112,7 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 - **Clean desktop.** Leave the desktop icons out of full-screen captures.
 - **System shortcuts.** Use the app in place of the macOS captures, and go back whenever you want.
 - **Light and dark, in six languages.** English, Spanish, French, German, Portuguese and Italian.
-- **Raycast, CLI and URL scheme.** Start a capture from other tools. See the [integration guide](docs/api.md).
+- **Raycast, CLI and URL scheme.** Start a capture from the [Raycast extension](https://www.raycast.com/sriverogalan/better-screenshoot) and other tools. See the [integration guide](docs/api.md).
 
 ## Shortcuts
 
@@ -207,7 +207,7 @@ pnpm dev
 | [docs/](docs/README.md) | Every document and project decision |
 | [docs/branching.md](docs/branching.md) | Branches, pull requests and how to publish a release |
 | [docs/api.md](docs/api.md) | The URL scheme and the CLI |
-| [Raycast extension](packages/better-screenshoot/README.md) | How to set it up and run it |
+| [docs/raycast.md](docs/raycast.md) | The Raycast extension: how to run it and publish it |
 
 ## License
 

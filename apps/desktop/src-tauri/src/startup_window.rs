@@ -33,10 +33,16 @@ pub struct Start {
     pub setup_finished: bool,
     pub new_version: bool,
     pub notice_pending: bool,
+    /// A link asked for a capture and opened the app to take it.
+    pub for_capture: bool,
 }
 
-/// `capture_allowed` is only asked for a start at login; reading it touches the screen.
+/// `capture_allowed` is only asked for a start at login; reading it touches the screen. A
+/// capture asks for it by itself and opens the library when it is missing.
 pub fn shows_library(start: Start, capture_allowed: impl FnOnce() -> bool) -> bool {
+    if start.for_capture {
+        return !start.setup_finished || start.notice_pending;
+    }
     !start.at_login
         || !start.setup_finished
         || start.new_version
@@ -59,8 +65,9 @@ fn first_run_of_version(marker: &Path, version: &str) -> bool {
     new_version
 }
 
-/// Shows the library unless the app started at login and has nothing to say.
-pub fn present_at_start(app: &AppHandle) {
+/// Shows the library unless the app started at login, or to take a capture, and has nothing
+/// to say.
+pub fn present_at_start(app: &AppHandle, for_capture: bool) {
     let version = app.package_info().version.to_string();
     let new_version = app
         .path()
@@ -79,11 +86,12 @@ pub fn present_at_start(app: &AppHandle) {
         setup_finished,
         new_version,
         notice_pending: NOTICE_PENDING.load(Ordering::SeqCst),
+        for_capture,
     };
     if shows_library(start, || crate::commands::capture_allowed(app)) {
         crate::window_layout::present_hub(app);
     } else {
-        crate::app_trace!("started at login, staying in the menu bar");
+        crate::app_trace!("nothing to show at start, staying in the menu bar");
     }
 }
 
@@ -120,6 +128,7 @@ mod tests {
         setup_finished: true,
         new_version: false,
         notice_pending: false,
+        for_capture: false,
     };
 
     #[test]
@@ -140,6 +149,14 @@ mod tests {
     fn a_normal_start_does_not_check_the_permission() {
         let start = Start { at_login: false, ..QUIET };
         assert!(shows_library(start, || panic!("asked for the permission")));
+    }
+
+    #[test]
+    fn a_link_that_takes_a_capture_does_not_open_the_window_over_it() {
+        let start = Start { at_login: false, new_version: true, for_capture: true, ..QUIET };
+        assert!(!shows_library(start, || panic!("the capture asks for the permission")));
+        assert!(shows_library(Start { setup_finished: false, ..start }, || true));
+        assert!(shows_library(Start { notice_pending: true, ..start }, || true));
     }
 
     #[test]

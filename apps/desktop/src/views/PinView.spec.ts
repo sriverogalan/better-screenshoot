@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { i18n } from "../i18n/index";
+import { pointerIsOver } from "../composables/useWindowPointer";
 import PinView from "./PinView.vue";
 
 const api = vi.hoisted(() => ({
@@ -9,7 +10,6 @@ const api = vi.hoisted(() => ({
   resizePin: vi.fn(),
   takeKeyboard: vi.fn(),
 }));
-const listeners = vi.hoisted(() => new Map<string, (event: { payload: unknown }) => void>());
 
 vi.mock("../lib/tauri", () => api);
 vi.mock("vue-router", () => ({
@@ -19,10 +19,6 @@ vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => path 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     label: "pin-1",
-    listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
-      listeners.set(name, handler);
-      return () => listeners.delete(name);
-    },
   }),
 }));
 
@@ -38,7 +34,7 @@ async function setWidth(width: number) {
 }
 
 async function pointerOver(over: boolean) {
-  listeners.get("pin-pointer")!({ payload: over });
+  pointerIsOver.value = over;
   await nextTick();
 }
 
@@ -50,6 +46,7 @@ enableAutoUnmount(afterEach);
 describe("PinView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    pointerIsOver.value = false;
     api.resizePin.mockImplementation(async (_width, _height, scale) => scale);
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     window.innerWidth = 400;

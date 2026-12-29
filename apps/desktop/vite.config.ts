@@ -33,5 +33,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.{test,spec}.ts"],
+    // Empty for tests otherwise, and `styles.test.ts` reads it.
+    css: { include: /src\/styles\.css/ },
   },
 });

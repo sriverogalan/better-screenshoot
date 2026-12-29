@@ -61,10 +61,21 @@ const stageRef = ref<{ getStage: () => KonvaStage } | null>(null);
 const layerRef = ref<{ getNode: () => KonvaLayer } | null>(null);
 const transformerRef = ref<{ getNode: () => KonvaTransformer } | null>(null);
 const hoveringShape = ref(false);
+const hoveringArrowEnd = ref(false);
+// A shape that goes away under the pointer never says that the pointer left.
+watch(
+  () => [props.activeTool, props.annotations.length, props.selectedId],
+  () => (hoveringArrowEnd.value = false),
+);
+watch(
+  () => props.annotations.length,
+  () => (hoveringShape.value = false),
+);
 
 const cursor = computed(() => {
   if (props.activeTool === "text") return "text";
   if (props.activeTool !== "select") return "crosshair";
+  if (hoveringArrowEnd.value) return "grab";
   return hoveringShape.value ? "move" : "default";
 });
 
@@ -157,13 +168,16 @@ function penConfig(item: Annotation | DraftAnnotation) {
 }
 
 function arrowConfig(item: Annotation | DraftAnnotation) {
+  const [x1, y1, x2, y2] = item.points;
+  // A thick arrow that is short would be all head, and longer than it was drawn.
+  const head = Math.min(item.strokeWidth * 4, Math.hypot(x2 - x1, y2 - y1) * 0.7);
   return {
     points: item.points,
     stroke: item.stroke,
     fill: item.stroke,
     strokeWidth: item.strokeWidth,
-    pointerLength: item.strokeWidth * 3.2,
-    pointerWidth: item.strokeWidth * 3.2,
+    pointerLength: head,
+    pointerWidth: head * 0.9,
     lineCap: "round",
     lineJoin: "round",
   };
@@ -440,6 +454,8 @@ defineExpose({
               name: 'arrow-end',
               draggable: true,
             }"
+            @mouseenter="hoveringArrowEnd = true"
+            @mouseleave="hoveringArrowEnd = false"
             @dragmove="
               emit('moveArrowEnd', selected.id, end, handlePosition($event.target), false)
             "

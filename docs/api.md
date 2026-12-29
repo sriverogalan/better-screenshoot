@@ -16,6 +16,10 @@ Requires **Allow external control** to be enabled in Settings.
 | `betterscreenshoot://open-history` | Opens history |
 | `betterscreenshoot://open-settings` | Opens settings |
 
+If the app is closed, the link opens it and then runs. A capture link leaves the library closed. Until the first setup is finished, the app opens the setup instead.
+
+Up to version 0.11.1, a link that opened the app was lost.
+
 ### Example
 
 ```bash
@@ -42,7 +46,7 @@ better-screenshoot windows
 
 ## Raycast
 
-See `packages/better-screenshoot/`. Commands trigger the URL scheme above. Local dev: `pnpm raycast:dev` from repo root. Store publishing: `npm run publish` in that folder (see its README).
+The [Raycast extension](https://www.raycast.com/sriverogalan/better-screenshoot) has one command for each URL above. To work on it or publish it, see [raycast.md](raycast.md).
 
 ## Permissions (macOS)
 

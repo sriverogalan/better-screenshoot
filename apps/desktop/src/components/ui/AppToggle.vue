@@ -10,7 +10,7 @@ defineProps<{
 <template>
   <label
     class="inline-flex shrink-0 items-center"
-    :class="disabled ? 'opacity-40' : undefined"
+    :class="disabled ? 'opacity-40' : 'cursor-pointer'"
   >
     <input
       v-model="model"

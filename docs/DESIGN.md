@@ -268,6 +268,8 @@ Copy and save is the canary button with Ink text. Hover darkens to 95%. It is th
 
 The leading capture action, in the main rail and the menu bar, and the selected editor tool, thickness, and type size, are the light top sheet: Sheet fill, Ink text, 8px corner, body semibold. That fill is hardcoded, so it stays Sheet in both appearances. Unselected rail tools are rail text with a 10% white hover.
 
+Everything that can be clicked shows the pointing hand, and the arrow once disabled.
+
 ### Toggle
 
 The switch is 34×20px, fully rounded, with a 16px Sheet thumb and a 14px travel. On is the sidebar fill. Off is the separator. A 0.5px black ring at 12% sits inside the track. Disabled is 40% opacity.
@@ -310,7 +312,7 @@ The picture fills the window, with a 12px corner and an inset ink hairline. The 
 
 ### Annotation
 
-The default stroke is Mark (#d23b2f), width 4, type size 18. Widths are 2, 4, and 6. Type sizes are 14, 18, 24, and 32, which are marks on the image, not UI type. Swatches are 22px circles: #d23b2f, #1f4e79, #1f7a4d, #e8b931, #ffffff, #14181c, #9a3412, #5c4d78. The selected swatch rings the sidebar color with a 2px gap of Sheet. Highlight ink draws at 35% opacity. The text editor is an elevated field with a 2px mark ring.
+The default stroke is Mark (#d23b2f), at the M sizes. Sizes come in S, M, L and XL: strokes 2, 4, 7 and 12, text 16, 24, 36 and 56, numbered steps 24, 32, 48 and 72. − and + beside the label reach any size in between. They are marks on the image, not UI type. Text has a halo of 24% of its size, half of it hidden by the letters. Swatches are 22px circles: #d23b2f, #1f4e79, #1f7a4d, #e8b931, #ffffff, #14181c, #9a3412, #5c4d78. The selected swatch rings the sidebar color with a 2px gap of Sheet. Highlight ink draws at 35% opacity. The text editor is an elevated field with a 2px mark ring.
 
 ### Appearance and permissions
 

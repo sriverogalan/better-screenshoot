@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_EDITOR_STYLE } from "./types";
 import {
   CANVAS_PADDING,
+  type Fit,
   applyAnnotationDragEnd,
   cloneAnnotations,
   computeDisplayLayout,
@@ -25,7 +26,7 @@ function layoutOf(
   hostH: number,
   x = 0,
   y = 0,
-  extra: { zoom?: number; pan?: { x: number; y: number }; pixelRatio?: number } = {},
+  extra: { zoom?: number | Fit; pan?: { x: number; y: number }; pixelRatio?: number } = {},
 ) {
   return computeDisplayLayout({
     source: { x, y, width: imageW, height: imageH },
@@ -55,6 +56,13 @@ describe("editor utils", () => {
     const layout = layoutOf(800, 8000, 400, 300);
     expect(layout.scale).toBe(0.5);
     expect(layout.offsetY).toBe(CANVAS_PADDING);
+  });
+
+  it("shows all of a capture or its full width when asked", () => {
+    expect(layoutOf(800, 8000, 400, 300, 0, 0, { zoom: "whole" }).displayH).toBe(300);
+    expect(layoutOf(800, 1000, 400, 300, 0, 0, { zoom: "width" }).displayW).toBe(400);
+    // Never larger than it was on screen.
+    expect(layoutOf(200, 4000, 400, 300, 0, 0, { zoom: "width", pixelRatio: 2 }).scale).toBe(0.5);
   });
 
   it("does not let a zoomed image leave the view", () => {

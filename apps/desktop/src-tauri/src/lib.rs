@@ -13,6 +13,7 @@ mod errors;
 mod floating_window;
 mod instance_forward;
 mod native;
+mod pointer;
 mod recorder;
 mod region_selector;
 mod shortcuts;
@@ -150,9 +151,14 @@ pub fn run() {
             if let Some(menubar) = handle.get_webview_window("menubar") {
                 native::make_non_activating(&menubar);
                 native::show_on_every_space(&menubar);
+                pointer::watch(&menubar);
             }
             region_selector::prepare(&handle);
-            startup_window::present_at_start(&handle);
+            let launch_action = deep_link::launch_action(&handle);
+            startup_window::present_at_start(
+                &handle,
+                launch_action.as_deref().is_some_and(deep_link::is_capture),
+            );
             startup_window::refresh_login_item(&handle);
             commands::capture::clean_work_dirs(&handle);
 
@@ -168,12 +174,19 @@ pub fn run() {
                     .collect();
                 deep_link::handle_deep_link(&link_handle, urls);
             });
+            // The link that opened the app came before that listener.
+            if let Some(action) = launch_action {
+                deep_link::dispatch_action(&handle, &action);
+            }
 
             Ok(())
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Focused(false) = event {
                 floating_window::lost_keyboard(window.app_handle(), window.label());
+            }
+            if let tauri::WindowEvent::Destroyed = event {
+                pointer::window_closed(window.app_handle(), window.label());
             }
             let tauri::WindowEvent::CloseRequested { api, .. } = event else {
                 return;
@@ -216,6 +229,7 @@ pub fn run() {
             thumbnail::edit_thumbnail,
             thumbnail::save_thumbnail,
             floating_window::take_keyboard,
+            pointer::set_pointer_shape,
             tray::dismiss_menubar_panel,
             recorder::recorder_state,
             recorder::recorder_advance,
@@ -240,6 +254,7 @@ pub fn run() {
             commands::set_system_capture_mode,
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
+            shortcuts::take_start_route,
             shortcuts::get_hotkey_failures,
             tray::update_tray_tooltip,
             update_guard::prepare_update,

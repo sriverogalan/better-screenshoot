@@ -2,7 +2,7 @@ import { computed, nextTick, onUnmounted, ref, type Ref } from "vue";
 import type { useEditorHistory } from "./useEditorHistory";
 import type { KonvaNode } from "../lib/editor/konva";
 import type {
-  BlurMode,
+  Annotation,
   DisplayLayout,
   DraftAnnotation,
   EditorStyle,
@@ -12,10 +12,11 @@ import type {
 } from "../lib/editor/types";
 import {
   DEFAULT_EDITOR_STYLE,
-  FONT_SIZES,
-  STEP_BADGE_SIZE,
-  STROKE_WIDTHS,
+  SIZES,
+  TOOL_SIZE,
+  type SizeKey,
 } from "../lib/editor/types";
+import { loadSizes, saveSizes } from "../lib/editor/sizes";
 import { PIXELATE_BLOCK_SIZE } from "../lib/editor/blur";
 import {
   appendTextAnnotation,
@@ -48,12 +49,6 @@ interface AnnotationEditingOptions {
   history: ReturnType<typeof useEditorHistory>;
 }
 
-function nearest(options: readonly number[], value: number): number {
-  return options.reduce((best, option) =>
-    Math.abs(option - value) < Math.abs(best - value) ? option : best,
-  );
-}
-
 /** Drawing, selecting and changing annotations with the mouse. */
 export function useAnnotationEditing({
   canvasHost,
@@ -64,7 +59,7 @@ export function useAnnotationEditing({
   const { annotations, crop, pushHistory } = history;
 
   const activeTool = ref<Tool>("arrow");
-  const editorStyle = ref<EditorStyle>({ ...DEFAULT_EDITOR_STYLE });
+  const editorStyle = ref<EditorStyle>({ ...DEFAULT_EDITOR_STYLE, ...loadSizes() });
   const selectedId = ref<string | null>(null);
   const draft = ref<DraftAnnotation | null>(null);
   const textEditor = ref<TextEditorState | null>(null);
@@ -93,6 +88,7 @@ export function useAnnotationEditing({
       ...style,
       strokeWidth: style.strokeWidth * unit,
       fontSize: style.fontSize * unit,
+      stepSize: style.stepSize * unit,
     };
   }
 
@@ -111,31 +107,42 @@ export function useAnnotationEditing({
 
   function setStyle(change: Partial<EditorStyle>) {
     editorStyle.value = { ...editorStyle.value, ...change };
+    if (Object.keys(change).some((key) => key in SIZES)) saveSizes(editorStyle.value);
     const annotation = findAnnotation(styledId.value);
     if (!annotation) return;
 
     const style = imageStyle();
-    annotation.stroke = style.stroke;
-    annotation.strokeWidth = style.strokeWidth;
-    if (annotation.tool === "text") annotation.fontSize = style.fontSize;
-    if (annotation.tool === "highlight" || annotation.tool === "step") {
-      annotation.fill = style.stroke;
+    // Only what was changed: the rest of the bar may not be what this shape has.
+    if (change.stroke !== undefined) {
+      annotation.stroke = style.stroke;
+      if (annotation.fill !== undefined) annotation.fill = style.stroke;
     }
-    if (annotation.tool === "blur") annotation.blurMode = style.blurMode;
+    const size = TOOL_SIZE[annotation.tool];
+    if (size && change[size] !== undefined) {
+      if (size === "stepSize") annotation.width = annotation.height = style.stepSize;
+      else annotation[size] = style[size];
+    }
+    if (annotation.tool === "blur" && change.blurMode) annotation.blurMode = style.blurMode;
     // While typing, the change is part of the text edit.
     if (!textEditor.value) pushHistory();
+  }
+
+  /** In points of the style bar, without the noise of having been in image pixels. */
+  function sizeOf(annotation: Annotation, size: SizeKey): number {
+    const pixels = size === "stepSize" ? annotation.width : annotation[size];
+    return Math.round((pixels / unit) * 100) / 100;
   }
 
   function select(id: string | null) {
     selectedId.value = id;
     const annotation = findAnnotation(id);
     if (!annotation) return;
-    editorStyle.value = {
-      stroke: annotation.stroke,
-      strokeWidth: nearest(STROKE_WIDTHS, annotation.strokeWidth / unit),
-      fontSize: nearest(FONT_SIZES, annotation.fontSize / unit),
-      blurMode: annotation.blurMode ?? (editorStyle.value.blurMode as BlurMode),
-    };
+    const style = { ...editorStyle.value };
+    if (annotation.tool === "blur") style.blurMode = annotation.blurMode ?? style.blurMode;
+    else style.stroke = annotation.stroke;
+    const size = TOOL_SIZE[annotation.tool];
+    if (size) style[size] = sizeOf(annotation, size);
+    editorStyle.value = style;
   }
 
   function deleteSelected() {
@@ -205,15 +212,14 @@ export function useAnnotationEditing({
       const at = getSourcePointer(point.x, point.y, layout.value);
       if (!at) return;
       const style = imageStyle();
-      const size = STEP_BADGE_SIZE * unit;
       annotations.value.push(
         createAnnotation(
           {
             tool: "step",
             x: at.x,
             y: at.y,
-            width: size,
-            height: size,
+            width: style.stepSize,
+            height: style.stepSize,
             fill: style.stroke,
             step: nextStepNumber(annotations.value),
           },

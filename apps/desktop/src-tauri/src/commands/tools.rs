@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use capture_core::OcrResult;
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -12,9 +13,54 @@ use crate::errors::{app_error, AppErrorPayload};
 
 #[derive(Debug, Serialize)]
 pub struct ExtractedText {
+    /// Everything that was read. Empty means the capture had no text.
     pub text: String,
-    /// Number of text blocks Vision found. Zero means the capture had no text.
-    pub blocks: usize,
+    /// The same, line by line, with the place of each word.
+    pub lines: Vec<ExtractedLine>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ExtractedLine {
+    pub paragraph_start: bool,
+    pub words: Vec<ExtractedWord>,
+}
+
+/// Its box goes from 0 to 1 over the size of the image, from the top left.
+#[derive(Debug, Serialize)]
+pub struct ExtractedWord {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl From<OcrResult> for ExtractedText {
+    fn from(result: OcrResult) -> Self {
+        let (width, height) = (result.width.max(1) as f64, result.height.max(1) as f64);
+        let lines = result
+            .lines
+            .into_iter()
+            .map(|line| ExtractedLine {
+                paragraph_start: line.paragraph_start,
+                words: line
+                    .words
+                    .into_iter()
+                    .map(|word| ExtractedWord {
+                        text: word.text,
+                        x: word.x / width,
+                        y: word.y / height,
+                        width: word.width / width,
+                        height: word.height / height,
+                    })
+                    .collect(),
+            })
+            .collect();
+        Self {
+            text: result.text,
+            lines,
+        }
+    }
 }
 
 /// Recognizes the text of an image sent as raw bytes.
@@ -34,10 +80,7 @@ pub async fn extract_text(request: Request<'_>) -> Result<ExtractedText, String>
                 .to_invoke_error()
         })?;
 
-    Ok(ExtractedText {
-        blocks: result.blocks.len(),
-        text: result.text,
-    })
+    Ok(result.into())
 }
 
 /// Copies plain text to the system clipboard.
@@ -95,7 +138,6 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
         let _ = crate::display_geometry::set_window_origin(&window, x, y);
     }
     crate::floating_window::prepare(&window);
-    crate::native::watch_pointer(&window, PIN_POINTER_EVENT);
     // The user has just asked for it, so Esc closes it.
     crate::floating_window::show_with_keyboard(&window);
     Ok(())
@@ -111,9 +153,6 @@ pub async fn pin_capture_data(app: AppHandle, request: Request<'_>) -> Result<()
     std::fs::write(&path, bytes).map_err(|error| error.to_string())?;
     pin_capture(app, path.to_string_lossy().to_string()).await
 }
-
-/// Tells a pin whether the pointer is over it.
-const PIN_POINTER_EVENT: &str = "pin-pointer";
 
 /// Shows the pin that calls it at `scale` times the size it was pinned at, `width` x `height`,
 /// or as close to it as its screen allows. Returns the scale it has now. `hold` is the point

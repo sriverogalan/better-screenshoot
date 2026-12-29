@@ -8,6 +8,7 @@ import EditorStyleBar from "../components/editor/EditorStyleBar.vue";
 import EditorToolbar from "../components/editor/EditorToolbar.vue";
 import EditorToolRail from "../components/editor/EditorToolRail.vue";
 import TextAnnotationEditor from "../components/editor/TextAnnotationEditor.vue";
+import TextSelectionLayer from "../components/editor/TextSelectionLayer.vue";
 import AppButton from "../components/ui/AppButton.vue";
 import AppDialog from "../components/ui/AppDialog.vue";
 import { useAnnotationEditing } from "../composables/useAnnotationEditing";
@@ -17,6 +18,7 @@ import { useEditorLifecycle } from "../composables/useEditorLifecycle";
 import { useEditorShortcuts } from "../composables/useEditorShortcuts";
 import { describeError } from "../i18n/resolveError";
 import { canvasToPng, composeCapture } from "../lib/editor-export";
+import { placeWords, selectedText, type WordRange } from "../lib/editor/text-selection";
 import { useSettingsStore } from "../stores/settings";
 import {
   captureFileSrc,
@@ -34,6 +36,7 @@ import {
   saveAsNewCapture,
   saveEditedImage,
   takePendingCapture,
+  type ExtractedText,
   type SavedCapture,
 } from "../lib/tauri";
 
@@ -160,6 +163,7 @@ async function checkAutoSave(next: SavedCapture) {
 }
 
 function reset() {
+  leaveText();
   editing.resetInteraction();
   history.initHistory();
   view.resetView();
@@ -318,18 +322,70 @@ async function discard() {
   }
 }
 
-function copyText() {
+// ── Picking text ─────────────────────────────────────────────────────────────
+
+/** The text found in the capture, while the user picks some of it. */
+const foundText = ref<ExtractedText | null>(null);
+const pickedText = ref<WordRange[]>([]);
+const readingText = ref(false);
+/** Nothing can be edited: the text found belongs to the image as it was read. */
+const locked = computed(() => readingText.value || foundText.value !== null);
+const placedText = computed(() =>
+  placeWords(
+    foundText.value?.lines ?? [],
+    displayLayout.value.imageWidth,
+    displayLayout.value.imageHeight,
+  ),
+);
+/** Changes when the reading in progress is not wanted any more. */
+let textReading = 0;
+
+function selectText() {
+  if (locked.value) {
+    leaveText();
+    return;
+  }
   return run(async () => {
+    const reading = ++textReading;
+    const png = await renderPng();
+    editing.resetInteraction();
+    readingText.value = true;
     // A long scrolling capture takes a few seconds.
     notify(t("editor.ocrReading"), null);
-    const result = await extractText(await renderPng());
-    if (!result.text.trim()) {
-      notify(t("editor.ocrEmpty"));
-      return;
+    try {
+      const result = await extractText(png);
+      if (reading !== textReading) return;
+      if (result.text.trim()) {
+        foundText.value = result;
+        notice.value = null;
+      } else {
+        notify(t("editor.ocrEmpty"));
+      }
+    } catch (err) {
+      if (reading === textReading) throw err;
+    } finally {
+      if (reading === textReading) readingText.value = false;
     }
-    await copyTextToClipboard(result.text);
-    notify(t("editor.ocrCopied"));
   }, "errors.textRecognitionFailed");
+}
+
+function leaveText() {
+  textReading += 1;
+  if (readingText.value) notice.value = null;
+  if (foundText.value) copied.value = false;
+  readingText.value = false;
+  foundText.value = null;
+  pickedText.value = [];
+}
+
+/** Copies what is picked, or all of it when nothing is. */
+function copyText() {
+  return run(async () => {
+    const found = foundText.value;
+    if (!found) return;
+    await copyTextToClipboard(selectedText(placedText.value, pickedText.value) || found.text);
+    flashCopied();
+  }, "errors.clipboardCopyFailed");
 }
 
 function pin() {
@@ -351,6 +407,11 @@ function reveal() {
   if (capture.value) void revealItemInDir(capture.value.file_path);
 }
 
+/** `inert` alone does nothing on the first versions of macOS 12. */
+const lockedClass = computed(() =>
+  locked.value ? "pointer-events-none opacity-40" : undefined,
+);
+
 let noticeTimer: number | undefined;
 function notify(message: string, duration: number | null = 4000) {
   window.clearTimeout(noticeTimer);
@@ -361,17 +422,20 @@ function notify(message: string, duration: number | null = 4000) {
 }
 
 function undo() {
+  if (locked.value) return;
   editing.resetInteraction();
   history.undo();
 }
 
 function redo() {
+  if (locked.value) return;
   editing.resetInteraction();
   history.redo();
 }
 
 function escape() {
-  if (draft.value) editing.stopDraft();
+  if (locked.value) leaveText();
+  else if (draft.value) editing.stopDraft();
   else if (selectedId.value) editing.select(null);
   else requestClose();
 }
@@ -380,14 +444,14 @@ useEditorShortcuts({
   undo,
   redo,
   escape,
-  copy: () => void copy(),
-  save: () => void (isGif.value ? close() : save()),
-  saveAs: () => void (isGif.value || saveAs()),
-  copyText: () => void (isGif.value || copyText()),
-  pin: () => void (isGif.value || pin()),
-  deleteCapture: () => void (busy.value || remove()),
-  deleteSelected: editing.deleteSelected,
-  setTool: editing.setTool,
+  copy: () => void (foundText.value ? copyText() : copy()),
+  save: () => void (locked.value || (isGif.value ? close() : save())),
+  saveAs: () => void (locked.value || isGif.value || saveAs()),
+  copyText: () => void (isGif.value || selectText()),
+  pin: () => void (locked.value || isGif.value || pin()),
+  deleteCapture: () => void (locked.value || busy.value || remove()),
+  deleteSelected: () => void (locked.value || editing.deleteSelected()),
+  setTool: (tool) => void (locked.value || editing.setTool(tool)),
   zoomIn: () => view.zoomBy(ZOOM_STEP),
   zoomOut: () => view.zoomBy(1 / ZOOM_STEP),
   zoomReset: view.resetView,
@@ -452,6 +516,8 @@ onUnmounted(() => {
         :active-tool="activeTool"
         :can-undo="canUndo"
         :can-redo="canRedo"
+        :inert="locked"
+        :class="lockedClass"
         @update:active-tool="editing.setTool"
         @undo="undo"
         @redo="redo"
@@ -460,9 +526,10 @@ onUnmounted(() => {
         :style="editorStyle"
         :active-tool="activeTool"
         :selected-tool="selectedTool"
+        :inert="locked"
+        :class="lockedClass"
         @update:stroke="editing.setStyle({ stroke: $event })"
-        @update:stroke-width="editing.setStyle({ strokeWidth: $event })"
-        @update:font-size="editing.setStyle({ fontSize: $event })"
+        @update:size="(name, value) => editing.setStyle({ [name]: value })"
         @update:blur-mode="editing.setStyle({ blurMode: $event })"
       />
     </aside>
@@ -478,15 +545,20 @@ onUnmounted(() => {
         :width="isGif ? (capture?.width ?? 0) : displayLayout.imageWidth"
         :height="isGif ? (capture?.height ?? 0) : displayLayout.imageHeight"
         :zoom-percent="displayLayout.zoomPercent"
+        :fit="view.fit.value"
         :is-cropped="crop !== null"
         :copied="copied"
         :error="error"
         :notice="waiting.length > 0 ? t('editor.nextCaptureWaiting') : notice"
+        :text-mode="foundText !== null"
+        :has-text-selection="pickedText.length > 0"
         :inset-window-buttons="isGif && isMac"
         @copy="copy"
         @save="save"
         @save-as="saveAs"
+        @select-text="selectText"
         @copy-text="copyText"
+        @leave-text="leaveText"
         @pin="pin"
         @remove="remove"
         @reveal="reveal"
@@ -494,7 +566,8 @@ onUnmounted(() => {
         @reset-crop="editing.resetCrop"
         @zoom-in="view.zoomBy(ZOOM_STEP)"
         @zoom-out="view.zoomBy(1 / ZOOM_STEP)"
-        @zoom-reset="view.resetView"
+        @fit-view="view.fitView"
+        @zoom-to-percent="view.zoomToPercent"
       />
 
       <div v-if="isGif" class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-7">
@@ -519,6 +592,7 @@ onUnmounted(() => {
       >
         <EditorCanvas
           ref="canvasRef"
+          :class="locked ? 'pointer-events-none' : undefined"
           :image-preview-src="imagePreviewSrc"
           :konva-image="konvaImage"
           :layout="displayLayout"
@@ -544,6 +618,12 @@ onUnmounted(() => {
           :layout="displayLayout"
           @update="editing.updateText"
           @commit="editing.commitTextEdit"
+        />
+        <TextSelectionLayer
+          v-if="foundText"
+          v-model="pickedText"
+          :words="placedText"
+          :layout="displayLayout"
         />
       </div>
     </div>
