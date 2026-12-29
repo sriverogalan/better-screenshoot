@@ -219,4 +219,6 @@ pnpm dev
 
 Versions up to 0.11.1 were released under the MIT License and stay under it. The [Raycast extension](packages/better-screenshoot/LICENSE) is still MIT.
 
+The app includes work by others under their own licenses, listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
 By sending a contribution, you let the owner of the project use it and license it under other terms, including commercial ones.

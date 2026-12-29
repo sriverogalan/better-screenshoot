@@ -48,6 +48,7 @@ pnpm typecheck                   # vue-tsc and tsc
 pnpm lint                        # typecheck plus the locale key check
 cargo test --workspace --locked  # Rust tests
 cargo clippy --workspace --all-targets
+pnpm notices                     # rewrite THIRD-PARTY-NOTICES.txt after changing dependencies
 pnpm build:mac                   # local DMG build
 ```
 
