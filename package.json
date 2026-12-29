@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.11.1",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "pnpm --filter @better-screenshoot/desktop tauri dev",
     "build": "pnpm --filter @better-screenshoot/desktop tauri build",
