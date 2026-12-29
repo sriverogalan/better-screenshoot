@@ -16,7 +16,7 @@ Mark it up, copy it, and find it again later. Free, and the code is public.
 
 [Install](#install) · [Features](#features) · [Shortcuts](#shortcuts) · [Privacy](#privacy) · [Help](#help) · [Development](#development)
 
-https://github.com/user-attachments/assets/b4c5fdd7-bba5-45f4-b534-e1c64cf5284d
+https://github.com/user-attachments/assets/384bc2d8-7f5a-432f-94c4-6537293092e4
 
 </div>
 
