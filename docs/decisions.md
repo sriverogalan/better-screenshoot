@@ -179,6 +179,13 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
 - **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.
 
+## The app carries the licences of what it includes
+
+- **Date:** 2026-12-29
+- **Decision:** `THIRD-PARTY-NOTICES.txt` lists the font, icons and npm and Rust packages in the app, with their licence texts. It is generated with `pnpm notices` and goes inside the app.
+- **Why:** Most of those licences allow free use only if their notice goes with every copy, and the app did not carry any.
+- **Consequences:** CI fails when dependencies change and the file does not. A package without a licence text stops the script: take the text from its repository and add it to `scripts/third-party-licenses/`. Look at the licence of a new dependency before adding it: GPL and AGPL do not fit an app under PolyForm Shield.
+
 ## Integrations grow around the links, without a cloud
 
 - **Date:** 2026-12-29

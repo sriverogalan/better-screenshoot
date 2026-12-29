@@ -99,6 +99,9 @@
       "icons/128x128@2x.png",
       "icons/icon.icns"
     ],
+    "resources": {
+      "../../../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+    },
     "macOS": {
       "minimumSystemVersion": "12.0",
       "signingIdentity": "-"
