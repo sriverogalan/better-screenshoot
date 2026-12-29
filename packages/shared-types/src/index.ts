@@ -31,6 +31,9 @@ export type SystemCaptureMode = "independent" | "replace_system";
 /** Where a capture goes once it is taken. */
 export type AfterCapture = "editor" | "thumbnail";
 
+/** Who lets the user pick a region: macOS, or the app, which can repeat it. */
+export type RegionSelector = "system" | "app";
+
 export interface AppSettings {
   save_directory: string;
   auto_copy: boolean;
@@ -49,10 +52,13 @@ export interface AppSettings {
   check_updates_automatically: boolean;
   /** Open each capture in the editor, or show it as a floating thumbnail. */
   after_capture: AfterCapture;
+  region_selector: RegionSelector;
 }
 
 export interface HotkeyConfig {
   capture_area: string;
+  /** Captures the last region again. */
+  capture_repeat: string;
   capture_screen: string;
   capture_window: string;
   capture_scroll: string;
@@ -93,6 +99,7 @@ export type AppLocale = "en" | "es" | "fr" | "de" | "pt" | "it";
 
 export const DEFAULT_HOTKEYS: HotkeyConfig = {
   capture_area: "CommandOrControl+Shift+X",
+  capture_repeat: "CommandOrControl+Shift+Option+R",
   capture_screen: "CommandOrControl+Shift+Option+S",
   capture_window: "CommandOrControl+Shift+Option+W",
   capture_scroll: "CommandOrControl+Shift+Option+L",
@@ -146,4 +153,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hide_desktop_icons: false,
   check_updates_automatically: true,
   after_capture: "thumbnail",
+  region_selector: "system",
 };

@@ -15,7 +15,7 @@ use uuid::Uuid;
 use crate::errors::{app_error, AppErrorPayload};
 use crate::shortcuts::setting;
 use crate::state::{AfterCapture, AppState};
-use crate::{capture_prep, capture_session, clipboard, editor, thumbnail};
+use crate::{capture_prep, capture_session, clipboard, editor, last_region, thumbnail};
 
 const EXPORT_JPEG_QUALITY: u8 = 90;
 /// Working files are kept this long in case something still points at them.
@@ -248,7 +248,7 @@ pub(crate) fn display_under_cursor(app: &AppHandle) -> Option<DisplayInfo> {
         })
 }
 
-/// The region picked in the overlay: a still on Windows, a recording everywhere.
+/// The region picked in the overlay, for a still or for a recording.
 #[tauri::command]
 pub async fn complete_region_selection(
     app: AppHandle,
@@ -278,9 +278,26 @@ async fn capture_region(app: AppHandle, display_id: u32, region: Region) -> Resu
     if !session.is_owner() {
         return Err(app_error("captureAlreadyRunning"));
     }
-    crate::region_selector::wait_until_gone(&app).await?;
+    let image = grab_region(&app, display_id, region).await?;
+    // The user opened the library or the settings meanwhile.
+    if !session.is_current() {
+        return Ok(());
+    }
+    if let Ok(displays) = app.state::<AppState>().provider.list_displays() {
+        last_region::remember(&displays, display_id, region);
+    }
+    finalize_capture(&app, image).await.map(|_| ())
+}
+
+/// The pixels of a region, once the selector is out of the picture.
+pub(crate) async fn grab_region(
+    app: &AppHandle,
+    display_id: u32,
+    region: Region,
+) -> Result<CaptureImage, String> {
+    crate::region_selector::wait_until_gone(app).await?;
     let worker = app.clone();
-    let image = tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         worker
             .state::<AppState>()
             .provider
@@ -288,8 +305,7 @@ async fn capture_region(app: AppHandle, display_id: u32, region: Region) -> Resu
             .map_err(|error| error.to_string())
     })
     .await
-    .map_err(|error| error.to_string())??;
-    finalize_capture(&app, image).await.map(|_| ())
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]

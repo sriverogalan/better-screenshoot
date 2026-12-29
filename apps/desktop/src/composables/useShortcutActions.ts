@@ -17,6 +17,7 @@ export function useShortcutActions() {
 
   const labels = computed<Record<ShortcutAction, string>>(() => ({
     capture_area: t("settings.hotkeys.captureArea"),
+    capture_repeat: t("settings.hotkeys.captureRepeat"),
     capture_screen: t("settings.hotkeys.captureScreen"),
     capture_window: t("settings.hotkeys.captureWindow"),
     capture_scroll: t("settings.hotkeys.captureScroll"),

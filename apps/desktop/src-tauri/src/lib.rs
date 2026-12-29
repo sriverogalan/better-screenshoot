@@ -16,6 +16,7 @@ mod native;
 mod notice;
 mod pointer;
 mod recorder;
+mod last_region;
 mod region_selector;
 mod region_text;
 mod shortcuts;

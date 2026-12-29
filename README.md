@@ -107,6 +107,7 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 ### And also
 
 - **Copy text or a QR code from the screen.** Press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>T</kbd> and select a region: what it says is ready to paste, and no capture is saved.
+- **Repeat a region.** Press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>R</kbd> to capture the same place again without selecting it. The first time, you select it. To repeat every region you capture, choose the app's own selector in **Settings → Capture**.
 - **Menu bar panel.** Every kind of capture and your latest ones, one click away.
 - **Floating thumbnail.** Each capture appears in a corner. Drag it into another app, copy it, edit it or pin it.
 - **Capture delay.** Wait 3, 5 or 10 seconds to catch an open menu.
@@ -120,6 +121,7 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 | Action | Shortcut |
 |:--|:--|
 | Capture region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd> |
+| Repeat last region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>R</kbd> |
 | Capture screen | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>S</kbd> |
 | Capture window | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>W</kbd> |
 | Scrolling capture | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>L</kbd> |

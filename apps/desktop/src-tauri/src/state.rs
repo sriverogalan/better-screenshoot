@@ -23,9 +23,21 @@ pub enum AfterCapture {
     Thumbnail,
 }
 
+/// Who lets the user pick the region of a still capture.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum RegionSelector {
+    #[default]
+    System,
+    /// The app's own, which knows where the region was and can repeat it.
+    App,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HotkeyConfig {
     pub capture_area: String,
+    #[serde(default = "default_repeat_hotkey")]
+    pub capture_repeat: String,
     pub capture_screen: String,
     #[serde(default = "default_window_hotkey")]
     pub capture_window: String,
@@ -36,6 +48,10 @@ pub struct HotkeyConfig {
     #[serde(default = "default_text_hotkey")]
     pub capture_text: String,
     pub open_history: String,
+}
+
+fn default_repeat_hotkey() -> String {
+    "CommandOrControl+Shift+Option+R".into()
 }
 
 fn default_window_hotkey() -> String {
@@ -58,6 +74,7 @@ impl Default for HotkeyConfig {
     fn default() -> Self {
         Self {
             capture_area: "CommandOrControl+Shift+X".into(),
+            capture_repeat: default_repeat_hotkey(),
             capture_screen: "CommandOrControl+Shift+Option+S".into(),
             capture_window: default_window_hotkey(),
             capture_scroll: default_scroll_hotkey(),
@@ -105,6 +122,7 @@ pub struct AppSettings {
     pub check_updates_automatically: bool,
     /// Open each capture in the editor, or show it as a floating thumbnail.
     pub after_capture: AfterCapture,
+    pub region_selector: RegionSelector,
 }
 
 impl Default for AppSettings {
@@ -129,6 +147,7 @@ impl Default for AppSettings {
             hide_desktop_icons: false,
             check_updates_automatically: true,
             after_capture: AfterCapture::default(),
+            region_selector: RegionSelector::default(),
         }
     }
 }
@@ -169,6 +188,8 @@ impl<'de> Deserialize<'de> for AppSettings {
             check_updates_automatically: bool,
             #[serde(default)]
             after_capture: AfterCapture,
+            #[serde(default)]
+            region_selector: RegionSelector,
         }
 
         fn default_true() -> bool {
@@ -199,6 +220,7 @@ impl<'de> Deserialize<'de> for AppSettings {
             hide_desktop_icons: raw.hide_desktop_icons,
             check_updates_automatically: raw.check_updates_automatically,
             after_capture: raw.after_capture,
+            region_selector: raw.region_selector,
         })
     }
 }
@@ -349,6 +371,27 @@ mod tests {
         let json = r#"{ "save_directory": "/tmp", "after_capture": "editor" }"#;
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert_eq!(settings.after_capture, AfterCapture::Editor);
+    }
+
+    #[test]
+    fn older_settings_keep_the_macos_selector_and_get_the_new_shortcut() {
+        let json = r#"{
+            "save_directory": "/tmp",
+            "hotkeys": {
+                "capture_area": "F5",
+                "capture_screen": "",
+                "open_history": ""
+            }
+        }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert_eq!(settings.region_selector, RegionSelector::System);
+        assert_eq!(settings.hotkeys.capture_repeat, "CommandOrControl+Shift+Option+R");
+
+        let json = r#"{ "save_directory": "/tmp", "region_selector": "app" }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        let saved = serde_json::to_string(&settings).expect("write settings");
+        let settings: AppSettings = serde_json::from_str(&saved).expect("parse settings");
+        assert_eq!(settings.region_selector, RegionSelector::App);
     }
 
     #[test]

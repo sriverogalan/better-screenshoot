@@ -9,11 +9,13 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::capture_session::{self, CaptureSessionGuard, SessionCheck};
 use crate::countdown::CountdownOutcome;
-use crate::commands::capture::{capture_from_png_bytes, display_under_cursor, finalize_capture};
+use crate::commands::capture::{
+    capture_from_png_bytes, display_under_cursor, finalize_capture, grab_region,
+};
 use crate::errors::{parse_invoke_error, AppErrorPayload};
-use crate::state::{AppSettings, AppState, HotkeyConfig};
+use crate::state::{AppSettings, AppState, HotkeyConfig, RegionSelector};
 use crate::system_capture::Selection;
-use crate::{capture_prep, recorder, region_selector, region_text, window_layout};
+use crate::{capture_prep, last_region, recorder, region_selector, region_text, window_layout};
 
 /// Actions whose shortcut could not be registered last time, by settings key
 /// (`capture_area`, ...). The settings show a warning next to each one.
@@ -84,9 +86,10 @@ pub fn register_hotkeys(app: &AppHandle) -> Result<Vec<String>, String> {
 }
 
 /// Settings key, shortcut and action of every global shortcut.
-fn hotkey_entries(hotkeys: &HotkeyConfig) -> [(&'static str, String, &'static str); 7] {
+fn hotkey_entries(hotkeys: &HotkeyConfig) -> [(&'static str, String, &'static str); 8] {
     [
         ("capture_area", hotkeys.capture_area.clone(), "capture-area"),
+        ("capture_repeat", hotkeys.capture_repeat.clone(), "capture-repeat"),
         ("capture_screen", hotkeys.capture_screen.clone(), "capture-screen"),
         ("capture_window", hotkeys.capture_window.clone(), "capture-window"),
         ("capture_scroll", hotkeys.capture_scroll.clone(), "capture-scroll"),
@@ -146,6 +149,7 @@ pub fn handle_hotkey_action(app: &AppHandle, action: &str) {
 
     match action {
         "capture-area" => start_area_capture(app),
+        "capture-repeat" => repeat_last_region(app),
         "capture-window" => start_window_capture(app),
         "capture-screen" => start_screen_capture(app),
         "capture-scroll" => start_region_tool(app, "scroll"),
@@ -278,7 +282,28 @@ fn start_screen_capture(app: &AppHandle) {
 
 #[cfg(target_os = "macos")]
 fn start_area_capture(app: &AppHandle) {
-    run_capture(app, |app, _session| pick_area(app));
+    if setting(app, |settings| settings.region_selector) == RegionSelector::App {
+        return start_region_tool(app, "area");
+    }
+    run_capture(app, |app, _session| async move {
+        let image = pick_area(app).await?;
+        if image.is_some() {
+            last_region::forget();
+        }
+        Ok(image)
+    });
+}
+
+/// Captures the last region again. Without one, or when its screen has changed, the user
+/// picks it with the app's selector, which remembers it for the next time.
+fn repeat_last_region(app: &AppHandle) {
+    let displays = app.state::<AppState>().provider.list_displays();
+    match last_region::place(&displays.unwrap_or_default()) {
+        Some((display_id, region)) => run_capture(app, move |app, _session| async move {
+            grab_region(&app, display_id, region).await.map(Some)
+        }),
+        None => start_region_tool(app, "area"),
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -371,6 +396,7 @@ mod tests {
     fn config() -> HotkeyConfig {
         HotkeyConfig {
             capture_area: "CommandOrControl+Shift+X".into(),
+            capture_repeat: "CommandOrControl+Shift+Option+R".into(),
             capture_screen: "CommandOrControl+Shift+Option+S".into(),
             capture_window: "".into(),
             capture_scroll: "CommandOrControl+Shift+Option+L".into(),
@@ -408,6 +434,7 @@ mod tests {
             registered,
             vec![
                 "capture-area",
+                "capture-repeat",
                 "capture-screen",
                 "capture-scroll",
                 "capture-gif",

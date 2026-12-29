@@ -25,6 +25,7 @@
     "captureShortcuts": "Scorciatoie di cattura",
     "captureShortcutsHint": "Usa le scorciatoie globali per catturare. Puoi anche usare il menu dell'icona nella barra dei menu.",
     "captureRegion": "Cattura regione",
+    "captureRepeat": "Ripeti regione",
     "captureScreen": "Cattura schermo",
     "customizeShortcuts": "Personalizza le scorciatoie in Impostazioni",
     "loadingCaptures": "Caricamento catture…",
@@ -119,6 +120,7 @@
     },
     "hotkeys": {
       "captureArea": "Cattura regione",
+      "captureRepeat": "Ripeti l’ultima regione",
       "captureAreaHint": "Su macOS apre il selettore nativo di sistema",
       "captureScreen": "Cattura schermo",
       "openHistory": "Apri cronologia",
@@ -196,6 +198,13 @@
       "editor": "Editor",
       "thumbnail": "Miniatura",
       "footer": "La miniatura appare in un angolo dello schermo senza interromperti. Trascinala in un’altra app, oppure ignorala e sparisce dopo qualche secondo."
+    },
+    "regionSelector": {
+      "title": "Regione",
+      "label": "Seleziona la regione con",
+      "system": "macOS",
+      "app": "Better Screenshoot",
+      "footer": "Quello di macOS permette anche di scegliere una finestra. Quello di Better Screenshoot ricorda la regione, e «Ripeti l’ultima regione» la cattura di nuovo senza selezionare."
     },
     "editorShortcuts": {
       "scope": "Scorciatoie da mostrare",

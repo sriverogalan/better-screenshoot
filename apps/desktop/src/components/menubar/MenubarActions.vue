@@ -6,6 +6,7 @@ import {
   IconCrop,
   IconDeviceDesktop,
   IconLayoutBottombar,
+  IconRepeat,
   IconTextScan2,
   IconVideo,
 } from "@tabler/icons-vue";
@@ -19,6 +20,7 @@ const settingsStore = useSettingsStore();
 
 type CaptureAction =
   | "capture-area"
+  | "capture-repeat"
   | "capture-screen"
   | "capture-window"
   | "capture-scroll"
@@ -31,6 +33,12 @@ const actions = computed(() => [
     label: t("history.captureRegion"),
     hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_area),
     icon: IconCrop,
+  },
+  {
+    action: "capture-repeat" as const,
+    label: t("history.captureRepeat"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_repeat),
+    icon: IconRepeat,
   },
   {
     action: "capture-screen" as const,

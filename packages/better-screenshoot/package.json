@@ -26,6 +26,19 @@
       "mode": "no-view"
     },
     {
+      "name": "capture-repeat",
+      "title": "Repeat Last Region",
+      "subtitle": "Better Screenshoot",
+      "description": "Capture the last region again without selecting it",
+      "keywords": [
+        "screenshot",
+        "previous area",
+        "again"
+      ],
+      "icon": "capture-repeat.png",
+      "mode": "no-view"
+    },
+    {
       "name": "capture-screen",
       "title": "Capture Screen",
       "subtitle": "Better Screenshoot",
