@@ -6,6 +6,7 @@ import {
   IconCrop,
   IconDeviceDesktop,
   IconLayoutBottombar,
+  IconTextScan2,
   IconVideo,
 } from "@tabler/icons-vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -21,7 +22,8 @@ type CaptureAction =
   | "capture-screen"
   | "capture-window"
   | "capture-scroll"
-  | "capture-gif";
+  | "capture-gif"
+  | "capture-text";
 
 const actions = computed(() => [
   {
@@ -53,6 +55,12 @@ const actions = computed(() => [
     label: t("history.captureGif"),
     hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_gif),
     icon: IconVideo,
+  },
+  {
+    action: "capture-text" as const,
+    label: t("history.captureText"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_text),
+    icon: IconTextScan2,
   },
 ]);
 

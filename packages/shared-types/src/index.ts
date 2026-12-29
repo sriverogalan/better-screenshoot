@@ -57,6 +57,8 @@ export interface HotkeyConfig {
   capture_window: string;
   capture_scroll: string;
   capture_gif: string;
+  /** Copies the text or the QR code of a region. Not the editor's `copy_text`. */
+  capture_text: string;
   open_history: string;
 }
 
@@ -95,6 +97,7 @@ export const DEFAULT_HOTKEYS: HotkeyConfig = {
   capture_window: "CommandOrControl+Shift+Option+W",
   capture_scroll: "CommandOrControl+Shift+Option+L",
   capture_gif: "CommandOrControl+Shift+Option+G",
+  capture_text: "CommandOrControl+Shift+Option+T",
   open_history: "CommandOrControl+Shift+H",
 };
 

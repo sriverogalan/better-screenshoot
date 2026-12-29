@@ -10,6 +10,7 @@ import {
   IconDeviceDesktop,
   IconLayoutBottombar,
   IconSettings,
+  IconTextScan2,
   IconVideo,
 } from "@tabler/icons-vue";
 import appIcon from "../assets/app-icon.png";
@@ -76,6 +77,13 @@ const captureActions = computed(() => [
     icon: IconVideo,
     primary: false,
   },
+  {
+    action: "capture-text" as const,
+    label: t("history.captureText"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_text),
+    icon: IconTextScan2,
+    primary: false,
+  },
 ]);
 
 function isActive(item: NavItem) {
@@ -88,7 +96,8 @@ async function triggerCapture(
     | "capture-screen"
     | "capture-window"
     | "capture-scroll"
-    | "capture-gif",
+    | "capture-gif"
+    | "capture-text",
 ) {
   await invoke("handle_capture_action", { action });
 }

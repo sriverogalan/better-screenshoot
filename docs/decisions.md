@@ -206,3 +206,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** In the scrolling selector a click picks the window under the pointer and a drag picks a region. Of a window, only the part that scrolls is kept: what never changes above, below or beside it is cut off when the user finishes.
 - **Why:** Drawing a region around a page is slow and easy to get wrong. macOS gives the frame of a window but not where the page starts inside it: that needs Accessibility, which the app does not ask for. Watching what moves works in any app.
 - **Consequences:** A header, banner or side panel of the page that never moves is cut off as well, as if it were part of the browser; dragging a region keeps it. A side column is kept if anything in it changes, because cutting text is worse than keeping a panel. The region is what is on screen, so another window on top of the page is captured too.
+
+## Copying text from the screen leaves no capture
+
+- **Date:** 2026-12-29
+- **Decision:** "Copy text" picks a region with the macOS selector, copies its text or QR code and saves nothing. A QR code that covers at least a tenth of the region is copied instead of the text; a smaller one, only when there is no text. The address in a code is never opened.
+- **Why:** People who want the text do not want one more picture in their library. Whoever frames a code wants the code, and a small one in the corner of a page is not what they are reading. A code can lead anywhere, so opening it is up to the user.
+- **Consequences:** A short message near the bottom of the screen says what was copied, because nothing else shows it. It lives in `notice.rs`, never takes the keyboard and clicks go through it; use it for other actions that leave nothing to see. The capture ends before the reading starts, because macOS can take half a minute the first time. The global action is `capture_text`; `copy_text` is the editor's.

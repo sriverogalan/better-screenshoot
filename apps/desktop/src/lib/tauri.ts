@@ -172,6 +172,21 @@ export async function saveThumbnail(): Promise<ThumbnailState | null> {
   return invoke("save_thumbnail");
 }
 
+/** The short message near the bottom of the screen. */
+export type Notice =
+  | { kind: "reading" }
+  | { kind: "text"; preview: string }
+  | { kind: "code"; preview: string }
+  | { kind: "nothing" };
+
+export async function noticeState(): Promise<Notice | null> {
+  return invoke("notice_state");
+}
+
+export async function noticeReady(): Promise<void> {
+  return invoke("notice_ready");
+}
+
 export function isGifPath(filePath: string): boolean {
   return filePath.toLowerCase().endsWith(".gif");
 }

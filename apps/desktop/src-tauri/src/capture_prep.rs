@@ -70,6 +70,10 @@ pub async fn hide_app_windows_before_capture(app: &AppHandle) {
             }
         }
     }
+    if let Some(notice) = crate::notice::window(app).filter(is_visible) {
+        waiting.push(notice);
+    }
+    crate::notice::dismiss(app);
     // It comes back by itself when the capture ends, unless another one replaces it.
     if let Some(thumbnail) = crate::thumbnail::window(app).filter(is_visible) {
         let _ = thumbnail.hide();

@@ -43,6 +43,7 @@
     "captureWindow": "Capture window",
     "captureScroll": "Scrolling capture",
     "captureGif": "Record GIF",
+    "captureText": "Copy text",
     "pin": "Pin on screen",
     "searchPlaceholder": "Search by name, date or tag",
     "favorites": "Favorites",
@@ -130,6 +131,7 @@
       "captureWindow": "Capture window",
       "captureScroll": "Scrolling capture",
       "captureGif": "Record GIF",
+      "captureText": "Copy text or QR code",
       "needsModifier": "Add ⌘, ⌃ or ⌥",
       "alreadyUsed": "Already used by «{action}». Choose another combination.",
       "registrationFailed": "macOS did not accept this shortcut. Another app is probably using it. Choose another combination.",
@@ -400,6 +402,12 @@
   },
   "countdown": {
     "waiting": "Capturing in {seconds}"
+  },
+  "notice": {
+    "reading": "Reading the text…",
+    "text": "Text copied",
+    "code": "QR code copied",
+    "nothing": "No text here"
   },
   "recorder": {
     "gifReady": "Ready to record",

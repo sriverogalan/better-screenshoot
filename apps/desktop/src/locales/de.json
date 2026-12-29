@@ -43,6 +43,7 @@
     "captureWindow": "Fenster aufnehmen",
     "captureScroll": "Scroll-Aufnahme",
     "captureGif": "GIF aufnehmen",
+    "captureText": "Text kopieren",
     "pin": "Auf dem Bildschirm anheften",
     "searchPlaceholder": "Nach Name, Datum oder Tag suchen",
     "favorites": "Favoriten",
@@ -130,6 +131,7 @@
       "captureWindow": "Fenster aufnehmen",
       "captureScroll": "Scroll-Aufnahme",
       "captureGif": "GIF aufnehmen",
+      "captureText": "Text oder QR-Code kopieren",
       "needsModifier": "⌘, ⌃ oder ⌥ dazunehmen",
       "alreadyUsed": "Wird schon von «{action}» verwendet. Wähle eine andere Kombination.",
       "registrationFailed": "macOS hat diesen Kurzbefehl nicht angenommen. Vermutlich nutzt ihn eine andere App. Wähle eine andere Kombination.",
@@ -400,6 +402,12 @@
   },
   "countdown": {
     "waiting": "Aufnahme in {seconds}"
+  },
+  "notice": {
+    "reading": "Text wird gelesen…",
+    "text": "Text kopiert",
+    "code": "QR-Code kopiert",
+    "nothing": "Hier ist kein Text"
   },
   "recorder": {
     "gifReady": "Bereit zur Aufnahme",

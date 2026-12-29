@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notice-windows",
+  "description": "Short message after an action that leaves nothing else to see",
+  "windows": [
+    "notice-*"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

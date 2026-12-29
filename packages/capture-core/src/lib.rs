@@ -1,6 +1,7 @@
 #[cfg(not(target_os = "macos"))]
 compile_error!("Better Screenshoot only supports macOS.");
 
+pub mod codes;
 pub mod encode;
 pub mod error;
 pub mod frames;
@@ -12,6 +13,7 @@ pub mod provider;
 pub mod stitch;
 pub mod types;
 
+pub use codes::{read_qr_codes, QrCode};
 pub use error::{CaptureError, CaptureResult};
 pub use frames::{FrameQueue, Next};
 pub use gif::{gif_dimensions, GifRecorder};
