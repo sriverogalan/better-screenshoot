@@ -43,6 +43,7 @@
     "captureWindow": "Capturar ventana",
     "captureScroll": "Capturar con scroll",
     "captureGif": "Grabar GIF",
+    "captureText": "Copiar texto",
     "pin": "Fijar en pantalla",
     "searchPlaceholder": "Buscar por nombre, fecha o etiqueta",
     "favorites": "Favoritos",
@@ -130,6 +131,7 @@
       "captureWindow": "Capturar ventana",
       "captureScroll": "Capturar con scroll",
       "captureGif": "Grabar GIF",
+      "captureText": "Copiar texto o código QR",
       "needsModifier": "Añade ⌘, ⌃ u ⌥",
       "alreadyUsed": "Ya lo usa «{action}». Elige otra combinación.",
       "registrationFailed": "macOS no ha aceptado este atajo. Seguramente lo usa otra app. Elige otra combinación.",
@@ -400,6 +402,12 @@
   },
   "countdown": {
     "waiting": "Capturando en {seconds}"
+  },
+  "notice": {
+    "reading": "Leyendo el texto…",
+    "text": "Texto copiado",
+    "code": "Código QR copiado",
+    "nothing": "Aquí no hay texto"
   },
   "recorder": {
     "gifReady": "Listo para grabar",

@@ -192,3 +192,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** Recording stays GIF only for now. Video with an editor is a goal for later, and people will be able to connect their own AI agent to it. This replaces the roadmap rule against a video editor.
 - **Why:** Captures, the editor and the integrations matter more today. An agent the user already has needs no servers or keys from us.
 - **Consequences:** The MCP server is the base for it and comes first. The app does not call an AI service itself. AGENTS.md and PRODUCT.md keep saying "GIF only" until video ships.
+
+## Copying text from the screen leaves no capture
+
+- **Date:** 2026-12-29
+- **Decision:** "Copy text" picks a region with the macOS selector, copies its text or QR code and saves nothing. A QR code that covers at least a tenth of the region is copied instead of the text; a smaller one, only when there is no text. The address in a code is never opened.
+- **Why:** People who want the text do not want one more picture in their library. Whoever frames a code wants the code, and a small one in the corner of a page is not what they are reading. A code can lead anywhere, so opening it is up to the user.
+- **Consequences:** A short message near the bottom of the screen says what was copied, because nothing else shows it. It lives in `notice.rs`, never takes the keyboard and clicks go through it; use it for other actions that leave nothing to see. The capture ends before the reading starts, because macOS can take half a minute the first time. The global action is `capture_text`; `copy_text` is the editor's.

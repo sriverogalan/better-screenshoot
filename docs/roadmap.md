@@ -13,7 +13,6 @@ The best free screenshot app for the Mac: as good as CleanShot X at capturing an
 Integrations and features take turns: an integration brings new people, a feature gives them a reason to stay. One PR per feature, and each step can ship alone.
 
 1. **Faster captures.**
-   - A shortcut to copy the text or a QR code of a region, without opening the editor. Reuse the OCR in `capture-core`.
    - Repeat the last region, with the own selector as an option.
    - After capture: only copy and save, as a third choice next to the editor and the thumbnail.
    - Each new action also needs its link, and its command in Raycast. Publish the app first.
@@ -43,7 +42,6 @@ Checked against [its feature list](https://cleanshot.com/features) on 2026-12-29
 |:--|:--|
 | Capture | Repeat the last region, freeze the screen, magnifier, all-in-one mode, background for window captures |
 | Editor | Ellipse, line, filled rectangle, spotlight, curved arrow, rotate, combine images, backgrounds, editable annotations |
-| Text | Copy text or a QR code straight from a region |
 | Thumbnail and pins | Bring back the last thumbnail, opacity, click through a pin |
 | Recording | MP4, microphone, system audio, camera, clicks, keystrokes, video editor |
 | Cloud | Left out on purpose |

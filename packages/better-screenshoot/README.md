@@ -29,6 +29,7 @@ To install without Homebrew, follow the [install guide](https://github.com/srive
 | Capture Window | Pick a window and capture it |
 | Capture Scrolling Page | Select the content, scroll and press **Done** to get one tall image |
 | Record GIF | Select a region, press **Record**, then **Stop**. Up to one minute |
+| Copy Text | Select a region and copy its text or QR code. It saves no capture |
 | Open History | Search and reuse your captures |
 | Open Settings | Change the save folder, shortcuts and more |
 
@@ -48,7 +49,7 @@ See [everything it does](https://github.com/sriverogalan/better-screenshoot#feat
 ## If a command does nothing
 
 - **Open the app.** Finish its first setup if you have not. Up to version 0.11.1, the app must be open before you run a command.
-- **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later.
+- **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later. Copy Text needs one later than 0.12.0.
 - **Check external control.** In the app, open **Settings → Integrations** and turn on **Allow external control**. It is on by default.
 - **Check the permission.** Open **System Settings → Privacy & Security → Screen Recording** and turn on Better Screenshoot.
 

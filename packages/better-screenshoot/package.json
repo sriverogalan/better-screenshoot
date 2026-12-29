@@ -74,6 +74,19 @@
       "mode": "no-view"
     },
     {
+      "name": "capture-text",
+      "title": "Copy Text",
+      "subtitle": "Better Screenshoot",
+      "description": "Select a region and copy its text or QR code, without saving a capture",
+      "keywords": [
+        "ocr",
+        "qr",
+        "extract text"
+      ],
+      "icon": "capture-text.png",
+      "mode": "no-view"
+    },
+    {
       "name": "open-history",
       "title": "Open History",
       "subtitle": "Better Screenshoot",

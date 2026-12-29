@@ -43,6 +43,7 @@
     "captureWindow": "Cattura finestra",
     "captureScroll": "Cattura con scroll",
     "captureGif": "Registra GIF",
+    "captureText": "Copia testo",
     "pin": "Fissa sullo schermo",
     "searchPlaceholder": "Cerca per nome, data o tag",
     "favorites": "Preferiti",
@@ -130,6 +131,7 @@
       "captureWindow": "Cattura finestra",
       "captureScroll": "Cattura con scroll",
       "captureGif": "Registra GIF",
+      "captureText": "Copia testo o codice QR",
       "needsModifier": "Aggiungi ⌘, ⌃ o ⌥",
       "alreadyUsed": "Già usata da «{action}». Scegli un'altra combinazione.",
       "registrationFailed": "macOS non ha accettato questa scorciatoia. Probabilmente la usa un'altra app. Scegli un'altra combinazione.",
@@ -400,6 +402,12 @@
   },
   "countdown": {
     "waiting": "Cattura tra {seconds}"
+  },
+  "notice": {
+    "reading": "Lettura del testo…",
+    "text": "Testo copiato",
+    "code": "Codice QR copiato",
+    "nothing": "Qui non c’è testo"
   },
   "recorder": {
     "gifReady": "Pronto a registrare",
