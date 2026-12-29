@@ -242,11 +242,15 @@
     "loadingImage": "Loading image…",
     "textPlaceholder": "Type here…",
     "editAnnotationText": "Edit annotation text",
-    "copyText": "Copy text",
+    "selectText": "Select text",
+    "textMode": {
+      "hint": "Drag over the text. Hold ⌘ to add another piece.",
+      "copySelection": "Copy selection",
+      "copyAll": "Copy all"
+    },
     "pin": "Pin on screen",
     "ocrReading": "Reading the text…",
     "ocrEmpty": "No text found in this capture",
-    "ocrCopied": "Text copied to the clipboard",
     "resetCrop": "Reset crop",
     "copy": "Copy",
     "copied": "Copied",

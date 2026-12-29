@@ -27,7 +27,7 @@ objc2-vision = { version = "0.3.2", features = [
     "VNTypes",
 ] }
 objc2 = "0.6"
-objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDictionary", "NSString"] }
+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDictionary", "NSRange", "NSString"] }
 dispatch2 = "0.3.1"
 
 [dev-dependencies]

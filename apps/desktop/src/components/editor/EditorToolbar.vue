@@ -42,6 +42,10 @@ const props = defineProps<{
   copied: boolean;
   error: string | null;
   notice: string | null;
+  /** The text of the capture is being picked: its actions replace those of the image. */
+  textMode?: boolean;
+  /** Some of the text is picked. */
+  hasTextSelection?: boolean;
   /** Space for the window buttons when nothing else is on their left. */
   insetWindowButtons: boolean;
 }>();
@@ -50,7 +54,9 @@ const emit = defineEmits<{
   copy: [];
   save: [];
   saveAs: [];
+  selectText: [];
   copyText: [];
+  leaveText: [];
   pin: [];
   remove: [];
   reveal: [];
@@ -155,18 +161,43 @@ const iconButton =
         </AppTooltip>
       </div>
 
-      <div class="ml-auto flex shrink-0 items-center gap-1">
+      <template v-if="textMode">
+        <p class="ml-auto min-w-0 truncate text-subhead text-fg-muted">
+          {{ t("editor.textMode.hint") }}
+        </p>
+        <div class="flex shrink-0 items-center gap-2">
+          <AppButton :disabled="busy" @click="emit('leaveText')">{{ t("editor.done") }}</AppButton>
+          <AppButton
+            class="!bg-canary !text-ink enabled:hover:!brightness-95"
+            :disabled="busy"
+            data-test="copy-text"
+            @click="emit('copyText')"
+          >
+            <IconCheck v-if="copied" class="size-3.5" stroke-width="2.5" />
+            <IconCopy v-else class="size-3.5" stroke-width="2" />
+            {{
+              copied
+                ? t("editor.copied")
+                : hasTextSelection
+                  ? t("editor.textMode.copySelection")
+                  : t("editor.textMode.copyAll")
+            }}
+          </AppButton>
+        </div>
+      </template>
+
+      <div v-else class="ml-auto flex shrink-0 items-center gap-1">
         <AppButton v-if="isCropped" size="sm" class="mr-1" :disabled="busy" @click="emit('resetCrop')">
           <IconCrop class="size-3.5" stroke-width="2" />
           {{ t("editor.resetCrop") }}
         </AppButton>
-        <AppTooltip v-if="!isGif" :label="withShortcut(t('editor.copyText'), 'copy_text')">
+        <AppTooltip v-if="!isGif" :label="withShortcut(t('editor.selectText'), 'copy_text')">
           <button
             type="button"
             :class="iconButton"
             :disabled="disabled"
-            :aria-label="t('editor.copyText')"
-            @click="emit('copyText')"
+            :aria-label="t('editor.selectText')"
+            @click="emit('selectText')"
           >
             <IconTextRecognition class="size-4" stroke-width="1.75" />
           </button>

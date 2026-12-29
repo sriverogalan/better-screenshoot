@@ -303,9 +303,24 @@ export async function launchesAtLogin(): Promise<boolean> {
   return invoke("launches_at_login");
 }
 
+/** Its box goes from 0 to 1 over the size of the image, from the top left. */
+export interface ExtractedWord {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ExtractedLine {
+  /** There is a blank line before it in the text. */
+  paragraph_start: boolean;
+  words: ExtractedWord[];
+}
+
 export interface ExtractedText {
   text: string;
-  blocks: number;
+  lines: ExtractedLine[];
 }
 
 export async function extractText(png: Uint8Array): Promise<ExtractedText> {

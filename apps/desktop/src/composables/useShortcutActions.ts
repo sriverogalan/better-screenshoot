@@ -37,7 +37,7 @@ export function useShortcutActions() {
     copy: t("editor.copy"),
     save: t("editor.save"),
     save_as: t("editor.saveAs"),
-    copy_text: t("editor.copyText"),
+    copy_text: t("editor.selectText"),
     pin: t("editor.pin"),
     delete_capture: t("history.deleteCapture"),
     zoom_in: t("editor.zoomIn"),
