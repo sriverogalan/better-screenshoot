@@ -7,7 +7,7 @@ Everything about how Better Screenshoot works, how to work on it, and why it is 
 - [PRODUCT.md](PRODUCT.md): who the app is for, what it does today and its limits (in Spanish; read by the Impeccable design skill).
 - [DESIGN.md](DESIGN.md): the visual design system, colors, type and components (read by the Impeccable design skill; its sidecar is `apps/desktop/.impeccable/design.json`).
 - [decisions.md](decisions.md): dated log of project decisions, with the reason and consequences of each.
-- [roadmap.md](roadmap.md): ideas for the next versions and what not to build.
+- [roadmap.md](roadmap.md): what to do next, in order, how the app compares with CleanShot X, and what not to build.
 
 ## Working on the code
 

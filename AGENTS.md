@@ -19,7 +19,7 @@ A free, source-available (PolyForm Shield) menu bar screenshot app for macOS 12+
 - **Plain, direct copy in six languages:** English, Spanish, French, German, Portuguese and Italian. Second person, no slogans.
 - **Never present a feature that is not built.** No placeholders, teasers or "coming soon".
 
-Background and reasons: [docs/decisions.md](docs/decisions.md). Product truth: [docs/PRODUCT.md](docs/PRODUCT.md).
+Background and reasons: [docs/decisions.md](docs/decisions.md). What to do next: [docs/roadmap.md](docs/roadmap.md). Product truth: [docs/PRODUCT.md](docs/PRODUCT.md).
 
 ## Repo map
 

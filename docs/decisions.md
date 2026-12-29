@@ -185,3 +185,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** After Raycast come Alfred, AI agents (MCP), the macOS share menu and Stream Deck, mixed with new capture and editor features. The packages for launchers and devices are MIT; the app stays under PolyForm Shield. Links take no parameters.
 - **Why:** Few people find the app, and each catalogue is another place to find it. Any web page can try to open a link, so a link must not carry file paths or addresses to answer to.
 - **Consequences:** No direct uploads to Slack, Notion or Drive. Access for AI agents needs its own decision here and is off by default. Every launcher is checked against the actions in `deep_link.rs`. An Apple Developer account is left for later.
+
+## Video comes later, edited with the user's own AI agent
+
+- **Date:** 2026-12-29
+- **Decision:** Recording stays GIF only for now. Video with an editor is a goal for later, and people will be able to connect their own AI agent to it. This replaces the roadmap rule against a video editor.
+- **Why:** Captures, the editor and the integrations matter more today. An agent the user already has needs no servers or keys from us.
+- **Consequences:** The MCP server is the base for it and comes first. The app does not call an AI service itself. AGENTS.md and PRODUCT.md keep saying "GIF only" until video ships.
