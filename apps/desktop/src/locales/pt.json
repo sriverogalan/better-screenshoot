@@ -407,7 +407,7 @@
     "stop": "Parar",
     "done": "Concluir",
     "finishing": "A guardar…",
-    "scrollHint": "Desça devagar dentro da moldura",
+    "scrollHint": "Desça dentro da moldura",
     "scrollProgress": "{height} px capturados · continue",
     "scrollLost": "Demasiado rápido. Suba um pouco"
   },

@@ -10,7 +10,9 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use capture_core::types::{DisplayInfo, Region};
-use capture_core::{gif_dimensions, GifRecorder, PushOutcome, ScrollStitcher};
+use capture_core::{
+    gif_dimensions, GifRecorder, Next, PushOutcome, RegionStream, ScrollStitcher,
+};
 use image::RgbaImage;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
@@ -29,10 +31,19 @@ const FRAME_MARGIN: f64 = 4.0;
 
 const GIF_FRAME_INTERVAL: Duration = Duration::from_millis(80);
 const GIF_MAX_DURATION: Duration = Duration::from_secs(60);
-const SCROLL_FRAME_INTERVAL: Duration = Duration::from_millis(90);
 const SCROLL_MAX_DURATION: Duration = Duration::from_secs(300);
-/// Frames without overlap before telling the user they scrolled too fast.
-const LOST_AFTER: u32 = 3;
+/// How long the page may be out of reach before telling the user. Shorter than this, it
+/// comes back on its own: a picture that fades in, or a page that jumps while it loads.
+const LOST_AFTER: Duration = Duration::from_millis(300);
+/// How long to wait for a frame before looking at the buttons again.
+const SCROLL_WAIT: Duration = Duration::from_millis(50);
+/// How long "Done" waits for the last frame to arrive.
+const SCROLL_FINISH: Duration = Duration::from_millis(100);
+/// Most that it waits for the ones that arrived to be stitched.
+const SCROLL_FINISH_MAX: Duration = Duration::from_secs(1);
+const SCROLL_REPORT_INTERVAL: Duration = Duration::from_millis(80);
+/// How long the system may take to send the first frame.
+const STREAM_PATIENCE: Duration = Duration::from_secs(2);
 /// How often the Screen Recording permission is checked again while recording.
 const PERMISSION_INTERVAL: Duration = Duration::from_secs(1);
 
@@ -241,6 +252,7 @@ async fn run(
         Kind::Scroll => {
             let stitched = tauri::async_runtime::spawn_blocking(move || {
                 let mut screen = LiveScreen::new(&worker, display, region, false);
+                screen.start_stream();
                 record_scroll(&mut screen, &control)
             })
             .await
@@ -264,6 +276,11 @@ async fn run(
 /// What a recording needs from the outside, so the recording itself can be tested.
 trait Screen {
     fn grab(&mut self) -> Result<RgbaImage, String>;
+    /// The next frame that shows something new, if it comes within `wait`.
+    fn next_frame(&mut self, wait: Duration) -> Result<Next, String>;
+    fn now(&self) -> Instant {
+        Instant::now()
+    }
     fn allowed(&mut self) -> bool;
     fn report(&mut self, update: &mut dyn FnMut(&mut Progress));
 }
@@ -277,6 +294,8 @@ struct LiveScreen {
     frames: u32,
     uniform: u32,
     size: (u32, u32),
+    stream: Option<RegionStream>,
+    stream_started: Instant,
 }
 
 impl LiveScreen {
@@ -289,7 +308,36 @@ impl LiveScreen {
             frames: 0,
             uniform: 0,
             size: (0, 0),
+            stream: None,
+            stream_started: Instant::now(),
         }
+    }
+
+    /// Gets ready for [`Screen::next_frame`].
+    fn start_stream(&mut self) {
+        // The system does not leave protected windows out of a stream.
+        let ours: Vec<u32> = [BAR_LABEL, FRAME_LABEL]
+            .iter()
+            .filter_map(|label| self.app.get_webview_window(label))
+            .filter_map(|window| native::window_number_from_any_thread(&window))
+            .collect();
+        match RegionStream::start(&self.display, self.region, &ours) {
+            Ok(stream) => self.stream = Some(stream),
+            Err(error) => {
+                crate::app_warn!("no screen stream, taking pictures instead: {error}");
+                self.take_pictures();
+            }
+        }
+        self.stream_started = Instant::now();
+    }
+
+    fn take_pictures(&mut self) {
+        let (app, display, region) = (self.app.clone(), self.display.id, self.region);
+        self.stream = Some(RegionStream::from_grabs(Box::new(move || {
+            app.state::<AppState>()
+                .provider
+                .capture_region_rgba(display, region)
+        })));
     }
 
     fn note(&mut self, frame: &RgbaImage) {
@@ -312,6 +360,13 @@ impl LiveScreen {
 impl Drop for LiveScreen {
     fn drop(&mut self) {
         crate::app_trace!("{} frames, {} of a single colour", self.frames, self.uniform);
+        if let Some(stream) = &self.stream {
+            let (received, skipped) = stream.counts();
+            crate::app_trace!(
+                "stream: {}, {received} received, {skipped} skipped",
+                if stream.is_live() { "live" } else { "pictures" }
+            );
+        }
     }
 }
 
@@ -330,6 +385,33 @@ impl Screen for LiveScreen {
             draw_pointer(&self.app, &mut frame, &self.display, self.region);
         }
         Ok(frame)
+    }
+
+    fn next_frame(&mut self, wait: Duration) -> Result<Next, String> {
+        capture_session::keep_alive();
+        let Some(stream) = &self.stream else {
+            return Ok(Next::Ended);
+        };
+        let live = stream.is_live();
+        let next = stream.next(wait);
+        let silent = self.frames == 0 && self.stream_started.elapsed() > STREAM_PATIENCE;
+        match next {
+            Ok(Next::Frame(frame)) => {
+                self.note(&frame);
+                Ok(Next::Frame(frame))
+            }
+            Ok(Next::Nothing) if live && silent => {
+                crate::app_warn!("the screen stream sent nothing, taking pictures instead");
+                self.take_pictures();
+                Ok(Next::Nothing)
+            }
+            Err(error) if live => {
+                crate::app_warn!("{error}, taking pictures instead");
+                self.take_pictures();
+                Ok(Next::Nothing)
+            }
+            other => other.map_err(|error| error.to_string()),
+        }
     }
 
     fn allowed(&mut self) -> bool {
@@ -396,47 +478,83 @@ fn record_scroll(
     screen: &mut impl Screen,
     control: &Control,
 ) -> Result<Option<RgbaImage>, String> {
-    let mut stitcher = ScrollStitcher::new(screen.grab()?);
     let mut permission = PermissionWatch::new();
-    let started = Instant::now();
-    let mut next = Instant::now();
-    let mut misses = 0u32;
+    let started = screen.now();
+    let mut stitcher: Option<ScrollStitcher> = None;
+    let mut finishing: Option<Instant> = None;
+    let mut lost_since: Option<Instant> = None;
+    let mut reported: Option<(Instant, bool)> = None;
     let mut rejected = 0u32;
+    let mut longest = Duration::ZERO;
 
     loop {
         if control.cancel.load(Ordering::SeqCst) {
             return Ok(None);
         }
         permission.check(screen)?;
-        // One more frame after "Done" picks up the last stretch of a fast scroll.
-        let last = control.finish.load(Ordering::SeqCst) || started.elapsed() > SCROLL_MAX_DURATION;
-
-        let outcome = stitcher.push(&screen.grab()?);
-        if outcome == PushOutcome::NoOverlap {
-            misses += 1;
-            rejected += 1;
-        } else {
-            misses = 0;
+        let now = screen.now();
+        if control.finish.load(Ordering::SeqCst) || now - started > SCROLL_MAX_DURATION {
+            finishing.get_or_insert(now);
         }
-        let done = last || outcome == PushOutcome::Full;
-        screen.report(&mut |progress| {
-            progress.elapsed_ms = started.elapsed().as_millis() as u64;
-            progress.height = stitcher.height();
-            progress.lost = misses >= LOST_AFTER;
-            if done {
-                progress.phase = Phase::Finishing;
+
+        // The frames on their way when "Done" was pressed have the end of a fast scroll.
+        let wait = match finishing {
+            Some(since) if stitcher.is_some() && now - since >= SCROLL_FINISH => Duration::ZERO,
+            _ => SCROLL_WAIT,
+        };
+        let (outcome, ended) = match (screen.next_frame(wait)?, &mut stitcher) {
+            (Next::Frame(frame), Some(stitcher)) => (Some(stitcher.push(&frame)), false),
+            (Next::Frame(frame), None) => {
+                stitcher = Some(ScrollStitcher::new(frame));
+                (None, false)
             }
+            (Next::Nothing, stitcher) => (None, finishing.is_some() && stitcher.is_some()),
+            (Next::Ended, _) => (None, true),
+        };
+        let now = screen.now();
+        match outcome {
+            Some(PushOutcome::NoOverlap) => {
+                rejected += 1;
+                lost_since.get_or_insert(now);
+            }
+            Some(_) => lost_since = None,
+            // Nothing new on screen: as lost, or not, as it was.
+            None => {}
+        }
+        let out_for = lost_since.map_or(Duration::ZERO, |since| now - since);
+        longest = longest.max(out_for);
+        let lost = out_for >= LOST_AFTER;
+        let done = ended
+            || outcome == Some(PushOutcome::Full)
+            || finishing.is_some_and(|since| now - since > SCROLL_FINISH_MAX);
+
+        let told = reported.is_some_and(|(at, before)| {
+            before == lost && now - at < SCROLL_REPORT_INTERVAL
         });
+        if !told || done {
+            reported = Some((now, lost));
+            screen.report(&mut |progress| {
+                progress.elapsed_ms = (now - started).as_millis() as u64;
+                progress.height = stitcher.as_ref().map_or(0, ScrollStitcher::height);
+                progress.lost = lost;
+                if done {
+                    progress.phase = Phase::Finishing;
+                }
+            });
+        }
         if done {
             permission.check_now(screen)?;
+            let Some(stitcher) = stitcher else {
+                return Err(app_error("captureFailed"));
+            };
             crate::app_trace!(
-                "stitched {}x{}, {rejected} frames without overlap",
+                "stitched {}x{}, {rejected} frames without overlap, {} ms at most",
                 stitcher.width(),
-                stitcher.height()
+                stitcher.height(),
+                longest.as_millis()
             );
             return Ok(Some(stitcher.into_image()));
         }
-        pace(&mut next, SCROLL_FRAME_INTERVAL);
     }
 }
 
@@ -783,6 +901,10 @@ mod tests {
             }))
         }
 
+        fn next_frame(&mut self, _: Duration) -> Result<Next, String> {
+            self.grab().map(Next::Frame)
+        }
+
         fn allowed(&mut self) -> bool {
             if self.checks_allowed == 0 {
                 return false;
@@ -861,5 +983,176 @@ mod tests {
         assert_eq!(write_gif(&mut screen, &control, &path, 40, 30), Ok(true));
         assert!(path.exists());
         assert_eq!(files_beside(&path), 1);
+    }
+
+    const VIEW: u32 = 340;
+
+    /// Where the page is, in points, after some seconds.
+    type Top = fn(f64) -> f64;
+
+    /// Lines of made-up words, one pixel per point.
+    fn page(height: u32) -> RgbaImage {
+        let hash = |value: u32| {
+            let value = (value ^ (value >> 16)).wrapping_mul(0x45d9_f3b5);
+            let value = (value ^ (value >> 15)).wrapping_mul(0x2c1b_3c6d);
+            value ^ (value >> 16)
+        };
+        RgbaImage::from_fn(480, height, |x, y| {
+            let (line, letter) = (y / 22, x / 8);
+            let written = y % 22 < 12 && x % 8 < 6 && hash((line << 8) + letter) % 6 > 0;
+            let ink = written && hash((line << 16) + (letter << 8) + ((y % 22 / 2) << 3) + x % 8 / 2) % 2 == 0;
+            let shade = if ink { 30 } else { 250 };
+            image::Rgba([shade, shade, shade, 255])
+        })
+    }
+
+    /// A page scrolled by hand, seen the way the stream shows it: a frame per `interval`,
+    /// and none while nothing moves. Time only passes here.
+    struct ScrolledPage {
+        page: RgbaImage,
+        interval: Duration,
+        top: Top,
+        /// When "Done" is pressed.
+        done_at: f64,
+        control: Arc<Control>,
+        begun: Instant,
+        clock: Duration,
+        shown: Option<u32>,
+        /// Whether the warning was on, each time it was told.
+        lost: Vec<bool>,
+    }
+
+    impl Screen for ScrolledPage {
+        fn grab(&mut self) -> Result<RgbaImage, String> {
+            unreachable!("scrolling uses the stream")
+        }
+
+        fn next_frame(&mut self, wait: Duration) -> Result<Next, String> {
+            let until = self.clock + wait;
+            while self.clock < until {
+                // The first frame comes before anyone scrolls.
+                if self.shown.is_some() {
+                    self.clock += self.interval;
+                }
+                let seconds = self.clock.as_secs_f64();
+                if seconds >= self.done_at {
+                    self.control.finish.store(true, Ordering::SeqCst);
+                }
+                let end = (self.page.height() - VIEW) as f64;
+                let top = (self.top)(seconds).clamp(0.0, end) as u32;
+                if self.shown != Some(top) {
+                    self.shown = Some(top);
+                    let view = image::imageops::crop_imm(&self.page, 0, top, 480, VIEW);
+                    return Ok(Next::Frame(view.to_image()));
+                }
+            }
+            Ok(Next::Nothing)
+        }
+
+        fn now(&self) -> Instant {
+            self.begun + self.clock
+        }
+
+        fn allowed(&mut self) -> bool {
+            true
+        }
+
+        fn report(&mut self, update: &mut dyn FnMut(&mut Progress)) {
+            let mut progress = Progress {
+                kind: Kind::Scroll,
+                phase: Phase::Recording,
+                elapsed_ms: 0,
+                max_ms: 0,
+                height: 0,
+                lost: false,
+            };
+            update(&mut progress);
+            self.lost.push(progress.lost);
+        }
+    }
+
+    fn scroll(top: Top, done_at: f64, interval: Duration) -> (RgbaImage, ScrolledPage) {
+        let control = Arc::new(Control::default());
+        let mut screen = ScrolledPage {
+            page: page(6000),
+            interval,
+            top,
+            done_at,
+            control: control.clone(),
+            begun: Instant::now(),
+            clock: Duration::ZERO,
+            shown: None,
+            lost: Vec::new(),
+        };
+        let image = record_scroll(&mut screen, &control).unwrap().unwrap();
+        (image, screen)
+    }
+
+    fn frame_time() -> Duration {
+        Duration::from_secs(1) / capture_core::FRAMES_PER_SECOND
+    }
+
+    /// The first row of the image that is not the page's.
+    fn first_wrong_row(image: &RgbaImage, page: &RgbaImage) -> Option<usize> {
+        image.rows().zip(page.rows()).position(|(a, b)| !a.eq(b))
+    }
+
+    #[test]
+    fn a_page_scrolled_at_a_normal_speed_is_kept_whole() {
+        let speeds: [(&str, Top); 6] = [
+            ("reading", |t| t * 60.0),
+            ("wheel", |t| t * 1_500.0),
+            ("fast wheel", |t| ((t / 0.1).floor() + (t / 0.1).fract().sqrt()) * 300.0),
+            ("fast", |t| t * 6_000.0),
+            ("flick", |t| 9_000.0 / 3.0 * (1.0 - (-3.0 * t).exp())),
+            ("down, up and down", |t| t * 1_200.0 + 700.0 * (t * 4.0).sin()),
+        ];
+        for (name, top) in speeds {
+            let (image, screen) = scroll(top, 2.0, frame_time());
+            // "Done" still waits a little for the last frame.
+            let furthest = |frames: u32| {
+                let end = (6000 - VIEW) as f64;
+                let tops = (0..=frames).map(|frame| top(frame as f64 / 60.0).min(end));
+                tops.fold(0.0, f64::max) as u32 + VIEW
+            };
+            let height = image.height();
+            assert!(
+                (furthest(120)..=furthest(132)).contains(&height),
+                "{name}: {height} rows and not {}",
+                furthest(120)
+            );
+            assert_eq!(first_wrong_row(&image, &screen.page), None, "{name}");
+            assert!(!screen.lost.contains(&true), "{name}: called too fast");
+        }
+    }
+
+    /// What 0.12.0 did: the same scroll with a picture every 90 ms.
+    #[test]
+    fn the_same_scroll_with_few_frames_is_lost() {
+        let (image, screen) = scroll(|t| t * 6_000.0, 2.0, Duration::from_millis(90));
+        assert_eq!(image.height(), VIEW);
+        assert!(screen.lost.contains(&true));
+    }
+
+    #[test]
+    fn a_jump_warns_until_the_page_comes_back() {
+        let top = |t: f64| match t {
+            t if t < 0.5 => t * 400.0,
+            // The space bar twice, and back up to where it was.
+            t if t < 1.5 => 1_500.0 + t,
+            t => 200.0 + (t - 1.5) * 400.0,
+        };
+        let (image, screen) = scroll(top, 2.5, frame_time());
+        assert_eq!(first_wrong_row(&image, &screen.page), None);
+        assert!((600 + VIEW..=660 + VIEW).contains(&image.height()));
+        assert!(screen.lost.contains(&true));
+        assert_eq!(screen.lost.last(), Some(&false));
+    }
+
+    #[test]
+    fn a_page_that_never_moves_can_be_finished() {
+        let (image, screen) = scroll(|_| 0.0, 1.0, frame_time());
+        assert_eq!(image.height(), VIEW);
+        assert!(!screen.lost.contains(&true));
     }
 }

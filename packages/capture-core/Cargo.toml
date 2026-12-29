@@ -27,7 +27,10 @@ objc2-vision = { version = "0.3.2", features = [
     "VNTypes",
 ] }
 objc2 = "0.6"
-objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDictionary", "NSRange", "NSString"] }
+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDictionary", "NSError", "NSRange", "NSString"] }
+objc2-core-media = { version = "0.3.2", default-features = false, features = ["std", "objc2", "CMSampleBuffer", "CMTime", "objc2-core-video"] }
+objc2-core-video = { version = "0.3.2", default-features = false, features = ["std", "CVBase", "CVReturn", "CVBuffer", "CVImageBuffer", "CVPixelBuffer"] }
+block2 = "0.6"
 dispatch2 = "0.3.1"
 
 [dev-dependencies]

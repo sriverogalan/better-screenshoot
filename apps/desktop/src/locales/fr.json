@@ -407,7 +407,7 @@
     "stop": "Arrêter",
     "done": "Terminé",
     "finishing": "Enregistrement…",
-    "scrollHint": "Faites défiler lentement dans le cadre",
+    "scrollHint": "Faites défiler dans le cadre",
     "scrollProgress": "{height} px capturés · continuez",
     "scrollLost": "Trop vite. Remontez un peu"
   },

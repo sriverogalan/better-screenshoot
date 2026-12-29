@@ -407,7 +407,7 @@
     "stop": "Detener",
     "done": "Listo",
     "finishing": "Guardando…",
-    "scrollHint": "Baja despacio por la página del marco",
+    "scrollHint": "Baja por la página del marco",
     "scrollProgress": "{height} px capturados · sigue bajando",
     "scrollLost": "Demasiado rápido. Sube un poco"
   },

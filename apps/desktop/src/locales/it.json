@@ -407,7 +407,7 @@
     "stop": "Ferma",
     "done": "Fine",
     "finishing": "Salvataggio…",
-    "scrollHint": "Scorri lentamente dentro la cornice",
+    "scrollHint": "Scorri dentro la cornice",
     "scrollProgress": "{height} px catturati · continua",
     "scrollLost": "Troppo veloce. Torna un po’ su"
   },

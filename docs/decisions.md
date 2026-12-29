@@ -178,3 +178,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, a link that opens the app leads to the setup.
 - **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
 - **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.
+
+## Scrolling captures follow the screen at 60 frames per second
+
+- **Date:** 2026-12-29
+- **Decision:** A scrolling capture reads the region from a ScreenCaptureKit stream, and stitches in another thread. Each part of the page that changed votes for how far it moved, and the comparison of whole rows only decides when the vote is not clear. The page is followed down and up, and each row is kept from the frame that showed it away from the edges. The user still scrolls: scrolling for them needs Accessibility, which the app does not ask for.
+- **Why:** With a picture every 90 ms, a normal scroll in a short region moved further than the region between two pictures, and the app asked to go back up. A video, pictures that load late or a header that shrinks also made most frames fail.
+- **Consequences:** ScreenCaptureKit exists from macOS 12.3 and the app runs on 12.0, so it is loaded at run time and never linked. Without it, the region is grabbed over and over. The system does not leave protected windows out of a stream, so the bar and the outline are left out by number. A stream sends nothing while the screen is still: do not wait for a frame to answer a button. `scroll_joins.rs` has the page types and speeds that must join exactly; its ignored tests report on many more.
