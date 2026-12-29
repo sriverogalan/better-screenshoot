@@ -1,5 +1,9 @@
 # Better Screenshoot Changelog
 
+## [Copy Text] - {PR_MERGE_DATE}
+
+- Copy the text or the QR code of a region, without saving a capture. It needs a version of the app later than 0.12.0
+
 ## [New Commands and Install Guide] - {PR_MERGE_DATE}
 
 - Capture a scrolling page, record a GIF and open the app's settings from Raycast

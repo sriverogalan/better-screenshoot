@@ -13,9 +13,11 @@ mod errors;
 mod floating_window;
 mod instance_forward;
 mod native;
+mod notice;
 mod pointer;
 mod recorder;
 mod region_selector;
+mod region_text;
 mod shortcuts;
 mod startup_check;
 mod startup_window;
@@ -228,6 +230,8 @@ pub fn run() {
             thumbnail::close_thumbnail,
             thumbnail::edit_thumbnail,
             thumbnail::save_thumbnail,
+            notice::notice_state,
+            notice::notice_ready,
             floating_window::take_keyboard,
             pointer::set_pointer_shape,
             tray::dismiss_menubar_panel,

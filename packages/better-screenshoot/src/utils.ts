@@ -10,6 +10,7 @@ export type Action =
   | "capture-window"
   | "capture-scroll"
   | "capture-gif"
+  | "capture-text"
   | "open-history"
   | "open-settings";
 

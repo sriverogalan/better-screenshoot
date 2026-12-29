@@ -43,6 +43,7 @@
     "captureWindow": "Capturer une fenêtre",
     "captureScroll": "Capture défilante",
     "captureGif": "Enregistrer un GIF",
+    "captureText": "Copier le texte",
     "pin": "Épingler à l'écran",
     "searchPlaceholder": "Rechercher par nom, date ou étiquette",
     "favorites": "Favoris",
@@ -130,6 +131,7 @@
       "captureWindow": "Capturer une fenêtre",
       "captureScroll": "Capture défilante",
       "captureGif": "Enregistrer un GIF",
+      "captureText": "Copier le texte ou le code QR",
       "needsModifier": "Ajoutez ⌘, ⌃ ou ⌥",
       "alreadyUsed": "Déjà utilisé par « {action} ». Choisissez une autre combinaison.",
       "registrationFailed": "macOS n'a pas accepté ce raccourci. Une autre app l'utilise sans doute. Choisissez une autre combinaison.",
@@ -400,6 +402,12 @@
   },
   "countdown": {
     "waiting": "Capture dans {seconds}"
+  },
+  "notice": {
+    "reading": "Lecture du texte…",
+    "text": "Texte copié",
+    "code": "Code QR copié",
+    "nothing": "Aucun texte ici"
   },
   "recorder": {
     "gifReady": "Prêt à enregistrer",

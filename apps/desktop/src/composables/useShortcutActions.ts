@@ -21,6 +21,7 @@ export function useShortcutActions() {
     capture_window: t("settings.hotkeys.captureWindow"),
     capture_scroll: t("settings.hotkeys.captureScroll"),
     capture_gif: t("settings.hotkeys.captureGif"),
+    capture_text: t("settings.hotkeys.captureText"),
     open_history: t("settings.hotkeys.openHistory"),
     tool_select: t("editor.tools.select"),
     tool_arrow: t("editor.tools.arrow"),
