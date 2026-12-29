@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Better Screenshoot",
+    "appName": "Zashot",
     "cancel": "Abbrechen",
     "close": "Schließen",
     "and": "und",
@@ -36,8 +36,8 @@
     "deleteCapture": "Aufnahme löschen",
     "openMacosPermissions": "macOS-Berechtigungen öffnen",
     "repairPermission": "Berechtigung reparieren",
-    "repairWaiting": "Warten auf die Bildschirmaufnahme-Berechtigung. Aktivieren Sie Better Screenshoot in den Systemeinstellungen. Wenn die App nicht von selbst neu startet, starten Sie sie hier neu.",
-    "restartApp": "Better Screenshoot neu starten",
+    "repairWaiting": "Warten auf die Bildschirmaufnahme-Berechtigung. Aktivieren Sie Zashot in den Systemeinstellungen. Wenn die App nicht von selbst neu startet, starten Sie sie hier neu.",
+    "restartApp": "Zashot neu starten",
     "devBinary": "Entwickler-Binary: {path}",
     "count": "Keine Aufnahmen | 1 Aufnahme | {count} Aufnahmen",
     "openInEditor": "Im Editor öffnen",
@@ -99,17 +99,17 @@
     "allowExternalControl": "Externe Steuerung erlauben (Raycast, CLI, URL-Schema)",
     "urlSchemeHint": "URL-Schema: {scheme}",
     "systemCaptureModeLegend": "System-Aufnahmemodus",
-    "independentModeTitle": "Better Screenshoot-Tastenkürzel",
+    "independentModeTitle": "Zashot-Tastenkürzel",
     "independentModeHint": "macOS behält {cmd3} und {cmd4}.",
     "replaceModeTitle": "Systemaufnahmen ersetzen",
-    "replaceModeHint": "Deaktiviert native Tastenkürzel und weist sie Better Screenshoot zu.",
+    "replaceModeHint": "Deaktiviert native Tastenkürzel und weist sie Zashot zu.",
     "activeOnMacos": "Aktiv auf macOS",
     "restoreSystemCaptures": "Systemaufnahmen wiederherstellen",
     "restoreSystemCapturesHint": "Aktiviert macOS {cmd3} und {cmd4} wieder und kehrt zu den eigenen Tastenkürzeln der App zurück.",
     "repairState": "Zustand reparieren",
     "repairScreenRecordingDescription": "macOS behält nach einem Update möglicherweise eine alte Berechtigung für Bildschirmaufnahme bei.",
     "repairScreenRecordingPermission": "Berechtigung reparieren",
-    "repairScreenRecordingConfirm": "Dadurch wird die Bildschirmaufnahme-Berechtigung von Better Screenshoot zurückgesetzt, und macOS fragt erneut danach. Die App startet neu, sobald Sie sie erlauben.",
+    "repairScreenRecordingConfirm": "Dadurch wird die Bildschirmaufnahme-Berechtigung von Zashot zurückgesetzt, und macOS fragt erneut danach. Die App startet neu, sobald Sie sie erlauben.",
     "capturePermissionImpact": {
       "granted": "Die Aufnahme ist verfügbar.",
       "denied": "Die Bildschirmaufnahme-Berechtigung ist erforderlich, damit Aufnahmen funktionieren.",
@@ -165,16 +165,16 @@
         "installFailed": "Das Update konnte nicht installiert werden.",
         "installing": "Ihre Daten werden gesichert und das Update wird installiert…",
         "backupFailed": "Das Update wurde nicht installiert, weil Ihre Daten vorher nicht gesichert werden konnten. Prüfen Sie den freien Speicherplatz und versuchen Sie es erneut.",
-        "unsafeLocation": "Das Update wurde nicht installiert, weil die App nicht an ihrem üblichen Ort ausgeführt wird. Bewegen Sie Better Screenshoot in den Ordner „Programme“, öffnen Sie die App dort und versuchen Sie es erneut."
+        "unsafeLocation": "Das Update wurde nicht installiert, weil die App nicht an ihrem üblichen Ort ausgeführt wird. Bewegen Sie Zashot in den Ordner „Programme“, öffnen Sie die App dort und versuchen Sie es erneut."
       }
     },
     "pageDescriptions": {
-      "general": "Lege fest, wie Better Screenshoot aussieht und welche Sprache es verwendet.",
+      "general": "Lege fest, wie Zashot aussieht und welche Sprache es verwendet.",
       "capture": "Bestimme, was mit jeder Aufnahme passiert und wo sie gespeichert wird.",
       "shortcuts": "Ändere die Tastenkürzel, mit denen du aus jeder App aufnimmst, und die des Editors.",
-      "captureMode": "Nutze Better Screenshoot neben den macOS-Bildschirmfotos oder ersetze sie vollständig.",
+      "captureMode": "Nutze Zashot neben den macOS-Bildschirmfotos oder ersetze sie vollständig.",
       "integrations": "Erlaube Raycast, der CLI und anderen Apps, Aufnahmen auszulösen.",
-      "updates": "Halte Better Screenshoot mit den neuesten Verbesserungen aktuell."
+      "updates": "Halte Zashot mit den neuesten Verbesserungen aktuell."
     },
     "runSetupWizardHint": "Berechtigungen und Einstellungen Schritt für Schritt prüfen.",
     "openSetupWizard": "Öffnen …",
@@ -204,8 +204,8 @@
       "title": "Bereich",
       "label": "Bereich auswählen mit",
       "system": "macOS",
-      "app": "Better Screenshoot",
-      "footer": "Mit der Auswahl von macOS lässt sich auch ein Fenster wählen. Die von Better Screenshoot merkt sich den Bereich, und «Letzten Bereich wiederholen» nimmt ihn ohne neue Auswahl auf."
+      "app": "Zashot",
+      "footer": "Mit der Auswahl von macOS lässt sich auch ein Fenster wählen. Die von Zashot merkt sich den Bereich, und «Letzten Bereich wiederholen» nimmt ihn ohne neue Auswahl auf."
     },
     "editorShortcuts": {
       "scope": "Angezeigte Tastenkürzel",
@@ -298,7 +298,7 @@
   },
   "systemScreenshotDialog": {
     "title": "Systemaufnahmen ersetzen?",
-    "description": "Better Screenshoot deaktiviert die nativen macOS-Tastenkürzel und weist sie eigenen Aufnahmen zu. Wir behalten ein Backup, um sie bei Bedarf wiederherzustellen.",
+    "description": "Zashot deaktiviert die nativen macOS-Tastenkürzel und weist sie eigenen Aufnahmen zu. Wir behalten ein Backup, um sie bei Bedarf wiederherzustellen.",
     "willBeDisabled": "Wird deaktiviert",
     "confirm": "System-Tastenkürzel ersetzen"
   },
@@ -332,15 +332,15 @@
     "openSystemSettingsFailed": "Systemeinstellungen konnten nicht geöffnet werden",
     "repairScreenRecordingPermissionFailed": "Bildschirmaufnahme-Berechtigung konnte nicht zurückgesetzt werden",
     "displaysDetected": "{count} Bildschirm(e) erkannt.",
-    "macosPermissionRequired": "macOS erlaubt keine Bildschirmaufnahme. Gehen Sie zu Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme und aktivieren Sie Better Screenshoot.",
-    "macosPermissionStale": "Better Screenshoot wurde aktualisiert, und macOS wendet die bisherige Bildschirmaufnahme-Berechtigung nicht mehr an, auch wenn sie in den Systemeinstellungen aktiviert ist. Reparieren Sie sie, um wieder aufzunehmen: macOS fragt erneut nach dem Zugriff, und die App startet neu.",
-    "macosPermissionUnknown": "Die Bildschirmaufnahme-Berechtigung konnte nicht bestätigt werden, daher sind Aufnahmen pausiert. Wenn Better Screenshoot in den Systemeinstellungen bereits aktiviert ist, starten Sie es neu.",
+    "macosPermissionRequired": "macOS erlaubt keine Bildschirmaufnahme. Gehen Sie zu Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme und aktivieren Sie Zashot.",
+    "macosPermissionStale": "Zashot wurde aktualisiert, und macOS wendet die bisherige Bildschirmaufnahme-Berechtigung nicht mehr an, auch wenn sie in den Systemeinstellungen aktiviert ist. Reparieren Sie sie, um wieder aufzunehmen: macOS fragt erneut nach dem Zugriff, und die App startet neu.",
+    "macosPermissionUnknown": "Die Bildschirmaufnahme-Berechtigung konnte nicht bestätigt werden, daher sind Aufnahmen pausiert. Wenn Zashot in den Systemeinstellungen bereits aktiviert ist, starten Sie es neu.",
     "macosDevBinaryHint": " Wenn Sie `pnpm dev` verwenden, autorisieren Sie auch die Binary unter target/debug/better-screenshoot.",
     "systemCapturesRestored": "Systemaufnahmen wiederhergestellt.",
-    "alreadyIndependent": "Better Screenshoot-Tastenkürzel werden bereits verwendet.",
+    "alreadyIndependent": "Zashot-Tastenkürzel werden bereits verwendet.",
     "alreadyReplaced": "Systemaufnahmen sind bereits ersetzt.",
     "independentModeActive": "Unabhängiger Modus aktiv.",
-    "systemCapturesRestoredFull": "Systemaufnahmen wiederhergestellt. Better Screenshoot verwendet eigene Tastenkürzel.",
+    "systemCapturesRestoredFull": "Systemaufnahmen wiederhergestellt. Zashot verwendet eigene Tastenkürzel.",
     "systemCapturesReplaced": "Systemaufnahmen ersetzt: ⌘⇧3 Bildschirm, ⌘⇧4 Bereich.",
     "driftReplaceIndependent": "macOS-Tastenkürzel sind noch aktiv, obwohl die App im Ersetzungsmodus ist.",
     "driftIndependentReplace": "macOS hat Systemaufnahmen deaktiviert, aber die App ist nicht im Ersetzungsmodus.",
@@ -358,13 +358,13 @@
   },
   "onboarding": {
     "stepWelcome": {
-      "title": "Willkommen bei Better Screenshoot",
+      "title": "Willkommen bei Zashot",
       "description": "Richten Sie alles in wenigen Schritten ein.",
       "next": "Loslegen"
     },
     "stepPermission": {
       "title": "Bildschirmaufnahme",
-      "description": "Better Screenshoot benötigt die Berechtigung zur Bildschirmaufnahme.",
+      "description": "Zashot benötigt die Berechtigung zur Bildschirmaufnahme.",
       "openSettings": "Systemeinstellungen öffnen",
       "next": "Weiter",
       "waiting": "Warte auf Berechtigung…",
@@ -373,8 +373,8 @@
     },
     "stepAutostart": {
       "title": "Beim Anmelden starten",
-      "description": "Starten Sie Better Screenshoot automatisch beim Anmelden, damit es immer bereit ist.",
-      "toggle": "Better Screenshoot beim Anmelden starten",
+      "description": "Starten Sie Zashot automatisch beim Anmelden, damit es immer bereit ist.",
+      "toggle": "Zashot beim Anmelden starten",
       "next": "Weiter"
     },
     "stepQuickSettings": {
@@ -386,14 +386,14 @@
     },
     "stepDone": {
       "title": "Alles bereit!",
-      "description": "Better Screenshoot ist einsatzbereit. Drücken Sie einen globalen Kurzbefehl oder verwenden Sie das Menüleistensymbol zum Aufnehmen.",
-      "done": "Better Screenshoot verwenden"
+      "description": "Zashot ist einsatzbereit. Drücken Sie einen globalen Kurzbefehl oder verwenden Sie das Menüleistensymbol zum Aufnehmen.",
+      "done": "Zashot verwenden"
     },
     "language": "Sprache",
     "step": "Schritt {current} von {total}"
   },
   "tray": {
-    "tooltip": "Better Screenshoot"
+    "tooltip": "Zashot"
   },
   "menubar": {
     "recentCaptures": "Letzte Aufnahmen",

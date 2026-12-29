@@ -1,5 +1,5 @@
 #[cfg(not(target_os = "macos"))]
-compile_error!("Better Screenshoot only supports macOS.");
+compile_error!("Zashot only supports macOS.");
 
 pub mod codes;
 pub mod encode;

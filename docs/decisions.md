@@ -227,3 +227,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** A capture can be only copied and saved, without a thumbnail or the editor. A short message says which of the two happened. If the settings do neither, the thumbnail appears anyway; if copying or saving fails, the editor opens, as with the other choices.
 - **Why:** People who capture many times in a row do not want a window each time. But a capture that is not shown, copied or saved would be gone without a word.
 - **Consequences:** `shown_in` in `commands/capture.rs` decides it for stills, scrolling captures and GIFs. The thumbnail stays the default.
+
+## The app is called Zashot
+
+- **Date:** 2026-12-29. Replaces the name in every earlier entry.
+- **Decision:** Better Screenshoot becomes Zashot, from "¡zas!" and "screenshot", in the app, the DMG, the cask, the Raycast extension and the documents. What installed copies depend on keeps the old name: the bundle identifier, the certificate, the updater key and its address, the program inside the bundle, the `betterscreenshoot://` links, the database, the folder of the copies, the login item and the repository.
+- **Why:** The old name read as a misspelling, a search for it showed guides and other apps, and it was easy to confuse with BetterShot, a similar and better known app. Few people had installed it, so changing it was cheap.
+- **Consequences:** `scripts/app-name.test.mjs` fails if one of the kept names changes. An update from inside the app keeps the file `Better Screenshoot.app` with Zashot in it, because the updater replaces what is there; Homebrew installs `Zashot.app` and removes the old one; from the DMG the user has to delete the old one. The tap renames the cask with `cask_renames.json`, and the release tells it the name of the app. Captures already in `Pictures/BetterScreenshoot` stay there. The Raycast extension keeps its address in the Store. Never reuse the old cask name.

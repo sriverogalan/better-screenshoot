@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/icon.png" width="112" height="112" alt="Better Screenshoot icon">
+<img src="docs/assets/icon.png" width="112" height="112" alt="Zashot icon">
 
-# Better Screenshoot
+# Zashot
 
 **Screenshots for your Mac, with an editor and a history built in.**
 
@@ -23,10 +23,12 @@ https://github.com/user-attachments/assets/b4c5fdd7-bba5-45f4-b534-e1c64cf5284d
 ## Install
 
 ```sh
-brew install --cask sriverogalan/tap/better-screenshoot
+brew install --cask sriverogalan/tap/zashot
 ```
 
 Open the app and it stays in your menu bar. The first time, it helps you allow **Screen Recording**, the permission macOS asks for to capture the screen.
+
+It was called Better Screenshoot before: it is the same app, and it keeps your history and settings.
 
 You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no Intel build.
 
@@ -39,7 +41,7 @@ You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no 
 2. The app is not signed with an Apple Developer certificate, so macOS blocks a direct download. Run this once:
 
 ```sh
-xattr -cr "/Applications/Better Screenshoot.app"
+xattr -cr "/Applications/Zashot.app"
 ```
 
 Homebrew does this step for you.
@@ -52,7 +54,7 @@ Homebrew does this step for you.
 <br>
 
 ```sh
-brew uninstall --cask better-screenshoot
+brew uninstall --cask zashot
 ```
 
 Your captures stay in your folder. To remove your history and settings too, see [where they are](#help).
@@ -148,7 +150,7 @@ Change them in **Settings → Shortcuts**. The **Editor** tab has the ones for t
 
 <br>
 
-Open **System Settings → Privacy & Security → Screen Recording** and turn on Better Screenshoot. If the app was already open, restart it.
+Open **System Settings → Privacy & Security → Screen Recording** and turn on Zashot. If the app was already open, restart it.
 
 </details>
 

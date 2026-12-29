@@ -12,6 +12,9 @@ use tauri::{AppHandle, Manager};
 
 /// Passed by the login item, so a start at login can be told from the user opening the app.
 pub const AUTOSTART_ARG: &str = "--autostart";
+/// Names the login item's file. It is the name the app had until 0.12: with a new one, the
+/// item of everyone who turned it on would stay on disk and the setting could not remove it.
+pub const LOGIN_ITEM: &str = "Better Screenshoot";
 /// Holds the version that ran last, to notice the first start after an update.
 const LAST_VERSION_FILE: &str = "last-version";
 

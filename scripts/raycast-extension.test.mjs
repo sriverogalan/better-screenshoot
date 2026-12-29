@@ -26,7 +26,7 @@ registerHooks({
 });
 const { runInApp } = await import(new URL("src/utils.ts", extension));
 
-const APP = { name: "Better Screenshoot", bundleId: "com.betterscreenshoot.app" };
+const APP = { name: "Zashot", bundleId: "com.betterscreenshoot.app" };
 const GUIDE = "https://github.com/sriverogalan/better-screenshoot#install";
 let calls;
 

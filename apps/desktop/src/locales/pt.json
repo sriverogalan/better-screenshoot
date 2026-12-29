@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Better Screenshoot",
+    "appName": "Zashot",
     "cancel": "Cancelar",
     "close": "Fechar",
     "and": "e",
@@ -36,8 +36,8 @@
     "deleteCapture": "Excluir captura",
     "openMacosPermissions": "Abrir permissões do macOS",
     "repairPermission": "Reparar permissão",
-    "repairWaiting": "Aguardando a permissão de Gravação de Tela. Ative o Better Screenshoot nos Ajustes do Sistema. Se ele não reiniciar sozinho, reinicie-o aqui.",
-    "restartApp": "Reiniciar o Better Screenshoot",
+    "repairWaiting": "Aguardando a permissão de Gravação de Tela. Ative o Zashot nos Ajustes do Sistema. Se ele não reiniciar sozinho, reinicie-o aqui.",
+    "restartApp": "Reiniciar o Zashot",
     "devBinary": "Binário de desenvolvimento: {path}",
     "count": "Nenhuma captura | 1 captura | {count} capturas",
     "openInEditor": "Abrir no editor",
@@ -99,17 +99,17 @@
     "allowExternalControl": "Permitir controle externo (Raycast, CLI, esquema de URL)",
     "urlSchemeHint": "Esquema de URL: {scheme}",
     "systemCaptureModeLegend": "Modo de captura do sistema",
-    "independentModeTitle": "Atalhos do Better Screenshoot",
+    "independentModeTitle": "Atalhos do Zashot",
     "independentModeHint": "O macOS mantém {cmd3} e {cmd4}.",
     "replaceModeTitle": "Substituir capturas do sistema",
-    "replaceModeHint": "Desativa atalhos nativos e os reatribui ao Better Screenshoot.",
+    "replaceModeHint": "Desativa atalhos nativos e os reatribui ao Zashot.",
     "activeOnMacos": "Ativo no macOS",
     "restoreSystemCaptures": "Restaurar capturas do sistema",
     "restoreSystemCapturesHint": "Reativa {cmd3} e {cmd4} no macOS e volta aos atalhos do app.",
     "repairState": "Reparar estado",
     "repairScreenRecordingDescription": "O macOS pode estar mantendo uma permissão antiga de Gravação de Tela após uma atualização.",
     "repairScreenRecordingPermission": "Reparar permissão",
-    "repairScreenRecordingConfirm": "Isso redefinirá a permissão de Gravação de Tela do Better Screenshoot e o macOS a pedirá novamente. O app reinicia assim que você permitir.",
+    "repairScreenRecordingConfirm": "Isso redefinirá a permissão de Gravação de Tela do Zashot e o macOS a pedirá novamente. O app reinicia assim que você permitir.",
     "capturePermissionImpact": {
       "granted": "A captura está disponível.",
       "denied": "A permissão de Gravação de Tela é necessária para que as capturas funcionem.",
@@ -165,16 +165,16 @@
         "installFailed": "Não foi possível instalar a atualização.",
         "installing": "Salvando uma cópia dos seus dados e instalando…",
         "backupFailed": "A atualização não foi instalada porque não foi possível fazer antes uma cópia dos seus dados. Verifique se há espaço livre no disco e tente novamente.",
-        "unsafeLocation": "A atualização não foi instalada porque o app não está sendo executado no local normal. Mova o Better Screenshoot para a pasta Aplicativos, abra-o nessa pasta e tente novamente."
+        "unsafeLocation": "A atualização não foi instalada porque o app não está sendo executado no local normal. Mova o Zashot para a pasta Aplicativos, abra-o nessa pasta e tente novamente."
       }
     },
     "pageDescriptions": {
-      "general": "Escolha a aparência do Better Screenshoot e o idioma em que é exibido.",
+      "general": "Escolha a aparência do Zashot e o idioma em que é exibido.",
       "capture": "Decida o que acontece com cada captura e onde ela é guardada.",
       "shortcuts": "Altere os atalhos para capturar de qualquer app e os que você usa no editor.",
-      "captureMode": "Use o Better Screenshoot junto com as capturas do macOS ou substitua-as por completo.",
+      "captureMode": "Use o Zashot junto com as capturas do macOS ou substitua-as por completo.",
       "integrations": "Permita que o Raycast, a CLI e outros apps iniciem capturas.",
-      "updates": "Mantenha o Better Screenshoot atualizado com as últimas melhorias."
+      "updates": "Mantenha o Zashot atualizado com as últimas melhorias."
     },
     "runSetupWizardHint": "Reveja permissões e preferências passo a passo.",
     "openSetupWizard": "Abrir…",
@@ -204,8 +204,8 @@
       "title": "Região",
       "label": "Selecionar a região com",
       "system": "macOS",
-      "app": "Better Screenshoot",
-      "footer": "O do macOS também permite escolher uma janela. O do Better Screenshoot memoriza a região, e «Repetir a última região» captura-a de novo sem selecionar."
+      "app": "Zashot",
+      "footer": "O do macOS também permite escolher uma janela. O do Zashot memoriza a região, e «Repetir a última região» captura-a de novo sem selecionar."
     },
     "editorShortcuts": {
       "scope": "Atalhos a mostrar",
@@ -298,7 +298,7 @@
   },
   "systemScreenshotDialog": {
     "title": "Substituir capturas do sistema?",
-    "description": "O Better Screenshoot desativará os atalhos nativos do macOS e os reatribuirá às suas próprias capturas. Manteremos um backup para restaurá-los se você mudar de ideia.",
+    "description": "O Zashot desativará os atalhos nativos do macOS e os reatribuirá às suas próprias capturas. Manteremos um backup para restaurá-los se você mudar de ideia.",
     "willBeDisabled": "Será desativado",
     "confirm": "Substituir atalhos do sistema"
   },
@@ -332,15 +332,15 @@
     "openSystemSettingsFailed": "Não foi possível abrir as Configurações do Sistema",
     "repairScreenRecordingPermissionFailed": "Não foi possível redefinir a permissão de Gravação de Tela",
     "displaysDetected": "{count} tela(s) detectada(s).",
-    "macosPermissionRequired": "O macOS não permite captura de tela. Vá em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela e ative o Better Screenshoot.",
-    "macosPermissionStale": "O Better Screenshoot foi atualizado e o macOS não aplica mais a permissão de Gravação de Tela que ele tinha, mesmo que os Ajustes do Sistema a mostrem ativada. Repare-a para voltar a capturar: o macOS pedirá acesso novamente e o app será reiniciado.",
-    "macosPermissionUnknown": "Não foi possível confirmar a permissão de Gravação de Tela, por isso as capturas estão pausadas. Se o Better Screenshoot já estiver ativado nos Ajustes do Sistema, reinicie-o.",
+    "macosPermissionRequired": "O macOS não permite captura de tela. Vá em Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela e ative o Zashot.",
+    "macosPermissionStale": "O Zashot foi atualizado e o macOS não aplica mais a permissão de Gravação de Tela que ele tinha, mesmo que os Ajustes do Sistema a mostrem ativada. Repare-a para voltar a capturar: o macOS pedirá acesso novamente e o app será reiniciado.",
+    "macosPermissionUnknown": "Não foi possível confirmar a permissão de Gravação de Tela, por isso as capturas estão pausadas. Se o Zashot já estiver ativado nos Ajustes do Sistema, reinicie-o.",
     "macosDevBinaryHint": " Se você usa `pnpm dev`, autorize também o binário em target/debug/better-screenshoot.",
     "systemCapturesRestored": "Capturas do sistema restauradas.",
-    "alreadyIndependent": "Já estão em uso os atalhos do Better Screenshoot.",
+    "alreadyIndependent": "Já estão em uso os atalhos do Zashot.",
     "alreadyReplaced": "As capturas do sistema já foram substituídas.",
     "independentModeActive": "Modo independente ativo.",
-    "systemCapturesRestoredFull": "Capturas do sistema restauradas. O Better Screenshoot usa seus próprios atalhos.",
+    "systemCapturesRestoredFull": "Capturas do sistema restauradas. O Zashot usa seus próprios atalhos.",
     "systemCapturesReplaced": "Capturas do sistema substituídas: ⌘⇧3 tela, ⌘⇧4 região.",
     "driftReplaceIndependent": "Os atalhos do macOS ainda estão ativos mesmo com o app em modo de substituição.",
     "driftIndependentReplace": "O macOS desativou as capturas do sistema, mas o app não está em modo de substituição.",
@@ -358,13 +358,13 @@
   },
   "onboarding": {
     "stepWelcome": {
-      "title": "Bem-vindo ao Better Screenshoot",
+      "title": "Bem-vindo ao Zashot",
       "description": "Vamos configurar tudo em apenas alguns passos.",
       "next": "Começar"
     },
     "stepPermission": {
       "title": "Gravação de Tela",
-      "description": "O Better Screenshoot precisa da permissão de Gravação de Tela para capturar sua tela.",
+      "description": "O Zashot precisa da permissão de Gravação de Tela para capturar sua tela.",
       "openSettings": "Abrir Ajustes do Sistema",
       "next": "Continuar",
       "waiting": "Aguardando permissão…",
@@ -373,8 +373,8 @@
     },
     "stepAutostart": {
       "title": "Iniciar ao fazer login",
-      "description": "Inicie o Better Screenshoot automaticamente ao fazer login para que esteja sempre pronto.",
-      "toggle": "Iniciar Better Screenshoot ao fazer login",
+      "description": "Inicie o Zashot automaticamente ao fazer login para que esteja sempre pronto.",
+      "toggle": "Iniciar Zashot ao fazer login",
       "next": "Próximo"
     },
     "stepQuickSettings": {
@@ -386,14 +386,14 @@
     },
     "stepDone": {
       "title": "Tudo pronto!",
-      "description": "O Better Screenshoot está pronto para uso. Pressione um atalho global ou use o ícone da bandeja para capturar.",
-      "done": "Começar a usar o Better Screenshoot"
+      "description": "O Zashot está pronto para uso. Pressione um atalho global ou use o ícone da bandeja para capturar.",
+      "done": "Começar a usar o Zashot"
     },
     "language": "Idioma",
     "step": "Passo {current} de {total}"
   },
   "tray": {
-    "tooltip": "Better Screenshoot"
+    "tooltip": "Zashot"
   },
   "menubar": {
     "recentCaptures": "Capturas recentes",

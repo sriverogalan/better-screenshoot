@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-12T21:15:00+01:00",
-  "title": "Design System: Better Screenshoot",
+  "title": "Design System: Zashot",
   "extensions": {
     "colorMeta": {
       "sheet": {
@@ -727,7 +727,7 @@
   ],
   "narrative": {
     "northStar": "Carbon duplicate pad",
-    "overview": "Better Screenshoot is a carbon duplicate pad (talonario carbón). The daylight desk is a warm top sheet on a carbon-blue rail. A capture is filed when the canary second sheet shows under the thumbnail and when Copy and save is the canary action. The working plate stays small, shortcuts and macOS permissions stay visible, and the product name is spelled Better Screenshoot.\n\nLight appearance is that desk. Dark appearance is the blue carbon tissue, because appearance stays a setting rather than a second product. Structure, type, and radii do not change. Navigation, tools, thickness, toggles, theme selection, and primary buttons are carbon blue or the light top sheet. Canary is not a general accent.\n\nNew strokes default to mark red, not shell blue. The interface has no paper grain, no ledger rules, no rainbow tinted icons, and no glass blur used as decoration.",
+    "overview": "Zashot is a carbon duplicate pad (talonario carbón). The daylight desk is a warm top sheet on a carbon-blue rail. A capture is filed when the canary second sheet shows under the thumbnail and when Copy and save is the canary action. The working plate stays small, shortcuts and macOS permissions stay visible, and the product name is spelled Zashot.\n\nLight appearance is that desk. Dark appearance is the blue carbon tissue, because appearance stays a setting rather than a second product. Structure, type, and radii do not change. Navigation, tools, thickness, toggles, theme selection, and primary buttons are carbon blue or the light top sheet. Canary is not a general accent.\n\nNew strokes default to mark red, not shell blue. The interface has no paper grain, no ledger rules, no rainbow tinted icons, and no glass blur used as decoration.",
     "keyCharacteristics": [
       "Daylight sheet on a carbon rail; night is the same desk on blue tissue",
       "Canary reserved for the offset second sheet and Copy and save",
@@ -759,7 +759,7 @@
       }
     ],
     "dos": [
-      "Do spell the product Better Screenshoot.",
+      "Do spell the product Zashot.",
       "Do use self-hosted Libre Franklin at weights 400–700, with Helvetica Neue, system-ui, and sans-serif behind it.",
       "Do keep Copy and save on canary with Ink text, and Copy and discard on the secondary control fill with no yellow.",
       "Do default a new annotation stroke to mark red (#d23b2f) in both appearances.",

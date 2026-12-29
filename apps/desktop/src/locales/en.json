@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Better Screenshoot",
+    "appName": "Zashot",
     "cancel": "Cancel",
     "close": "Close",
     "and": "and",
@@ -36,8 +36,8 @@
     "deleteCapture": "Delete capture",
     "openMacosPermissions": "Open macOS permissions",
     "repairPermission": "Repair permission",
-    "repairWaiting": "Waiting for Screen Recording. Turn on Better Screenshoot in System Settings. If it does not restart by itself, restart it here.",
-    "restartApp": "Restart Better Screenshoot",
+    "repairWaiting": "Waiting for Screen Recording. Turn on Zashot in System Settings. If it does not restart by itself, restart it here.",
+    "restartApp": "Restart Zashot",
     "devBinary": "Dev binary: {path}",
     "count": "No captures | 1 capture | {count} captures",
     "openInEditor": "Open in Editor",
@@ -99,17 +99,17 @@
     "allowExternalControl": "Allow external control (Raycast, CLI, URL scheme)",
     "urlSchemeHint": "URL scheme: {scheme}",
     "systemCaptureModeLegend": "System capture mode",
-    "independentModeTitle": "Better Screenshoot shortcuts",
+    "independentModeTitle": "Zashot shortcuts",
     "independentModeHint": "macOS keeps {cmd3} and {cmd4}.",
     "replaceModeTitle": "Replace system captures",
-    "replaceModeHint": "Disables native shortcuts and reassigns them to Better Screenshoot.",
+    "replaceModeHint": "Disables native shortcuts and reassigns them to Zashot.",
     "activeOnMacos": "Active on macOS",
     "restoreSystemCaptures": "Restore system captures",
     "restoreSystemCapturesHint": "Re-enables macOS {cmd3} and {cmd4} and returns to the app's own shortcuts.",
     "repairState": "Repair state",
     "repairScreenRecordingDescription": "macOS may be keeping an old Screen Recording permission after an update.",
     "repairScreenRecordingPermission": "Repair permission",
-    "repairScreenRecordingConfirm": "This will reset Better Screenshoot's Screen Recording permission, and macOS will ask for it again. The app restarts once you allow it.",
+    "repairScreenRecordingConfirm": "This will reset Zashot's Screen Recording permission, and macOS will ask for it again. The app restarts once you allow it.",
     "capturePermissionImpact": {
       "granted": "Capture is available.",
       "denied": "Screen Recording permission is required before captures can work.",
@@ -165,16 +165,16 @@
         "installFailed": "Could not install the update.",
         "installing": "Saving a copy of your data and installing…",
         "backupFailed": "The update was not installed because your data could not be backed up first. Check that there is free disk space and try again.",
-        "unsafeLocation": "The update was not installed because the app is not running from its normal location. Move Better Screenshoot to the Applications folder, open it from there and try again."
+        "unsafeLocation": "The update was not installed because the app is not running from its normal location. Move Zashot to the Applications folder, open it from there and try again."
       }
     },
     "pageDescriptions": {
-      "general": "Choose how Better Screenshoot looks and which language it speaks.",
+      "general": "Choose how Zashot looks and which language it speaks.",
       "capture": "Decide what happens with each capture and where it's stored.",
       "shortcuts": "Change the shortcuts that capture from any app, and the ones you use in the editor.",
-      "captureMode": "Use Better Screenshoot alongside macOS screenshots or replace them entirely.",
+      "captureMode": "Use Zashot alongside macOS screenshots or replace them entirely.",
       "integrations": "Let Raycast, the CLI and other apps trigger captures.",
-      "updates": "Keep Better Screenshoot up to date with the latest improvements."
+      "updates": "Keep Zashot up to date with the latest improvements."
     },
     "runSetupWizardHint": "Review permissions and preferences step by step.",
     "openSetupWizard": "Open…",
@@ -204,8 +204,8 @@
       "title": "Region",
       "label": "Select the region with",
       "system": "macOS",
-      "app": "Better Screenshoot",
-      "footer": "The macOS one can also pick a window. The one in Better Screenshoot remembers the region, so “Repeat last region” captures it again without selecting."
+      "app": "Zashot",
+      "footer": "The macOS one can also pick a window. The one in Zashot remembers the region, so “Repeat last region” captures it again without selecting."
     },
     "editorShortcuts": {
       "scope": "Which shortcuts to show",
@@ -298,7 +298,7 @@
   },
   "systemScreenshotDialog": {
     "title": "Replace system captures?",
-    "description": "Better Screenshoot will disable macOS native shortcuts and reassign them to its own captures. We'll keep a backup to restore them if you change your mind.",
+    "description": "Zashot will disable macOS native shortcuts and reassign them to its own captures. We'll keep a backup to restore them if you change your mind.",
     "willBeDisabled": "Will be disabled",
     "confirm": "Replace system shortcuts"
   },
@@ -332,15 +332,15 @@
     "openSystemSettingsFailed": "Could not open system settings",
     "repairScreenRecordingPermissionFailed": "Could not reset Screen Recording permission",
     "displaysDetected": "{count} display(s) detected.",
-    "macosPermissionRequired": "macOS does not allow screen capture. Go to System Settings → Privacy & Security → Screen Recording and enable Better Screenshoot.",
-    "macosPermissionStale": "Better Screenshoot was updated, and macOS no longer applies the Screen Recording permission it had, even if System Settings shows it as on. Repair it to capture again: macOS will ask for access once more and the app will restart.",
-    "macosPermissionUnknown": "Could not confirm the Screen Recording permission, so captures are paused. If Better Screenshoot is already on in System Settings, restart it.",
+    "macosPermissionRequired": "macOS does not allow screen capture. Go to System Settings → Privacy & Security → Screen Recording and enable Zashot.",
+    "macosPermissionStale": "Zashot was updated, and macOS no longer applies the Screen Recording permission it had, even if System Settings shows it as on. Repair it to capture again: macOS will ask for access once more and the app will restart.",
+    "macosPermissionUnknown": "Could not confirm the Screen Recording permission, so captures are paused. If Zashot is already on in System Settings, restart it.",
     "macosDevBinaryHint": " If you use `pnpm dev`, also authorize the binary at target/debug/better-screenshoot.",
     "systemCapturesRestored": "System captures restored.",
-    "alreadyIndependent": "Already using Better Screenshoot shortcuts.",
+    "alreadyIndependent": "Already using Zashot shortcuts.",
     "alreadyReplaced": "System captures are already replaced.",
     "independentModeActive": "Independent mode active.",
-    "systemCapturesRestoredFull": "System captures restored. Better Screenshoot uses its own shortcuts.",
+    "systemCapturesRestoredFull": "System captures restored. Zashot uses its own shortcuts.",
     "systemCapturesReplaced": "System captures replaced: ⌘⇧3 screen, ⌘⇧4 region.",
     "driftReplaceIndependent": "macOS shortcuts are still active even though the app is in replacement mode.",
     "driftIndependentReplace": "macOS has system captures disabled but the app is not in replacement mode.",
@@ -358,13 +358,13 @@
   },
   "onboarding": {
     "stepWelcome": {
-      "title": "Welcome to Better Screenshoot",
+      "title": "Welcome to Zashot",
       "description": "Let's get you set up in just a few steps.",
       "next": "Get Started"
     },
     "stepPermission": {
       "title": "Screen Recording",
-      "description": "Better Screenshoot needs Screen Recording permission to capture your screen.",
+      "description": "Zashot needs Screen Recording permission to capture your screen.",
       "openSettings": "Open System Settings",
       "next": "Continue",
       "waiting": "Waiting for permission…",
@@ -373,8 +373,8 @@
     },
     "stepAutostart": {
       "title": "Launch at Login",
-      "description": "Start Better Screenshoot automatically when you log in so it's always ready.",
-      "toggle": "Start Better Screenshoot at login",
+      "description": "Start Zashot automatically when you log in so it's always ready.",
+      "toggle": "Start Zashot at login",
       "next": "Next"
     },
     "stepQuickSettings": {
@@ -386,14 +386,14 @@
     },
     "stepDone": {
       "title": "You're all set!",
-      "description": "Better Screenshoot is ready to use. Press a global shortcut or use the tray icon to capture.",
-      "done": "Start using Better Screenshoot"
+      "description": "Zashot is ready to use. Press a global shortcut or use the tray icon to capture.",
+      "done": "Start using Zashot"
     },
     "language": "Language",
     "step": "Step {current} of {total}"
   },
   "tray": {
-    "tooltip": "Better Screenshoot"
+    "tooltip": "Zashot"
   },
   "menubar": {
     "recentCaptures": "Recent captures",

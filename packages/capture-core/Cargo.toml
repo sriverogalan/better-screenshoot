@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license-file.workspace = true
 authors.workspace = true
-description = "macOS screen capture engine for Better Screenshoot"
+description = "macOS screen capture engine for Zashot"
 
 [dependencies]
 serde = { workspace = true }

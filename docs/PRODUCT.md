@@ -14,7 +14,7 @@ Raycast, la CLI y el esquema de URL son capacidades para quien ya las usa. No de
 
 ## Product Purpose
 
-Better Screenshoot toma capturas en macOS, las muestra en una miniatura flotante o en un editor integrado y las deja copiadas o guardadas. Vive en la barra de menú para estar disponible sin ser una ventana de trabajo: solo sale en el Dock mientras la biblioteca o el editor están abiertos.
+Zashot toma capturas en macOS, las muestra en una miniatura flotante o en un editor integrado y las deja copiadas o guardadas. Vive en la barra de menú para estar disponible sin ser una ventana de trabajo: solo sale en el Dock mientras la biblioteca o el editor están abiertos.
 
 Éxito: de un atajo o del icono de la barra a una imagen anotada, copiada o guardada, en pocos segundos. El historial solo muestra lo que la persona guardó desde el editor.
 
@@ -56,7 +56,7 @@ Construido y en uso:
 - Onboarding: idioma, permiso de grabación, arranque al iniciar sesión, copia y guardado automáticos.
 - Aviso si la captura está lista pero el editor no se abrió.
 - Actualizaciones firmadas en builds de release, con copia de seguridad del historial y los ajustes antes de cada actualización.
-- Nombre del producto: Better Screenshoot. La grafía es la del producto.
+- Nombre del producto: Zashot. La grafía es la del producto.
 
 Restricciones:
 
@@ -68,7 +68,7 @@ Decisión abierta: no hay un estándar de accesibilidad exigido más allá de lo
 
 ## Brand Commitments
 
-Nombre Better Screenshoot. Voz directa, en segunda persona, práctica, sin eslóganes dentro de la app. Icono en `docs/assets/icon.png`. No hay paleta, tipografía ni referencias visuales fijadas como compromiso de marca.
+Nombre Zashot. Voz directa, en segunda persona, práctica, sin eslóganes dentro de la app. Icono en `docs/assets/icon.png`. No hay paleta, tipografía ni referencias visuales fijadas como compromiso de marca.
 
 ## Evidence on Hand
 

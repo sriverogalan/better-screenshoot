@@ -47,7 +47,7 @@ describe("deriveCapturePermissionPresentation", () => {
           screen_capture_granted: false,
           messageCode: "macosPermissionRequired",
           messageParams: null,
-          dev_binary_path: "/Applications/Better Screenshoot.app",
+          dev_binary_path: "/Applications/Zashot.app",
         }),
       ),
       {
@@ -55,7 +55,7 @@ describe("deriveCapturePermissionPresentation", () => {
         messageCode: "macosPermissionRequired",
         messageParams: null,
         impactCode: "settings.capturePermissionImpact.denied",
-        devBinaryPath: "/Applications/Better Screenshoot.app",
+        devBinaryPath: "/Applications/Zashot.app",
         showPermissionRequest: true,
         showRepairAction: false,
       },

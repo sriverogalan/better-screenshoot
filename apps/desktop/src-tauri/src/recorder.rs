@@ -811,7 +811,7 @@ fn open_windows(app: &AppHandle, display: &DisplayInfo, region: Region) -> Resul
 
     let build = |label: &str, route: &str, width: f64, height: f64| {
         WebviewWindowBuilder::new(app, label, WebviewUrl::App(route.into()))
-            .title("Better Screenshoot")
+            .title("Zashot")
             .inner_size(width, height)
             .decorations(false)
             .transparent(true)

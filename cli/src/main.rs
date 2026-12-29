@@ -7,7 +7,7 @@ use capture_core::{create_provider, Region};
 
 #[derive(Parser)]
 #[command(name = "better-screenshoot")]
-#[command(about = "Better Screenshoot CLI — capture and integrate from the terminal")]
+#[command(about = "Zashot CLI — capture and integrate from the terminal")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -64,9 +64,14 @@ enum CaptureMode {
 }
 
 fn default_output() -> PathBuf {
-    let dir = dirs::picture_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("BetterScreenshoot");
+    let pictures = dirs::picture_dir().unwrap_or_else(|| PathBuf::from("."));
+    // The app's own rule: captures stay in the folder of the old name if it is there.
+    let old = pictures.join("BetterScreenshoot");
+    let dir = if old.is_dir() {
+        old
+    } else {
+        pictures.join("Zashot")
+    };
     let _ = fs::create_dir_all(&dir);
     let filename = format!("cli-capture-{}.png", chrono_lite_timestamp());
     dir.join(filename)

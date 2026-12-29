@@ -1,4 +1,4 @@
-# Better Screenshoot — Integration API
+# Zashot — Integration API
 
 ## URL Scheme
 

@@ -69,10 +69,13 @@ pub fn run() {
 
     let mut app = tauri::Builder::default()
         .manage(app_state)
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            Some(vec![startup_window::AUTOSTART_ARG]),
-        ))
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .app_name(startup_window::LOGIN_ITEM)
+                .macos_launcher(MacosLauncher::LaunchAgent)
+                .arg(startup_window::AUTOSTART_ARG)
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())

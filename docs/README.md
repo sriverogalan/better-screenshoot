@@ -1,6 +1,6 @@
 # Documentation
 
-Everything about how Better Screenshoot works, how to work on it, and why it is the way it is. The [root README](../README.md) is the public page for users; [AGENTS.md](../AGENTS.md) is the short guide for anyone changing the code.
+Everything about how Zashot works, how to work on it, and why it is the way it is. The [root README](../README.md) is the public page for users; [AGENTS.md](../AGENTS.md) is the short guide for anyone changing the code.
 
 ## Product
 

@@ -376,7 +376,7 @@ impl CaptureProvider for MacOSProvider {
         let monitors = Monitor::all().map_err(|e| CaptureError::CaptureFailed(e.to_string()))?;
         if monitors.is_empty() {
             return Err(CaptureError::PermissionDenied(
-                "macOS returned no displays. Enable Screen Recording for Better Screenshoot in System Settings → Privacy & Security.".into(),
+                "macOS returned no displays. Enable Screen Recording for Zashot in System Settings → Privacy & Security.".into(),
             ));
         }
 
@@ -806,7 +806,7 @@ mod tests {
         ];
         assert_eq!(count_window_titles(&windows, 1).windows, 0);
 
-        let own = [raw("Better Screenshoot", "Library", 980, 660, 0)];
+        let own = [raw("Zashot", "Library", 980, 660, 0)];
         assert_eq!(count_window_titles(&own, 4242).windows, 0);
     }
 
@@ -860,7 +860,7 @@ mod tests {
     fn drops_our_own_windows() {
         let own_pid = 4242;
         assert!(!is_capturable_raw_window(
-            &raw("Better Screenshoot", "History", 980, 660, 0),
+            &raw("Zashot", "History", 980, 660, 0),
             own_pid
         ));
     }

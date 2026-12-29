@@ -90,7 +90,7 @@ fn notify_external_blocked(app: &AppHandle, locale: &str) {
     let _ = app
         .notification()
         .builder()
-        .title("Better Screenshoot")
+        .title("Zashot")
         .body(body)
         .show();
 }
