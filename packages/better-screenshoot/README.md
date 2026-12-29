@@ -1,97 +1,40 @@
 # Better Screenshoot
 
-Control [Better Screenshoot](https://github.com/sriverogalan/better-screenshoot) from Raycast.
+Take screenshots with [Better Screenshoot](https://github.com/sriverogalan/better-screenshoot) from Raycast: a region, a window, the full screen, a scrolling page or a short GIF. Mark them up in the app's editor and find them again in its history.
 
-> **This extension does not include the app.** Raycast installs only these commands. You also need Better Screenshoot on your Mac (free download).
+> **You need the Better Screenshoot app.** It is a free menu bar app, and it does all the work: these commands only tell it what to do. If it is not on your Mac, any command offers to open the install guide.
 
-## Setup (end users)
+## Install the app
 
-### 1. Install this extension
+```sh
+brew install --cask sriverogalan/tap/better-screenshoot
+```
 
-From the Raycast Store, or via **Import Extension** during local development (see below).
+Open it once and allow **Screen Recording** when macOS asks. You need macOS 12 or later and a Mac with Apple Silicon.
 
-### 2. Install Better Screenshoot
-
-Download and install the desktop app from the [latest release](https://github.com/sriverogalan/better-screenshoot/releases/latest):
-
-1. Open the `.dmg` and drag **Better Screenshoot** to **Applications**.
-2. Open the app. If macOS blocks it, right-click → **Open** (unsigned build).
-3. Grant **Screen Recording** (and **Accessibility** if prompted for global shortcuts).
-
-### 3. Enable external control
-
-In Better Screenshoot **Settings**, turn on **Allow external control** (Raycast, CLI, URL scheme).
-
-Raycast commands will not work until steps 2 and 3 are done.
+To install without Homebrew, follow the [install guide](https://github.com/sriverogalan/better-screenshoot#install).
 
 ## Commands
 
-| Command | Action |
+| Command | What it does |
 | --- | --- |
-| Capture Area | Select a region to capture |
+| Capture Area | Select a region and capture it |
 | Capture Screen | Capture the full screen |
-| Open History | Open capture history |
+| Capture Window | Pick a window and capture it |
+| Capture Scrolling Page | Select the content, scroll and press **Done** to get one tall image |
+| Record GIF | Select a region, press **Record**, then **Stop**. Up to one minute |
+| Open History | Search and reuse your captures |
+| Open Settings | Change the save folder, shortcuts and more |
 
-## Local development
+If you give Record GIF or Capture Scrolling Page a hotkey in Raycast, the same hotkey also stops the recording. Avoid opening Raycast while you record: its window can appear in the result.
 
-Use **npm only** in this folder (not pnpm). The folder name must match `name` in `package.json` (`better-screenshoot`).
+## If a command does nothing
 
-### First-time setup
+- **Open the app first.** Its icon must be in the menu bar. Then run the command again.
+- **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later.
+- **Check external control.** In the app, open **Settings → Integrations** and turn on **Allow external control**. It is on by default.
+- **Check the permission.** Open **System Settings → Privacy & Security → Screen Recording** and turn on Better Screenshoot.
 
-1. Open **Raycast**.
-2. Run **Import Extension**.
-3. Select this folder:
+## Privacy
 
-```
-.../better-screenshoot/packages/better-screenshoot
-```
-
-4. From the repo root:
-
-```bash
-pnpm raycast:dev
-```
-
-Or manually:
-
-```bash
-cd packages/better-screenshoot
-npm install
-npm run dev
-```
-
-Keep **Raycast open** while `npm run dev` runs. Commands appear in Raycast with a green dev indicator.
-
-### If you see "Unable to install from local sources"
-
-1. Run **Import Extension** again and pick `packages/better-screenshoot`.
-2. Reinstall npm deps:
-
-```bash
-cd packages/better-screenshoot
-rm -rf node_modules
-npm install
-npm run dev
-```
-
-Requires Better Screenshoot installed with external control enabled.
-
-## Publish to Raycast Store
-
-1. Confirm your Raycast account username matches `author` in `package.json` (`sriverogalan`).
-2. Build and test the distribution bundle:
-
-```bash
-npm run build
-npm run lint
-```
-
-3. Open the extension in Raycast and verify each command works.
-4. Add store screenshots to `metadata/` (Raycast → Advanced → Window Capture, 2000×1250 PNG). At least three are recommended.
-5. Publish (opens a PR in [raycast/extensions](https://github.com/raycast/extensions)):
-
-```bash
-npm run publish
-```
-
-Use `npm` in this folder for publishing — Raycast CI expects `package-lock.json`.
+Your captures stay on your Mac. This extension does not read them or send anything.

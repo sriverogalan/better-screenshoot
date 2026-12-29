@@ -42,7 +42,7 @@ better-screenshoot windows
 
 ## Raycast
 
-See `packages/better-screenshoot/`. Commands trigger the URL scheme above. Local dev: `pnpm raycast:dev` from repo root. Store publishing: `npm run publish` in that folder (see its README).
+The [Raycast extension](https://www.raycast.com/sriverogalan/better-screenshoot) has one command for each URL above. To work on it or publish it, see [raycast.md](raycast.md).
 
 ## Permissions (macOS)
 
