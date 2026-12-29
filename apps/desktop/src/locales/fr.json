@@ -210,7 +210,7 @@
   "overlay": {
     "regionSelector": "Sélecteur de région de capture",
     "hint": "Faites glisser pour sélectionner · Échap pour annuler",
-    "hintScroll": "Faites glisser sur la partie de la page qui défile · Échap pour annuler",
+    "hintScroll": "Cliquez sur une fenêtre ou tracez une zone · Échap pour annuler",
     "hintGif": "Faites glisser sur la zone à enregistrer · Échap pour annuler"
   },
   "editor": {

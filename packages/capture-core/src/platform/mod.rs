@@ -5,8 +5,8 @@ mod stream;
 mod xcap_helpers;
 
 pub use macos::{
-    frontmost_app_pid, last_pixel_layout, window_is_on_screen, window_title_evidence,
-    windows_look_blank, WindowTitleEvidence,
+    frontmost_app_pid, last_pixel_layout, window_is_on_screen, windows_in_sight, window_title_evidence,
+    windows_look_blank, WindowPlace, WindowTitleEvidence,
 };
 pub use stream::{RegionStream, FRAMES_PER_SECOND};
 

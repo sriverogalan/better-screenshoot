@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use capture_core::types::{DisplayInfo, Region};
 use capture_core::{
-    gif_dimensions, GifRecorder, Next, PushOutcome, RegionStream, ScrollStitcher,
+    gif_dimensions, Area, GifRecorder, MovingArea, Next, PushOutcome, RegionStream, ScrollStitcher,
 };
 use image::RgbaImage;
 use serde::Serialize;
@@ -137,8 +137,15 @@ pub fn recorder_cancel() {
     }
 }
 
-/// Runs a recording from the chosen region to the editor or the thumbnail.
-pub async fn record(app: AppHandle, kind: Kind, display_id: u32, region: Region) {
+/// Runs a recording from the chosen region to the editor or the thumbnail. With
+/// `window_pid` the region is a window of that app, and a scroll keeps what moves in it.
+pub async fn record(
+    app: AppHandle,
+    kind: Kind,
+    display_id: u32,
+    region: Region,
+    window_pid: Option<u32>,
+) {
     let session = capture_session::CaptureSessionGuard::begin(&app);
     if !session.is_owner() || is_running() {
         crate::app_warn!("{kind:?} not started: another capture is running");
@@ -167,7 +174,7 @@ pub async fn record(app: AppHandle, kind: Kind, display_id: u32, region: Region)
     });
 
     crate::app_trace!("{kind:?} of {}x{} points", region.width, region.height);
-    let outcome = run(&app, kind, display_id, region, &control).await;
+    let outcome = run(&app, kind, display_id, region, window_pid, &control).await;
     *active() = None;
     close_windows(&app);
 
@@ -191,6 +198,7 @@ async fn run(
     kind: Kind,
     display_id: u32,
     region: Region,
+    window_pid: Option<u32>,
     control: &Arc<Control>,
 ) -> Result<Option<()>, String> {
     if !region.validate() {
@@ -218,7 +226,10 @@ async fn run(
     }
 
     open_windows(app, &display, region)?;
-    native::activate_previous_app(app);
+    match window_pid {
+        Some(pid) => native::activate_app(app, pid),
+        None => native::activate_previous_app(app),
+    }
 
     let worker = app.clone();
     let control = control.clone();
@@ -253,7 +264,7 @@ async fn run(
             let stitched = tauri::async_runtime::spawn_blocking(move || {
                 let mut screen = LiveScreen::new(&worker, display, region, false);
                 screen.start_stream();
-                record_scroll(&mut screen, &control)
+                record_scroll(&mut screen, &control, window_pid.is_some())
             })
             .await
             .map_err(|error| error.to_string())??;
@@ -281,6 +292,8 @@ trait Screen {
     fn now(&self) -> Instant {
         Instant::now()
     }
+    /// Shows the user which part of the window is being kept.
+    fn outline(&mut self, _area: Area) {}
     fn allowed(&mut self) -> bool;
     fn report(&mut self, update: &mut dyn FnMut(&mut Progress));
 }
@@ -414,6 +427,24 @@ impl Screen for LiveScreen {
         }
     }
 
+    fn outline(&mut self, area: Area) {
+        let Some(frame) = self.app.get_webview_window(FRAME_LABEL) else {
+            return;
+        };
+        let scale = self.size.0 as f64 / self.region.width.max(1) as f64;
+        let points = |pixels: u32| pixels as f64 / scale;
+        let _ = display_geometry::set_window_origin(
+            &frame,
+            self.display.x as f64 + self.region.x as f64 + points(area.left) - FRAME_MARGIN,
+            self.display.y as f64 + self.region.y as f64 + points(area.top) - FRAME_MARGIN,
+        );
+        let _ = display_geometry::set_window_size(
+            &frame,
+            points(area.width()) + FRAME_MARGIN * 2.0,
+            points(area.height()) + FRAME_MARGIN * 2.0,
+        );
+    }
+
     fn allowed(&mut self) -> bool {
         capture_session::keep_alive();
         crate::commands::permissions::capture_allowed(&self.app)
@@ -474,13 +505,25 @@ fn pace(next: &mut Instant, interval: Duration) {
     *next = (*next + interval).max(Instant::now());
 }
 
+/// The rows of the page between the bars of the window, and the columns that scroll.
+fn keep_area(image: RgbaImage, area: Area, view: u32) -> RgbaImage {
+    let below = view.saturating_sub(area.bottom);
+    let height = image.height().saturating_sub(area.top + below);
+    image::imageops::crop_imm(&image, area.left, area.top, area.width(), height).to_image()
+}
+
+/// In a whole window, only the part that scrolls is kept.
 fn record_scroll(
     screen: &mut impl Screen,
     control: &Control,
+    whole_window: bool,
 ) -> Result<Option<RgbaImage>, String> {
     let mut permission = PermissionWatch::new();
     let started = screen.now();
     let mut stitcher: Option<ScrollStitcher> = None;
+    let mut moving: Option<MovingArea> = None;
+    let mut area: Option<Area> = None;
+    let mut view = 0;
     let mut finishing: Option<Instant> = None;
     let mut lost_since: Option<Instant> = None;
     let mut reported: Option<(Instant, bool)> = None;
@@ -503,8 +546,23 @@ fn record_scroll(
             _ => SCROLL_WAIT,
         };
         let (outcome, ended) = match (screen.next_frame(wait)?, &mut stitcher) {
-            (Next::Frame(frame), Some(stitcher)) => (Some(stitcher.push(&frame)), false),
+            (Next::Frame(frame), Some(stitcher)) => {
+                let outcome = stitcher.push(&frame);
+                let placed = outcome != PushOutcome::NoOverlap;
+                let moving = moving.as_mut().filter(|_| placed);
+                if let Some(moving) = moving.filter(|_| frame.height() == view) {
+                    if moving.note(&frame, stitcher.position()) && moving.area() != area {
+                        area = moving.area();
+                        if let Some(area) = area {
+                            screen.outline(area);
+                        }
+                    }
+                }
+                (Some(outcome), false)
+            }
             (Next::Frame(frame), None) => {
+                view = frame.height();
+                moving = whole_window.then(|| MovingArea::new(frame.clone(), 0));
                 stitcher = Some(ScrollStitcher::new(frame));
                 (None, false)
             }
@@ -553,7 +611,14 @@ fn record_scroll(
                 stitcher.height(),
                 longest.as_millis()
             );
-            return Ok(Some(stitcher.into_image()));
+            let image = stitcher.into_image();
+            if whole_window {
+                crate::app_trace!("part of the window that scrolls: {area:?}");
+            }
+            return Ok(Some(match area {
+                Some(area) => keep_area(image, area, view),
+                None => image,
+            }));
         }
     }
 }
@@ -955,13 +1020,13 @@ mod tests {
         let control = Arc::new(Control::default());
         let mut screen = losing_permission(0);
         screen.finish_at = Some((2, control.clone()));
-        assert_eq!(record_scroll(&mut screen, &control), Err(permission_error()));
+        assert_eq!(record_scroll(&mut screen, &control, false), Err(permission_error()));
     }
 
     #[test]
     fn a_scroll_stops_when_the_permission_goes_away() {
         let mut screen = losing_permission(1);
-        let result = record_scroll(&mut screen, &Control::default());
+        let result = record_scroll(&mut screen, &Control::default(), false);
         assert_eq!(result, Err(permission_error()));
     }
 
@@ -1018,6 +1083,8 @@ mod tests {
         begun: Instant,
         clock: Duration,
         shown: Option<u32>,
+        /// Rows of a browser's bar above the page, when it is a whole window.
+        bar: u32,
         /// Whether the warning was on, each time it was told.
         lost: Vec<bool>,
     }
@@ -1043,7 +1110,12 @@ mod tests {
                 if self.shown != Some(top) {
                     self.shown = Some(top);
                     let view = image::imageops::crop_imm(&self.page, 0, top, 480, VIEW);
-                    return Ok(Next::Frame(view.to_image()));
+                    let mut window = RgbaImage::from_fn(480, VIEW + self.bar, |x, y| {
+                        let shade = if (12..24).contains(&y) && x % 7 < 3 { 60 } else { 215 };
+                        image::Rgba([shade, shade, shade, 255])
+                    });
+                    image::imageops::replace(&mut window, &view.to_image(), 0, self.bar as i64);
+                    return Ok(Next::Frame(window));
                 }
             }
             Ok(Next::Nothing)
@@ -1072,6 +1144,15 @@ mod tests {
     }
 
     fn scroll(top: Top, done_at: f64, interval: Duration) -> (RgbaImage, ScrolledPage) {
+        scroll_below(0, top, done_at, interval)
+    }
+
+    fn scroll_below(
+        bar: u32,
+        top: Top,
+        done_at: f64,
+        interval: Duration,
+    ) -> (RgbaImage, ScrolledPage) {
         let control = Arc::new(Control::default());
         let mut screen = ScrolledPage {
             page: page(6000),
@@ -1082,9 +1163,10 @@ mod tests {
             begun: Instant::now(),
             clock: Duration::ZERO,
             shown: None,
+            bar,
             lost: Vec::new(),
         };
-        let image = record_scroll(&mut screen, &control).unwrap().unwrap();
+        let image = record_scroll(&mut screen, &control, bar > 0).unwrap().unwrap();
         (image, screen)
     }
 
@@ -1147,6 +1229,19 @@ mod tests {
         assert!((600 + VIEW..=660 + VIEW).contains(&image.height()));
         assert!(screen.lost.contains(&true));
         assert_eq!(screen.lost.last(), Some(&false));
+    }
+
+    #[test]
+    fn a_whole_window_keeps_only_the_page() {
+        let (image, screen) = scroll_below(70, |t| t * 1_500.0, 1.0, frame_time());
+        assert_eq!(first_wrong_row(&image, &screen.page), None);
+        assert!((1_500 + VIEW..=1_800 + VIEW).contains(&image.height()));
+    }
+
+    #[test]
+    fn a_window_that_never_scrolls_is_kept_whole() {
+        let (image, _) = scroll_below(70, |_| 0.0, 1.0, frame_time());
+        assert_eq!(image.dimensions(), (480, VIEW + 70));
     }
 
     #[test]

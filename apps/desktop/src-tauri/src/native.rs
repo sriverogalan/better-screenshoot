@@ -225,9 +225,12 @@ mod macos {
 
     /// Gives the keyboard back to the app the user was in before ours took it.
     pub fn activate_previous_app(app: &AppHandle) {
-        let Some(pid) = capture_core::frontmost_app_pid() else {
-            return;
-        };
+        if let Some(pid) = capture_core::frontmost_app_pid() {
+            activate_app(app, pid);
+        }
+    }
+
+    pub fn activate_app(app: &AppHandle, pid: u32) {
         let _ = app.run_on_main_thread(move || {
             if let Some(previous) =
                 NSRunningApplication::runningApplicationWithProcessIdentifier(pid as i32)

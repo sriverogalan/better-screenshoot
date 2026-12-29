@@ -210,7 +210,7 @@
   "overlay": {
     "regionSelector": "Capture region selector",
     "hint": "Drag to select · Esc to cancel",
-    "hintScroll": "Drag over the part of the page that scrolls · Esc to cancel",
+    "hintScroll": "Click a window or drag an area · Esc to cancel",
     "hintGif": "Drag over the area to record · Esc to cancel"
   },
   "editor": {

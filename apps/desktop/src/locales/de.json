@@ -210,7 +210,7 @@
   "overlay": {
     "regionSelector": "Bereichsauswahl für Aufnahme",
     "hint": "Ziehen zum Auswählen · Esc zum Abbrechen",
-    "hintScroll": "Ziehe über den Teil der Seite, der scrollt · Esc zum Abbrechen",
+    "hintScroll": "Fenster anklicken oder Bereich aufziehen · Esc zum Abbrechen",
     "hintGif": "Ziehe über den Bereich für die Aufnahme · Esc zum Abbrechen"
   },
   "editor": {
