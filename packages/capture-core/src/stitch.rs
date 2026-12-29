@@ -226,10 +226,10 @@ const COVERED: u32 = 0;
 /// Nothing in it, or not painted yet.
 const BLANK: u32 = 1;
 
-/// Rows between a row and the closest edge of the view. All the same in the middle half,
+/// Rows between a row and the closest edge of the view. All the same in the middle third,
 /// where the last look is the best one.
 fn view_quality(row: usize, height: usize) -> u32 {
-    (row.min(height - 1 - row).min(height / 4) + 2) as u32
+    (row.min(height - 1 - row).min(height / 3) + 2) as u32
 }
 
 enum Vote {
@@ -325,6 +325,8 @@ impl Ballot {
     }
 }
 
+/// Part of its votes that any other move may have for the best one to be alone.
+const ALONE: f32 = 0.25;
 /// Difference under which two cells are the same content.
 const SAME: f32 = 4.0;
 /// Rows that vote. They are spread over the view; more only cost time.
@@ -417,11 +419,14 @@ fn vote(old: &[Signature], new: &[Signature]) -> Vote {
             votes_that_count / (cells + doubt),
             votes_that_count / (cells + doubt + (all - cells) * UNEXPLAINED),
             votes / f32::max(cells, 1.0),
+            votes / (cells + doubt + (all - cells) * UNEXPLAINED),
         )
     };
     let moves: Vec<isize> = (1 - height..height).collect();
     let mut ballot = Ballot::default();
-    for (share, weight, fit) in in_parallel(&moves, tally) {
+    let mut raw = Vec::with_capacity(moves.len());
+    for (share, weight, fit, any) in in_parallel(&moves, tally) {
+        raw.push(any);
         ballot.shares.push(share);
         ballot.weights.push(weight);
         ballot.fits.push(fit);
@@ -431,7 +436,16 @@ fn vote(old: &[Signature], new: &[Signature]) -> Vote {
         (share >= 0.25 && rival <= share * 0.5) || (share >= 0.6 && rival <= share * 0.75);
     // Labels that look alike can agree on a move with everything around them against it.
     ballot.likely = share >= CLEAR || best.unsigned_abs() <= new.len() / 4;
-    if stands_out && ballot.likely {
+    // With a large video, few votes are left, but they all go to the same move.
+    let index = (best + height - 1) as usize;
+    let others = raw
+        .iter()
+        .enumerate()
+        .filter(|(other, _)| other.abs_diff(index) > 3)
+        .map(|(_, weight)| *weight)
+        .fold(0.0, f32::max);
+    let alone = share > 0.0 && others <= raw[index] * ALONE;
+    if alone || stands_out && ballot.likely {
         return Vote::Moved(best);
     }
     // A video, or a picture that fades in, over a page that is not moving. Or all the text

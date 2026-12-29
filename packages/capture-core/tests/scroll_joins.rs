@@ -334,6 +334,8 @@ impl Scene {
         };
         let (width, height) = (500, BLOCK.1);
         match self.effect {
+            // Most of the view, so few pieces are left that say how far it moved.
+            "large video" => fill(20, 500 - top as i64, 600, 350, &playing),
             "corner video" => fill(420, (VIEW - 110) as i64, 200, 100, &playing),
             "hiding header" => {
                 // It leaves with the first 48 points, as slowly as the page moves.
@@ -352,7 +354,7 @@ impl Scene {
                         "video" if block % 3 == 1 => fill(BLOCK.0, at, width, height, &playing),
                         "video" => {}
                         "lazy pictures" => fill(BLOCK.0, at, width, height, &|dx, dy| match seen {
-                            0..=9 => Rgba([238, 238, 238, 255]),
+                            0..=6 => Rgba([238, 238, 238, 255]),
                             _ => picture(block, dx, dy),
                         }),
                         _ => fill(BLOCK.0, at, width, height, &|dx, dy| {
@@ -379,6 +381,7 @@ impl Scene {
         match self.effect {
             "corner video" => y >= last + VIEW - 110 && x >= 420,
             "hiding header" => y < HEADER,
+            "large video" => (500..850).contains(&y) && (20..620).contains(&x),
             "video" => BLOCKS.step_by(3).any(in_block),
             // Some go by before they are there.
             "lazy pictures" | "fading in" => {
@@ -590,6 +593,11 @@ const TEXT_PAGES: [&str; 4] = ["article", "code", "cards", "table"];
 #[test]
 fn pages_that_change_while_they_scroll_join_exactly() {
     assert_exact(&TEXT_PAGES, &SMOOTH, &LIVELY);
+}
+
+#[test]
+fn a_video_that_fills_the_view_does_not_lose_the_page() {
+    assert_exact(&["article", "code"], &["smooth wheel", "crawl"], &["large video"]);
 }
 
 #[test]
