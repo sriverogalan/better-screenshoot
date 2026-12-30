@@ -4,18 +4,16 @@
 //! `Better Screenshoot.app`; a DMG puts `Zashot.app` next to the old one. The first start
 //! renames the file in the first case, and closes the old app and moves it to the Trash in
 //! the second. Whatever fails is left as it was: both names work.
+//!
+//! An app from Homebrew is renamed too, together with Homebrew's record of it.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::homebrew_record;
+
 const OLD_NAME: &str = "Better Screenshoot.app";
 const NEW_NAME: &str = "Zashot.app";
-/// Homebrew expects the file it installed, and refuses to upgrade if it finds it renamed or
-/// another one with the new name. `brew upgrade` makes the change on its own.
-const HOMEBREW_CASKS: [&str; 2] = [
-    "/opt/homebrew/Caskroom/better-screenshoot",
-    "/opt/homebrew/Caskroom/zashot",
-];
 
 /// This runs before the log file is open.
 static NOTES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -64,13 +62,14 @@ fn numbers(version: &str) -> Option<Vec<u64>> {
     version.split('.').map(|part| part.parse().ok()).collect()
 }
 
-/// What to change for the app in `bundle`, given how to read who an app is.
+/// What to change for the app in `bundle`, given how to read who an app is. Homebrew may
+/// look after either of two apps side by side, so with it neither is discarded.
 fn change_for(
     bundle: &Path,
     from_homebrew: bool,
     identity: impl Fn(&Path) -> Option<Identity>,
 ) -> Option<Change> {
-    if from_homebrew || !is_real_folder(bundle) {
+    if !is_real_folder(bundle) {
         return None;
     }
     let old = bundle.with_file_name(OLD_NAME);
@@ -80,7 +79,7 @@ fn change_for(
         let free = std::fs::symlink_metadata(&new).is_err();
         return free.then_some(Change::Rename { from: old, to: new });
     }
-    if bundle != new || !is_real_folder(&old) {
+    if from_homebrew || bundle != new || !is_real_folder(&old) {
         return None;
     }
     let (this, other) = (identity(&new)?, identity(&old)?);
@@ -107,9 +106,10 @@ pub fn settle() {
         let Some(bundle) = this_bundle() else {
             return;
         };
-        let from_homebrew = HOMEBREW_CASKS.iter().any(|cask| Path::new(cask).exists());
+        let caskroom = Path::new(homebrew_record::CASKROOM);
+        let from_homebrew = homebrew_record::has_cask(caskroom);
         match change_for(&bundle, from_homebrew, macos::identity) {
-            Some(Change::Rename { from, to }) => match move_and_open(&from, &to, macos::open) {
+            Some(Change::Rename { from, to }) => match rename(caskroom, &from, &to, macos::open) {
                 Ok(()) => std::process::exit(0),
                 Err(error) => note(format!("not renamed: {error}")),
             },
@@ -131,6 +131,20 @@ fn this_bundle() -> Option<PathBuf> {
     let mut folders = vec![PathBuf::from("/Applications")];
     folders.extend(dirs::home_dir().map(|home| home.join("Applications")));
     installed_bundle(&std::env::current_exe().ok()?, &folders)
+}
+
+/// Homebrew's record goes first: if this ends halfway, the next start finishes the change.
+fn rename(
+    caskroom: &Path,
+    from: &Path,
+    to: &Path,
+    open: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<(), String> {
+    let record = homebrew_record::rename_app(caskroom, from, to)?;
+    move_and_open(from, to, open).map_err(|error| match record.undo() {
+        Ok(()) => error,
+        Err(undo) => format!("{error}, and Homebrew's record could not go back: {undo}"),
+    })
 }
 
 /// Puts the app back if it cannot be opened from the new place, so this start can go on.
@@ -314,11 +328,34 @@ mod tests {
     }
 
     #[test]
-    fn homebrew_makes_the_change_on_its_own() {
+    fn an_updated_app_from_homebrew_gets_the_new_name_too() {
+        let apps = Apps::with(&[OLD_NAME]);
+        let change = change_for(&apps.at(OLD_NAME), true, old_is("app", "0.13.1"));
+        assert_eq!(change, Some(Change::Rename { from: apps.at(OLD_NAME), to: apps.at(NEW_NAME) }));
+    }
+
+    #[test]
+    fn with_homebrew_no_app_is_discarded() {
         let apps = Apps::with(&[OLD_NAME, NEW_NAME]);
         assert_eq!(change_for(&apps.at(NEW_NAME), true, old_is("app", "0.12.0")), None);
-        fs::remove_dir_all(apps.at(NEW_NAME)).unwrap();
-        assert_eq!(change_for(&apps.at(OLD_NAME), true, old_is("app", "0.13.0")), None);
+    }
+
+    #[test]
+    fn homebrew_keeps_the_old_name_if_the_app_does_not_open_with_the_new_one() {
+        let apps = Apps::with(&[OLD_NAME]);
+        let (old, new) = (apps.at(OLD_NAME), apps.at(NEW_NAME));
+        let version = apps.at("Caskroom/zashot/0.10.2");
+        fs::create_dir_all(&version).unwrap();
+        fs::create_dir_all(apps.at("Caskroom/zashot/.metadata")).unwrap();
+        std::os::unix::fs::symlink(&old, version.join(OLD_NAME)).unwrap();
+
+        assert_eq!(rename(&apps.at("Caskroom"), &old, &new, |_| Err("no".into())), Err("no".into()));
+        assert!(old.is_dir() && !new.exists());
+        assert_eq!(fs::read_link(version.join(OLD_NAME)).unwrap(), old);
+
+        rename(&apps.at("Caskroom"), &old, &new, |_| Ok(())).unwrap();
+        assert!(new.is_dir() && !old.exists());
+        assert_eq!(fs::read_link(version.join(NEW_NAME)).unwrap(), new);
     }
 
     #[test]
