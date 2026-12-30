@@ -51,7 +51,10 @@ test("every command has its file and icon, and the app knows its action", () => 
   const dispatch = app.slice(app.indexOf("fn dispatch_action"), app.indexOf("fn notify_external_blocked"));
   const actions = [...dispatch.matchAll(/"((?:capture|open)-[a-z]+)"/g)].map((match) => match[1]);
 
-  assert.deepEqual(commands.map((command) => command.name).sort(), [...new Set(actions)].sort());
+  // Only a shortcut the user sets in the app. Its link stays for whoever already uses it.
+  assert.ok(actions.includes("capture-repeat"));
+  const offered = new Set(actions.filter((action) => action !== "capture-repeat"));
+  assert.deepEqual(commands.map((command) => command.name).sort(), [...offered].sort());
   for (const { name, icon } of commands) {
     assert.match(read(`src/${name}.tsx`, extension), new RegExp(`runInApp\\("${name}"\\)`));
     assert.ok(existsSync(new URL(`assets/${icon}`, extension)), icon);

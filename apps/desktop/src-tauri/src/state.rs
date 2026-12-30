@@ -39,7 +39,8 @@ pub enum RegionSelector {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HotkeyConfig {
     pub capture_area: String,
-    #[serde(default = "default_repeat_hotkey")]
+    /// Empty until the user sets one: no menu shows this action, only the shortcut settings.
+    #[serde(default)]
     pub capture_repeat: String,
     pub capture_screen: String,
     #[serde(default = "default_window_hotkey")]
@@ -51,10 +52,6 @@ pub struct HotkeyConfig {
     #[serde(default = "default_text_hotkey")]
     pub capture_text: String,
     pub open_history: String,
-}
-
-fn default_repeat_hotkey() -> String {
-    "CommandOrControl+Shift+Option+R".into()
 }
 
 fn default_window_hotkey() -> String {
@@ -77,7 +74,7 @@ impl Default for HotkeyConfig {
     fn default() -> Self {
         Self {
             capture_area: "CommandOrControl+Shift+X".into(),
-            capture_repeat: default_repeat_hotkey(),
+            capture_repeat: String::new(),
             capture_screen: "CommandOrControl+Shift+Option+S".into(),
             capture_window: default_window_hotkey(),
             capture_scroll: default_scroll_hotkey(),
@@ -402,7 +399,7 @@ mod tests {
     }
 
     #[test]
-    fn older_settings_keep_the_macos_selector_and_get_the_new_shortcut() {
+    fn older_settings_keep_the_macos_selector_and_no_shortcut_to_repeat() {
         let json = r#"{
             "save_directory": "/tmp",
             "hotkeys": {
@@ -413,7 +410,20 @@ mod tests {
         }"#;
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
         assert_eq!(settings.region_selector, RegionSelector::System);
-        assert_eq!(settings.hotkeys.capture_repeat, "CommandOrControl+Shift+Option+R");
+        assert_eq!(settings.hotkeys.capture_repeat, "");
+        assert_eq!(HotkeyConfig::default().capture_repeat, "");
+
+        let json = r#"{
+            "save_directory": "/tmp",
+            "hotkeys": {
+                "capture_area": "F5",
+                "capture_repeat": "F6",
+                "capture_screen": "",
+                "open_history": ""
+            }
+        }"#;
+        let settings: AppSettings = serde_json::from_str(json).expect("parse settings");
+        assert_eq!(settings.hotkeys.capture_repeat, "F6", "a shortcut the user set stays");
 
         let json = r#"{ "save_directory": "/tmp", "region_selector": "app" }"#;
         let settings: AppSettings = serde_json::from_str(json).expect("parse settings");

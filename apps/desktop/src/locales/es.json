@@ -25,7 +25,6 @@
     "captureShortcuts": "Atajos de captura",
     "captureShortcutsHint": "Usa los atajos globales para capturar. También puedes usar el menú del icono en la bandeja.",
     "captureRegion": "Capturar región",
-    "captureRepeat": "Repetir región",
     "captureScreen": "Capturar pantalla",
     "customizeShortcuts": "Personalizar atajos en Ajustes",
     "loadingCaptures": "Cargando capturas…",
@@ -434,9 +433,9 @@
     "stop": "Detener",
     "done": "Listo",
     "finishing": "Guardando…",
-    "scrollHint": "Baja por la página del marco",
-    "scrollProgress": "{height} px capturados · sigue bajando",
-    "scrollLost": "Demasiado rápido. Sube un poco"
+    "scrollHint": "Desplaza la página, arriba o abajo",
+    "scrollProgress": "{height} px capturados · sigue",
+    "scrollLost": "Demasiado rápido. Vuelve un poco atrás"
   },
   "thumbnail": {
     "copy": "Copiar",

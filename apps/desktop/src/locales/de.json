@@ -25,7 +25,6 @@
     "captureShortcuts": "Aufnahme-Tastenkürzel",
     "captureShortcutsHint": "Verwenden Sie globale Tastenkürzel zum Aufnehmen. Sie können auch das Menüleistensymbol verwenden.",
     "captureRegion": "Bereich aufnehmen",
-    "captureRepeat": "Bereich wiederholen",
     "captureScreen": "Bildschirm aufnehmen",
     "customizeShortcuts": "Tastenkürzel in Einstellungen anpassen",
     "loadingCaptures": "Aufnahmen werden geladen…",
@@ -434,7 +433,7 @@
     "stop": "Stoppen",
     "done": "Fertig",
     "finishing": "Wird gesichert…",
-    "scrollHint": "Scrolle im Rahmen nach unten",
+    "scrollHint": "Scrolle nach oben oder unten",
     "scrollProgress": "{height} px erfasst · weiterscrollen",
     "scrollLost": "Zu schnell. Scrolle etwas zurück"
   },

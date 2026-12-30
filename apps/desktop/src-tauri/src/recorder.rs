@@ -1208,6 +1208,29 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_page_scrolled_up_is_kept_whole() {
+        let speeds: [(&str, Top); 4] = [
+            ("reading", |t| 3_000.0 - t * 60.0),
+            ("wheel", |t| 3_000.0 - t * 1_300.0),
+            ("flick to the top", |t| 9_000.0 / 3.0 * (-3.0 * t).exp() - 20.0),
+            ("up, down and up", |t| 3_000.0 - t * 1_200.0 - 700.0 * (t * 4.0).sin()),
+        ];
+        for bar in [0, 70] {
+            for (name, top) in speeds {
+                let (image, screen) = scroll_below(bar, top, 2.0, frame_time());
+                let tops: Vec<f64> = (0..=121).map(|frame| top(frame as f64 / 60.0)).collect();
+                let bottom = tops.iter().copied().fold(0.0, f64::max) as u32 + VIEW;
+                let highest = tops.iter().copied().fold(f64::MAX, f64::min).max(0.0) as u32;
+                let start = bottom - image.height();
+                assert!(start <= highest && highest - start < 260, "{name}: from {start}");
+                let page = image::imageops::crop_imm(&screen.page, 0, start, 480, image.height());
+                assert_eq!(first_wrong_row(&image, &page.to_image()), None, "{name}, bar {bar}");
+                assert!(!screen.lost.contains(&true), "{name}: called too fast");
+            }
+        }
+    }
+
     /// What 0.12.0 did: the same scroll with a picture every 90 ms.
     #[test]
     fn the_same_scroll_with_few_frames_is_lost() {

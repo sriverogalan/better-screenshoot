@@ -255,3 +255,17 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** The first start after an update shows the changes in the library window, once, with those of every version the user skipped. Settings > Updates keeps the list. The text is the release notes, which now have a translation per language in `docs/release-notes/<language>/`. A first install shows nothing.
 - **Why:** The notes only appeared before updating, cut to three lines and in English, so people did not find out about new features.
 - **Consequences:** A version needs its notes in the six languages: `changelog.test.ts` fails without them. The notes travel inside the app, so reading them needs no network. Versions before 0.12.0 are not translated and are not listed. The version that ran before is in the `last-version` file of the data folder.
+
+## Repeating a region is only a shortcut, off by default
+
+- **Date:** 2026-12-30. Changes where "Repeating a region never repeats an old one" shows the action; the rest of that entry stands.
+- **Decision:** "Repeat last region" is no longer in the menu bar panel, the library or the Raycast extension. It is a shortcut without a key, at the end of Settings > Shortcuts, for people who look for it.
+- **Why:** Few people capture the same place many times a day, and with the macOS selector, the default, it cannot repeat the usual captures. It took room next to the actions everyone uses.
+- **Consequences:** The `betterscreenshoot://capture-repeat` link stays, because 0.13.0 published it. Settings saved by 0.13.0 keep the shortcut it came with (⌘⇧⌥R): nothing tells it apart from one the user chose.
+
+## A scrolling capture goes both ways
+
+- **Date:** 2026-12-30. Adds to "Scrolling captures follow the screen at 60 frames per second".
+- **Decision:** The page grows at whichever end the user scrolls to, so a capture can start at the bottom and go up, or in the middle and go both ways. There is no setting for it: the scroll says which way.
+- **Why:** Chats and logs open at the end. The app followed the page up but threw away everything above the first frame, so starting at the bottom captured nothing more, without a word.
+- **Consequences:** On repeated rows a move up can look like one down; then it is taken to go on the way it was going. When a page bounces at an end, macOS shows nothing beyond it for a moment, and those empty rows are left out unless the user stops there. The joining tests run every page up as well as down.

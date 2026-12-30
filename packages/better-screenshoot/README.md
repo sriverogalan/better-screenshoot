@@ -3,6 +3,8 @@
 Take screenshots with [Zashot](https://github.com/sriverogalan/zashot) from Raycast: a region, a window, the full screen, a scrolling page or a short GIF. Mark them up in the app's editor and find them again in its history.
 
 > **You need the Zashot app.** It is a free menu bar app, and it does all the work: these commands only tell it what to do. If it is not on your Mac, any command offers to open the install guide.
+>
+> Zashot was called Better Screenshoot. Up to version 0.12, the app still shows that name on your Mac, and the commands work the same.
 
 ![Capturing a region, marking it up in the editor and copying it](media/demo.gif)
 
@@ -25,7 +27,6 @@ To install without Homebrew, follow the [install guide](https://github.com/srive
 | Command | What it does |
 | --- | --- |
 | Capture Area | Select a region and capture it |
-| Repeat Last Region | Capture the same region again. The first time, you select it |
 | Capture Screen | Capture the full screen |
 | Capture Window | Pick a window and capture it |
 | Capture Scrolling Page | Select the content, scroll and press **Done** to get one tall image |
@@ -47,14 +48,10 @@ If you give Record GIF or Capture Scrolling Page a hotkey in Raycast, the same h
 
 See [everything it does](https://github.com/sriverogalan/zashot#features).
 
-## Repeat a region
-
-Repeat Last Region works with regions selected in Zashot's own selector, not in the macOS one. To repeat the regions of Capture Area too, open **Settings → Capture** in the app and select the region with **Zashot**.
-
 ## If a command does nothing
 
 - **Open the app.** Finish its first setup if you have not. Up to version 0.11.1, the app must be open before you run a command.
-- **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later. Copy Text and Repeat Last Region need 0.13.0 or later.
+- **Update the app.** Windows, scrolling pages and GIFs need version 0.9.0 or later. Copy Text needs 0.13.0 or later.
 - **Check external control.** In the app, open **Settings → Integrations** and turn on **Allow external control**. It is on by default.
 - **Check the permission.** Open **System Settings → Privacy & Security → Screen Recording** and turn on Zashot.
 

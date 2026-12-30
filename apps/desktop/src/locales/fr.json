@@ -25,7 +25,6 @@
     "captureShortcuts": "Raccourcis de capture",
     "captureShortcutsHint": "Utilisez les raccourcis globaux pour capturer. Vous pouvez aussi utiliser le menu de la barre des menus.",
     "captureRegion": "Capturer une région",
-    "captureRepeat": "Répéter la région",
     "captureScreen": "Capturer l'écran",
     "customizeShortcuts": "Personnaliser les raccourcis dans Réglages",
     "loadingCaptures": "Chargement des captures…",
@@ -434,9 +433,9 @@
     "stop": "Arrêter",
     "done": "Terminé",
     "finishing": "Enregistrement…",
-    "scrollHint": "Faites défiler dans le cadre",
+    "scrollHint": "Défilez vers le haut ou le bas",
     "scrollProgress": "{height} px capturés · continuez",
-    "scrollLost": "Trop vite. Remontez un peu"
+    "scrollLost": "Trop vite. Revenez un peu en arrière"
   },
   "thumbnail": {
     "copy": "Copier",

@@ -68,7 +68,7 @@ Your captures stay in your folder. To remove your history and settings too, see 
 <td width="50%" valign="top">
 <img src="docs/assets/feature-scrolling.webp" alt="A long web page being captured, next to the finished tall image">
 <h3>Scrolling capture</h3>
-<p>Select the content, scroll the page and press <b>Done</b>. You get one tall image, and fixed headers appear only once.</p>
+<p>Select the content, scroll the page down or up and press <b>Done</b>. You get one tall image, and fixed headers appear only once.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/assets/feature-gif.webp" alt="A region of the screen being recorded, with the Stop button below it">
@@ -123,7 +123,6 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 | Action | Shortcut |
 |:--|:--|
 | Capture region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd> |
-| Repeat last region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>R</kbd> |
 | Capture screen | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>S</kbd> |
 | Capture window | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>W</kbd> |
 | Scrolling capture | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>L</kbd> |

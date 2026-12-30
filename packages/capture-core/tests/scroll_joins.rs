@@ -198,8 +198,13 @@ const PAGES: [&str; 16] = [
     "article",
 ];
 
-/// Scroll position at each frame, in points.
+/// Scroll position at each frame, in points. "up, " and a motion is the same from the bottom.
 fn motion(name: &str) -> Vec<u32> {
+    if let Some(name) = name.strip_prefix("up, ") {
+        let tops = motion(name);
+        let bottom = *tops.iter().max().unwrap();
+        return tops.iter().map(|top| bottom - top).collect();
+    }
     let steps = |count: u32, step: &dyn Fn(u32) -> i32| {
         let mut at = 0i32;
         let mut tops = vec![0];
@@ -237,6 +242,15 @@ fn motion(name: &str) -> Vec<u32> {
 const MOTIONS: [&str; 5] = ["wheel", "slow", "varying", "fast", "down up down"];
 /// As the app sees them, 60 frames per second.
 const SMOOTH: [&str; 3] = ["smooth wheel", "flick", "crawl"];
+
+const UP: [&str; 5] = [
+    "up, wheel",
+    "up, slow",
+    "up, varying",
+    "up, fast",
+    "up, down up down",
+];
+const SMOOTH_UP: [&str; 3] = ["up, smooth wheel", "up, flick", "up, crawl"];
 
 const EFFECTS: [&str; 10] = [
     "plain",
@@ -306,7 +320,7 @@ impl Scene {
 
     /// Frames since a row of the page came into view, if it is there or was.
     fn in_view_for(&self, row: u32, index: usize) -> Option<usize> {
-        let first = self.tops.iter().position(|top| top + VIEW > row)?;
+        let first = (self.tops.iter()).position(|top| top + VIEW > row && *top < row + BLOCK.1)?;
         index.checked_sub(first)
     }
 
@@ -379,14 +393,18 @@ impl Scene {
                 && (BLOCK.0..BLOCK.0 + 500).contains(&x)
         };
         match self.effect {
-            "corner video" => y >= last + VIEW - 110 && x >= 420,
+            "corner video" => y >= self.tops.iter().max().unwrap() + VIEW - 110 && x >= 420,
             "hiding header" => y < HEADER,
             "large video" => (500..850).contains(&y) && (20..620).contains(&x),
             "video" => BLOCKS.step_by(3).any(in_block),
             // Some go by before they are there.
             "lazy pictures" | "fading in" => {
                 let step = self.tops.windows(2).map(|pair| pair[1].abs_diff(pair[0])).max();
-                (y >= last || step > Some(30)) && BLOCKS.into_iter().any(in_block)
+                let in_view = (last..last + VIEW).contains(&y);
+                // Going up, the capture starts over some that are still arriving.
+                let first = self.tops[0];
+                let at_first = first > 0 && (first..first + VIEW).contains(&y);
+                (in_view || at_first || step > Some(30)) && BLOCKS.into_iter().any(in_block)
             }
             _ => false,
         }
@@ -437,9 +455,10 @@ impl Scene {
                 }
             }
             // The rows that just came in are still blank every fourth frame.
-            "late rows" if index % 4 == 2 && top > before => {
-                let blank = (top - before).max(view / 6);
-                for y in view - blank.min(view)..view {
+            "late rows" if index % 4 == 2 && top != before => {
+                let blank = top.abs_diff(before).max(view / 6).min(view);
+                let from = if top > before { view - blank } else { 0 };
+                for y in from..from + blank {
                     for x in 0..image.width() {
                         image.put_pixel(x, y, Rgba([255, 255, 255, 255]));
                     }
@@ -474,21 +493,22 @@ impl Scene {
         let mut stitcher = ScrollStitcher::new(self.frame(0));
         let (mut misses, mut most) = (0, 0);
         let (mut over, mut under) = (0, 0);
-        let mut at = 0;
+        let start = self.tops[0] as isize * self.page.scale as isize;
+        let mut at = start as i64;
         for index in 1..self.tops.len() {
             match stitcher.push(&self.frame(index)) {
                 PushOutcome::NoOverlap => misses += 1,
                 PushOutcome::Appended(shift) => {
                     misses = 0;
                     let real = self.tops[index] as i64 * self.page.scale as i64 - at;
-                    over += u32::from(shift as i64 > real);
-                    under += u32::from((shift as i64) < real);
+                    over += u32::from(shift as i64 > real.abs());
+                    under += u32::from((shift as i64) < real.abs());
                     at += real;
                 }
                 _ => misses = 0,
             }
             most = misses.max(most);
-            let real = self.tops[index] as isize * self.page.scale as isize;
+            let real = self.tops[index] as isize * self.page.scale as isize - start;
             // A frame that was not placed leaves the position where it was.
             if misses == 0 && stitcher.position() != real && std::env::var("TRACE").is_ok() {
                 println!("{index}: at {} instead of {real}", stitcher.position());
@@ -660,6 +680,32 @@ fn scrolling_back_up_adds_nothing() {
     assert_exact(&PAGES, &["down up down"], &["plain"]);
 }
 
+#[test]
+fn any_page_joins_exactly_from_the_bottom_up() {
+    assert_exact(&PAGES, &UP, &["plain"]);
+}
+
+#[test]
+fn any_page_joins_exactly_up_at_the_speed_of_a_hand() {
+    assert_exact(&PAGES, &SMOOTH_UP, &["plain"]);
+}
+
+#[test]
+fn pages_that_change_join_exactly_from_the_bottom_up() {
+    let effects = ["video", "corner video", "lazy pictures", "fading in"];
+    assert_exact(&TEXT_PAGES, &SMOOTH_UP, &effects);
+}
+
+#[test]
+fn bars_and_late_rows_join_exactly_from_the_bottom_up() {
+    assert_exact(&TEXT_PAGES, &SMOOTH_UP, &["header and footer", "late rows", "scroller inside"]);
+}
+
+#[test]
+fn flat_rows_with_a_scroll_bar_join_exactly_from_the_bottom_up() {
+    assert_exact(&PAGES[..11], &["up, wheel"], &["scroll bar", "header and footer"]);
+}
+
 /// Every combination, to see what still fails. `EFFECT=late` runs only the effects with
 /// that in their name.
 #[test]
@@ -668,6 +714,7 @@ fn matrix() {
     let only = std::env::var("EFFECT").unwrap_or_default();
     let effects: Vec<_> = EFFECTS.into_iter().filter(|name| name.contains(&only)).collect();
     println!("{}", failures(&PAGES, &MOTIONS, &effects).join("\n"));
+    println!("{}", failures(&PAGES, &UP, &effects).join("\n"));
 }
 
 #[test]
@@ -676,6 +723,7 @@ fn smooth_matrix() {
     let only = std::env::var("EFFECT").unwrap_or_default();
     let effects: Vec<_> = EFFECTS.into_iter().filter(|name| name.contains(&only)).collect();
     println!("{}", failures(&PAGES, &SMOOTH, &effects).join("\n"));
+    println!("{}", failures(&PAGES, &SMOOTH_UP, &effects).join("\n"));
 }
 
 /// Jumps with nothing in common that are taken for a move.

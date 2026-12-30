@@ -99,7 +99,8 @@ export type AppLocale = "en" | "es" | "fr" | "de" | "pt" | "it";
 
 export const DEFAULT_HOTKEYS: HotkeyConfig = {
   capture_area: "CommandOrControl+Shift+X",
-  capture_repeat: "CommandOrControl+Shift+Option+R",
+  /** Off until the user sets one. */
+  capture_repeat: "",
   capture_screen: "CommandOrControl+Shift+Option+S",
   capture_window: "CommandOrControl+Shift+Option+W",
   capture_scroll: "CommandOrControl+Shift+Option+L",
