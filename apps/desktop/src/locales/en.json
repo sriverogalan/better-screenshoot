@@ -433,9 +433,9 @@
     "stop": "Stop",
     "done": "Done",
     "finishing": "Saving…",
-    "scrollHint": "Scroll down inside the frame",
+    "scrollHint": "Scroll the page, up or down",
     "scrollProgress": "{height} px captured · keep scrolling",
-    "scrollLost": "Too fast. Scroll back up a little"
+    "scrollLost": "Too fast. Scroll back a little"
   },
   "thumbnail": {
     "copy": "Copy",

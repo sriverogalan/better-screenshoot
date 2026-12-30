@@ -433,7 +433,7 @@
     "stop": "Stoppen",
     "done": "Fertig",
     "finishing": "Wird gesichert…",
-    "scrollHint": "Scrolle im Rahmen nach unten",
+    "scrollHint": "Scrolle nach oben oder unten",
     "scrollProgress": "{height} px erfasst · weiterscrollen",
     "scrollLost": "Zu schnell. Scrolle etwas zurück"
   },

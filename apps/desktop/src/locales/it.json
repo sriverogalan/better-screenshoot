@@ -433,9 +433,9 @@
     "stop": "Ferma",
     "done": "Fine",
     "finishing": "Salvataggio…",
-    "scrollHint": "Scorri dentro la cornice",
+    "scrollHint": "Scorri la pagina, su o giù",
     "scrollProgress": "{height} px catturati · continua",
-    "scrollLost": "Troppo veloce. Torna un po’ su"
+    "scrollLost": "Troppo veloce. Torna un po’ indietro"
   },
   "thumbnail": {
     "copy": "Copia",
