@@ -19,7 +19,7 @@ Everything about how Zashot works, how to work on it, and why it is the way it i
 ## Releases
 
 - [signing.md](signing.md): the release signing certificate, why it never changes, and what a release checks.
-- [release-notes/](release-notes/): what changed in each version, one file per version. The release workflow reads it.
+- [release-notes/](release-notes/): what changed in each version, one file per version, with a folder per translation. The release workflow reads the English one and the app shows them all after an update.
 - [release-install-notes.md](release-install-notes.md): the install guide added to every GitHub release.
 
 ## Assets

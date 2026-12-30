@@ -65,7 +65,7 @@ Releases are built by GitHub Actions from a `v*` tag on `main`. See [docs/branch
 - Bump the version only in the root `package.json`. `pnpm sync-version` and CI update the rest.
 - Every UI string goes into all six files in `apps/desktop/src/locales/` (and `apps/desktop/src-tauri/locales/` for the tray). `pnpm lint` fails when keys differ. See [docs/i18n.md](docs/i18n.md).
 - Every fix comes with a test that fails without it.
-- Each release needs `docs/release-notes/<version>.md`, short and plain.
+- Each release needs `docs/release-notes/<version>.md`, short and plain, and its translations in `docs/release-notes/<language>/`: the app shows them after the update.
 - Record new project decisions in [docs/decisions.md](docs/decisions.md).
 
 ## Safety rules

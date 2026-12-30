@@ -153,6 +153,12 @@
       "dismissNotification": "Dismiss update notification",
       "automatic": "Check for updates automatically",
       "automaticDescription": "Asks GitHub, where new versions are published, when the app starts and once a day.",
+      "whatsNew": {
+        "dialogTitle": "What's new in Zashot {version}",
+        "title": "What's new",
+        "version": "Version {version}",
+        "close": "Continue"
+      },
       "status": {
         "checking": "Checking for updates…",
         "downloading": "Downloading update…",

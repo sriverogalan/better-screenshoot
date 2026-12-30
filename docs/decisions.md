@@ -248,3 +248,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** The repository is `sriverogalan/zashot`, and every address points to it, the updater's included. The local folders, the npm and Cargo packages and the address in the Raycast Store keep the old name.
 - **Why:** People look for the app by its name, and the videos and posts show this address.
 - **Consequences:** Never create a repository called `better-screenshoot` or `better-screenshot`. Versions up to 0.12 look for updates at those addresses and depend on GitHub's redirect.
+
+## The app says what is new after each update
+
+- **Date:** 2026-12-30
+- **Decision:** The first start after an update shows the changes in the library window, once, with those of every version the user skipped. Settings > Updates keeps the list. The text is the release notes, which now have a translation per language in `docs/release-notes/<language>/`. A first install shows nothing.
+- **Why:** The notes only appeared before updating, cut to three lines and in English, so people did not find out about new features.
+- **Consequences:** A version needs its notes in the six languages: `changelog.test.ts` fails without them. The notes travel inside the app, so reading them needs no network. Versions before 0.12.0 are not translated and are not listed. The version that ran before is in the `last-version` file of the data folder.

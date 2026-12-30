@@ -12,6 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "main" }) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(), emit: vi.fn() }));
 vi.mock("../lib/tauri", () => ({
+  takeUpdatedFrom: vi.fn(async () => null),
   getSettings: vi.fn(async () => DEFAULT_SETTINGS),
   updateSettings: vi.fn(),
 }));

@@ -266,6 +266,7 @@ pub fn run() {
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
             shortcuts::take_start_route,
+            startup_window::take_updated_from,
             shortcuts::get_hotkey_failures,
             tray::update_tray_tooltip,
             update_guard::prepare_update,

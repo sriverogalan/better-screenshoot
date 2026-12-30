@@ -7,6 +7,7 @@
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
 
@@ -19,6 +20,14 @@ pub const LOGIN_ITEM: &str = "Better Screenshoot";
 const LAST_VERSION_FILE: &str = "last-version";
 
 static NOTICE_PENDING: AtomicBool = AtomicBool::new(false);
+/// The version that ran before the update that has just happened, until the library shows
+/// what is new. A first install has none.
+static UPDATED_FROM: Mutex<Option<String>> = Mutex::new(None);
+
+#[tauri::command]
+pub fn take_updated_from() -> Option<String> {
+    UPDATED_FROM.lock().ok()?.take()
+}
 
 /// Something at start told the user about their data or settings, and the window
 /// is where they can look into it.
@@ -53,10 +62,15 @@ pub fn shows_library(start: Start, capture_allowed: impl FnOnce() -> bool) -> bo
         || !capture_allowed()
 }
 
-/// Writes down this version and says whether a different one, or none, ran before.
-fn first_run_of_version(marker: &Path, version: &str) -> bool {
-    let previous = fs::read_to_string(marker).ok();
-    let new_version = previous.as_deref().map(str::trim) != Some(version);
+#[derive(Debug, PartialEq, Eq)]
+struct FirstRun {
+    previous: Option<String>,
+}
+
+/// Writes down this version. `None` if it is the one that ran last.
+fn first_run_of_version(marker: &Path, version: &str) -> Option<FirstRun> {
+    let previous = fs::read_to_string(marker).ok().map(|text| text.trim().to_string());
+    let new_version = previous.as_deref() != Some(version);
     if new_version {
         if let Some(dir) = marker.parent() {
             let _ = fs::create_dir_all(dir);
@@ -65,18 +79,22 @@ fn first_run_of_version(marker: &Path, version: &str) -> bool {
             crate::app_warn!("the version that ran was not written down: {error}");
         }
     }
-    new_version
+    new_version.then_some(FirstRun { previous })
 }
 
 /// Shows the library unless the app started at login, or to take a capture, and has nothing
 /// to say.
 pub fn present_at_start(app: &AppHandle, for_capture: bool) {
     let version = app.package_info().version.to_string();
-    let new_version = app
+    let first_run = app
         .path()
         .app_data_dir()
         .map(|dir| first_run_of_version(&dir.join(LAST_VERSION_FILE), &version))
-        .unwrap_or(true);
+        .unwrap_or(Some(FirstRun { previous: None }));
+    let new_version = first_run.is_some();
+    if let Ok(mut updated_from) = UPDATED_FROM.lock() {
+        *updated_from = first_run.and_then(|run| run.previous);
+    }
     let setup_finished = app
         .state::<crate::state::AppState>()
         .settings
@@ -173,10 +191,11 @@ mod tests {
     fn the_first_start_of_each_version_is_noticed_once() {
         let dir = std::env::temp_dir().join(format!("bs-version-{}", uuid::Uuid::new_v4()));
         let marker = dir.join(LAST_VERSION_FILE);
-        assert!(first_run_of_version(&marker, "0.9.3"), "nothing ran before");
-        assert!(!first_run_of_version(&marker, "0.9.3"));
-        assert!(first_run_of_version(&marker, "0.9.4"));
-        assert!(!first_run_of_version(&marker, "0.9.4"));
+        let from = |previous: Option<&str>| Some(FirstRun { previous: previous.map(Into::into) });
+        assert_eq!(first_run_of_version(&marker, "0.9.3"), from(None), "nothing ran before");
+        assert_eq!(first_run_of_version(&marker, "0.9.3"), None);
+        assert_eq!(first_run_of_version(&marker, "0.9.4"), from(Some("0.9.3")));
+        assert_eq!(first_run_of_version(&marker, "0.9.4"), None);
         fs::remove_dir_all(&dir).unwrap();
     }
 }

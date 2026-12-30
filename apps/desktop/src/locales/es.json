@@ -153,6 +153,12 @@
       "dismissNotification": "Descartar notificación de actualización",
       "automatic": "Buscar actualizaciones automáticamente",
       "automaticDescription": "Consulta GitHub, donde se publican las versiones nuevas, al iniciarse y una vez al día.",
+      "whatsNew": {
+        "dialogTitle": "Novedades de Zashot {version}",
+        "title": "Novedades",
+        "version": "Versión {version}",
+        "close": "Continuar"
+      },
       "status": {
         "checking": "Buscando actualizaciones…",
         "downloading": "Descargando actualización…",
