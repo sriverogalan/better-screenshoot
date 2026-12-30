@@ -12,6 +12,7 @@ mod display_geometry;
 mod editor;
 mod errors;
 mod floating_window;
+mod homebrew_record;
 mod instance_forward;
 mod native;
 mod notice;
