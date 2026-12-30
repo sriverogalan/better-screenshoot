@@ -1,4 +1,5 @@
 mod app_log;
+mod bundle_name;
 mod capture_prep;
 mod capture_session;
 mod clipboard;
@@ -63,16 +64,21 @@ pub(crate) fn hand_focus_back(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    bundle_name::close_old_app();
     instance_forward::forward_to_primary_instance();
+    bundle_name::settle();
 
     let app_state = AppState::new();
 
     let mut app = tauri::Builder::default()
         .manage(app_state)
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            Some(vec![startup_window::AUTOSTART_ARG]),
-        ))
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .app_name(startup_window::LOGIN_ITEM)
+                .macos_launcher(MacosLauncher::LaunchAgent)
+                .arg(startup_window::AUTOSTART_ARG)
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
@@ -260,6 +266,7 @@ pub fn run() {
             shortcuts::handle_capture_action,
             shortcuts::open_main_route,
             shortcuts::take_start_route,
+            startup_window::take_updated_from,
             shortcuts::get_hotkey_failures,
             tray::update_tray_tooltip,
             update_guard::prepare_update,

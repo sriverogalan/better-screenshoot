@@ -104,7 +104,7 @@ jobs:
         with:
           projectPath: apps/desktop
           tagName: ${{ github.ref_name }}
-          releaseName: 'Better Screenshoot ${{ github.ref_name }}'
+          releaseName: 'Zashot ${{ github.ref_name }}'
           releaseBody: ${{ steps.notes.outputs.body }}
           # Published below, once the signature is checked.
           releaseDraft: true
@@ -150,13 +150,13 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          # Tauri bundles the DMG using the productName with spaces replaced by dots,
-          # e.g. "Better Screenshoot" -> Better.Screenshoot_<version>_aarch64.dmg
-          DMG_URL_ARM="https://github.com/sriverogalan/better-screenshoot/releases/download/${GITHUB_REF_NAME}/Better.Screenshoot_${VERSION}_aarch64.dmg"
+          # Tauri names the DMG after productName.
+          DMG_URL_ARM="https://github.com/sriverogalan/zashot/releases/download/${GITHUB_REF_NAME}/Zashot_${VERSION}_aarch64.dmg"
           curl -fL -o "$RUNNER_TEMP/release-arm.dmg" "$DMG_URL_ARM"
           SHA256_ARM=$(shasum -a 256 "$RUNNER_TEMP/release-arm.dmg" | awk '{print $1}')
 
           GH_TOKEN="$TAP_TOKEN" gh api repos/sriverogalan/homebrew-tap/dispatches \
             -f event_type=update-cask \
+            -f "client_payload[app]=Zashot" \
             -f "client_payload[version]=${VERSION}" \
             -f "client_payload[sha256_arm]=${SHA256_ARM}"

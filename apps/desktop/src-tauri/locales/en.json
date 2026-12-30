@@ -1,6 +1,6 @@
 {
   "tray": {
-    "tooltip": "Better Screenshoot"
+    "tooltip": "Zashot"
   },
   "startup": {
     "restoreTitle": "Your history and settings are missing",
@@ -9,11 +9,11 @@
     "restoreDecline": "Start Without It",
     "restoreFailedTitle": "Your data could not be restored",
     "restoreFailedMessage": "Your history and settings are missing, and the copy could not be put back. The copy is still in the folder “Better Screenshoot Backups” in Library > Application Support.",
-    "readOnlyTitle": "Better Screenshoot can't save its data",
+    "readOnlyTitle": "Zashot can't save its data",
     "readOnlyMessage": "macOS does not let the app write to its data folder. You can keep using it, but changes to your settings and history may be lost when you quit.",
     "settingsTitle": "Your settings could not be read",
-    "settingsMessage": "Better Screenshoot started with the default settings. Your old file was kept as “settings.unreadable.json”.",
-    "failedTitle": "Better Screenshoot could not start",
+    "settingsMessage": "Zashot started with the default settings. Your old file was kept as “settings.unreadable.json”.",
+    "failedTitle": "Zashot could not start",
     "failedMessage": "Open it again. If this keeps happening, reinstall the app: your history and settings are kept."
   }
 }

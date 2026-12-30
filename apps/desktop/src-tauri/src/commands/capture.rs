@@ -35,7 +35,7 @@ pub struct SavedCapture {
     pub fresh: bool,
 }
 
-/// A path in the library, `{save_directory}/YYYY-MM-DD/BetterScreenshoot-HHMMSS.{ext}`,
+/// A path in the library, `{save_directory}/YYYY-MM-DD/Zashot-HHMMSS.{ext}`,
 /// that no file uses yet, and the moment it stands for.
 pub(crate) fn library_file_path(
     save_directory: &str,
@@ -54,12 +54,12 @@ fn library_day_dir(save_directory: &str, now: chrono::DateTime<Local>) -> Result
 
 fn unique_path(dir: &Path, now: chrono::DateTime<Local>, extension: &str) -> PathBuf {
     let stamp = now.format("%H%M%S").to_string();
-    let primary = dir.join(format!("BetterScreenshoot-{stamp}.{extension}"));
+    let primary = dir.join(format!("Zashot-{stamp}.{extension}"));
     if !primary.exists() {
         return primary;
     }
     let suffix = &Uuid::new_v4().to_string()[..6];
-    dir.join(format!("BetterScreenshoot-{stamp}-{suffix}.{extension}"))
+    dir.join(format!("Zashot-{stamp}-{suffix}.{extension}"))
 }
 
 /// Working files: captures the user chose not to keep, and pinned images.
@@ -450,10 +450,7 @@ fn encode_for<'a>(path: &Path, png: &'a [u8]) -> Result<std::borrow::Cow<'a, [u8
 #[tauri::command]
 pub async fn export_edited_image(app: AppHandle, request: Request<'_>) -> Result<bool, String> {
     let png = body_bytes(&request)?;
-    let name = format!(
-        "BetterScreenshoot {}",
-        Local::now().format("%Y-%m-%d %H.%M.%S")
-    );
+    let name = format!("Zashot {}", Local::now().format("%Y-%m-%d %H.%M.%S"));
     let mut dialog = rfd::AsyncFileDialog::new()
         .add_filter("PNG", &["png"])
         .add_filter("JPEG", &["jpg", "jpeg"])
@@ -532,7 +529,7 @@ mod tests {
     fn two_captures_in_the_same_second_do_not_collide() {
         let root = temp_dir();
         let first = unique_path(&root, moment(), "png");
-        assert!(first.ends_with("BetterScreenshoot-143052.png"));
+        assert!(first.ends_with("Zashot-143052.png"));
         std::fs::write(&first, b"x").unwrap();
         assert_ne!(first, unique_path(&root, moment(), "png"));
         let _ = std::fs::remove_dir_all(&root);

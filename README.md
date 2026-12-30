@@ -1,32 +1,34 @@
 <div align="center">
 
-<img src="docs/assets/icon.png" width="112" height="112" alt="Better Screenshoot icon">
+<img src="docs/assets/icon.png" width="112" height="112" alt="Zashot icon">
 
-# Better Screenshoot
+# Zashot
 
 **Screenshots for your Mac, with an editor and a history built in.**
 
 Capture a region, a window, a long page or a GIF from the menu bar.<br>
 Mark it up, copy it, and find it again later. Free, and the code is public.
 
-[![Latest version](https://img.shields.io/github/v/release/sriverogalan/better-screenshoot?style=flat-square&label=version&color=1F4E79)](https://github.com/sriverogalan/better-screenshoot/releases/latest)
+[![Latest version](https://img.shields.io/github/v/release/sriverogalan/zashot?style=flat-square&label=version&color=1F4E79)](https://github.com/sriverogalan/zashot/releases/latest)
 [![macOS 12 or later](https://img.shields.io/badge/macOS-12%2B-1F4E79?style=flat-square&logo=apple&logoColor=white)](#install)
 [![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-only-1F4E79?style=flat-square)](#install)
 [![PolyForm Shield license](https://img.shields.io/badge/license-PolyForm%20Shield-E8B931?style=flat-square)](LICENSE)
 
 [Install](#install) · [Features](#features) · [Shortcuts](#shortcuts) · [Privacy](#privacy) · [Help](#help) · [Development](#development)
 
-https://github.com/user-attachments/assets/b4c5fdd7-bba5-45f4-b534-e1c64cf5284d
+https://github.com/user-attachments/assets/384bc2d8-7f5a-432f-94c4-6537293092e4
 
 </div>
 
 ## Install
 
 ```sh
-brew install --cask sriverogalan/tap/better-screenshoot
+brew install --cask sriverogalan/tap/zashot
 ```
 
 Open the app and it stays in your menu bar. The first time, it helps you allow **Screen Recording**, the permission macOS asks for to capture the screen.
+
+It was called Better Screenshoot before: it is the same app, and it keeps your history and settings.
 
 You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no Intel build.
 
@@ -35,11 +37,11 @@ You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no 
 
 <br>
 
-1. Download the DMG from the [latest release](https://github.com/sriverogalan/better-screenshoot/releases/latest) and drag the app to Applications.
+1. Download the DMG from the [latest release](https://github.com/sriverogalan/zashot/releases/latest) and drag the app to Applications.
 2. The app is not signed with an Apple Developer certificate, so macOS blocks a direct download. Run this once:
 
 ```sh
-xattr -cr "/Applications/Better Screenshoot.app"
+xattr -cr "/Applications/Zashot.app"
 ```
 
 Homebrew does this step for you.
@@ -52,7 +54,7 @@ Homebrew does this step for you.
 <br>
 
 ```sh
-brew uninstall --cask better-screenshoot
+brew uninstall --cask zashot
 ```
 
 Your captures stay in your folder. To remove your history and settings too, see [where they are](#help).
@@ -148,7 +150,7 @@ Change them in **Settings → Shortcuts**. The **Editor** tab has the ones for t
 
 <br>
 
-Open **System Settings → Privacy & Security → Screen Recording** and turn on Better Screenshoot. If the app was already open, restart it.
+Open **System Settings → Privacy & Security → Screen Recording** and turn on Zashot. If the app was already open, restart it.
 
 </details>
 
@@ -194,7 +196,7 @@ To remove everything, delete both folders.
 
 </details>
 
-Something else? [Open an issue](https://github.com/sriverogalan/better-screenshoot/issues/new/choose) and include your macOS version, how many displays you use, and whether the app replaces the macOS captures.
+Something else? [Open an issue](https://github.com/sriverogalan/zashot/issues/new/choose) and include your macOS version, how many displays you use, and whether the app replaces the macOS captures.
 
 ## Development
 

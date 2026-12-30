@@ -234,3 +234,24 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** A capture can be only copied and saved, without a thumbnail or the editor. A short message says which of the two happened. If the settings do neither, the thumbnail appears anyway; if copying or saving fails, the editor opens, as with the other choices.
 - **Why:** People who capture many times in a row do not want a window each time. But a capture that is not shown, copied or saved would be gone without a word.
 - **Consequences:** `shown_in` in `commands/capture.rs` decides it for stills, scrolling captures and GIFs. The thumbnail stays the default.
+
+## The app is called Zashot
+
+- **Date:** 2026-12-29. Replaces the name in every earlier entry.
+- **Decision:** Better Screenshoot becomes Zashot, from "¡zas!" and "screenshot", in the app, the DMG, the cask, the Raycast extension and the documents. What installed copies depend on keeps the old name: the bundle identifier, the certificate, the updater key, the program inside the bundle, the `betterscreenshoot://` links, the database, the folder of the copies and the login item.
+- **Why:** The old name read as a misspelling, a search for it showed guides and other apps, and it was easy to confuse with BetterShot, a similar and better known app. Few people had installed it, so changing it was cheap.
+- **Consequences:** `scripts/app-name.test.mjs` fails if one of the kept names changes. The updater keeps the file it replaces, so the first start renames `Better Screenshoot.app` to `Zashot.app`; from the DMG it closes the old app and moves it to the Trash (`bundle_name.rs`). It only touches an app with the same identifier and no newer version, and leaves the ones Homebrew installed, because `brew upgrade` makes the change and fails if it is already done. The tap renames the cask with `cask_renames.json`, and the release tells it the name of the app. Captures already in `Pictures/BetterScreenshoot` stay there. The Raycast extension keeps its address in the Store. Never reuse the old cask name.
+
+## The GitHub repository is called zashot
+
+- **Date:** 2026-12-29. Replaces "The GitHub repository goes back to better-screenshoot".
+- **Decision:** The repository is `sriverogalan/zashot`, and every address points to it, the updater's included. The local folders, the npm and Cargo packages and the address in the Raycast Store keep the old name.
+- **Why:** People look for the app by its name, and the videos and posts show this address.
+- **Consequences:** Never create a repository called `better-screenshoot` or `better-screenshot`. Versions up to 0.12 look for updates at those addresses and depend on GitHub's redirect.
+
+## The app says what is new after each update
+
+- **Date:** 2026-12-30
+- **Decision:** The first start after an update shows the changes in the library window, once, with those of every version the user skipped. Settings > Updates keeps the list. The text is the release notes, which now have a translation per language in `docs/release-notes/<language>/`. A first install shows nothing.
+- **Why:** The notes only appeared before updating, cut to three lines and in English, so people did not find out about new features.
+- **Consequences:** A version needs its notes in the six languages: `changelog.test.ts` fails without them. The notes travel inside the app, so reading them needs no network. Versions before 0.12.0 are not translated and are not listed. The version that ran before is in the `last-version` file of the data folder.

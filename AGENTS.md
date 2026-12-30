@@ -1,8 +1,10 @@
-# Better Screenshoot: guide for agents and contributors
+# Zashot: guide for agents and contributors
 
 ## What it is
 
 A free, source-available (PolyForm Shield) menu bar screenshot app for macOS 12+ on Apple Silicon. Capture a region, a screen, a window, a scrolling page or a short GIF, annotate it in the built-in editor, and copy or save it. Captures go to a folder the user picks, in `YYYY-MM-DD` subfolders, with a searchable local history.
+
+It was called Better Screenshoot until 0.12. The identifier, the links and other things installed copies depend on keep that name on purpose: see the entry about the name in [docs/decisions.md](docs/decisions.md).
 
 ## What it is not
 
@@ -63,7 +65,7 @@ Releases are built by GitHub Actions from a `v*` tag on `main`. See [docs/branch
 - Bump the version only in the root `package.json`. `pnpm sync-version` and CI update the rest.
 - Every UI string goes into all six files in `apps/desktop/src/locales/` (and `apps/desktop/src-tauri/locales/` for the tray). `pnpm lint` fails when keys differ. See [docs/i18n.md](docs/i18n.md).
 - Every fix comes with a test that fails without it.
-- Each release needs `docs/release-notes/<version>.md`, short and plain.
+- Each release needs `docs/release-notes/<version>.md`, short and plain, and its translations in `docs/release-notes/<language>/`: the app shows them after the update.
 - Record new project decisions in [docs/decisions.md](docs/decisions.md).
 
 ## Safety rules

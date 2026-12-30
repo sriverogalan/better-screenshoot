@@ -116,7 +116,7 @@ pub async fn pin_capture(app: AppHandle, file_path: String) -> Result<(), String
     );
 
     let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
-        .title("Better Screenshoot")
+        .title("Zashot")
         .inner_size(logical_width, logical_height)
         .decorations(false)
         .transparent(true)

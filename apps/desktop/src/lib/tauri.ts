@@ -135,6 +135,11 @@ export async function takeStartRoute(): Promise<string | null> {
   return invoke("take_start_route");
 }
 
+/** The version that ran before this one, only the first time it is asked after an update. */
+export async function takeUpdatedFrom(): Promise<string | null> {
+  return invoke("take_updated_from");
+}
+
 export async function openCaptureInEditor(captureId: string): Promise<void> {
   return invoke("open_capture_in_editor", { captureId });
 }

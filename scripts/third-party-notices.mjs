@@ -134,8 +134,8 @@ function notices() {
   return `${[
     "THIRD-PARTY NOTICES",
     "",
-    "Better Screenshoot includes the work below. Each one keeps its own licence, and the",
-    "licence of Better Screenshoot does not change it. The texts follow the lists. The source",
+    "Zashot includes the work below. Each one keeps its own licence, and the",
+    "licence of Zashot does not change it. The texts follow the lists. The source",
     "of every package, also those under MPL-2.0, is at the address next to it.",
     "",
     `This file is generated: ${REGENERATE}`,

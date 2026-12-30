@@ -1,10 +1,11 @@
-# Better Screenshoot Changelog
+# Zashot Changelog
 
 ## [Copy Text and Repeat Last Region] - {PR_MERGE_DATE}
 
+- Better Screenshoot is now called Zashot. Both names of the app work with these commands
 - Copy the text or the QR code of a region, without saving a capture
 - Capture the last region again without selecting it
-- Both need version 0.12.1 of the app or later
+- Both need version 0.13.0 of the app or later
 
 ## [New Commands and Install Guide] - {PR_MERGE_DATE}
 

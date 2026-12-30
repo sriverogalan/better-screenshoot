@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -127,10 +128,19 @@ pub struct AppSettings {
     pub region_selector: RegionSelector,
 }
 
+/// Whoever already has captures in the folder of the old name keeps using it.
+fn default_library(pictures: &Path) -> PathBuf {
+    let old = pictures.join("BetterScreenshoot");
+    if old.is_dir() {
+        return old;
+    }
+    pictures.join("Zashot")
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         let save_directory = dirs::picture_dir()
-            .map(|p| p.join("BetterScreenshoot"))
+            .map(|pictures| default_library(&pictures))
             .and_then(|p| p.to_str().map(String::from))
             .unwrap_or_else(|| ".".into());
 
@@ -271,6 +281,18 @@ pub fn save_settings(app: &AppHandle, state: &AppState) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_library_from_before_the_rename_stays_where_it_is() {
+        let pictures = std::env::temp_dir().join(format!("zashot-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&pictures).unwrap();
+        assert_eq!(default_library(&pictures), pictures.join("Zashot"));
+
+        let old = pictures.join("BetterScreenshoot");
+        std::fs::create_dir(&old).unwrap();
+        assert_eq!(default_library(&pictures), old);
+        std::fs::remove_dir_all(&pictures).unwrap();
+    }
 
     // --- 8.3: onboarding_completed deserializes to false when absent ---
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO="${GITHUB_REPO:-sriverogalan/better-screenshoot}"
+REPO="${GITHUB_REPO:-sriverogalan/zashot}"
 # The updater key the app trusts (see docs/signing.md). Never the old copy in .tauri/.
 KEY_PATH="${TAURI_SIGNING_PRIVATE_KEY_PATH:-$HOME/.tauri/better-screenshoot.key}"
 KEY_PASSWORD_FILE="$HOME/.better-screenshoot-signing/updater/password.txt"
@@ -137,7 +137,7 @@ pnpm install
 # Sign a small file and compare the key ID in the signature with tauri.conf.json, so a
 # wrong key stops here and not in every installed app. The key itself is never printed.
 KEY_CHECK_DIR="$(mktemp -d)"
-echo "Better Screenshoot updater key check" > "$KEY_CHECK_DIR/check"
+echo "Zashot updater key check" > "$KEY_CHECK_DIR/check"
 if ! (env -u TAURI_SIGNING_PRIVATE_KEY pnpm --silent --filter @better-screenshoot/desktop \
   tauri signer sign -f "$KEY_PATH" "$KEY_CHECK_DIR/check" >/dev/null); then
   rm -rf "$KEY_CHECK_DIR"
@@ -181,7 +181,7 @@ fi
 rm -rf "$STAGING"
 mkdir -p "$STAGING"
 
-echo "Building Better Screenshoot $TAG for: ${TARGETS[*]}"
+echo "Building Zashot $TAG for: ${TARGETS[*]}"
 
 LATEST_ARGS=()
 SHA256_ARM64=""
@@ -215,9 +215,9 @@ for target in "${TARGETS[@]}"; do
       ;;
   esac
 
-  staged_tarball="$STAGING/Better-Screenshoot_${VERSION}_${suffix}.app.tar.gz"
-  staged_sig="$STAGING/Better-Screenshoot_${VERSION}_${suffix}.app.tar.gz.sig"
-  staged_dmg="$STAGING/Better-Screenshoot_${VERSION}_${suffix}.dmg"
+  staged_tarball="$STAGING/Zashot_${VERSION}_${suffix}.app.tar.gz"
+  staged_sig="$STAGING/Zashot_${VERSION}_${suffix}.app.tar.gz.sig"
+  staged_dmg="$STAGING/Zashot_${VERSION}_${suffix}.dmg"
 
   cp "$tarball" "$staged_tarball"
   cp "$sig_file" "$staged_sig"
@@ -233,7 +233,7 @@ for target in "${TARGETS[@]}"; do
 done
 
 echo ""
-echo "━━━ Cask bump — homebrew-better-screenshoot/Casks/better-screenshoot.rb ━━━"
+echo "━━━ Cask bump — homebrew-tap/Casks/zashot.rb ━━━"
 echo "  version \"$VERSION\""
 [[ -n "$SHA256_ARM64" ]] && echo "  on_arm   → sha256 \"$SHA256_ARM64\"" || echo "  WARNING: SHA256 not computed for arm64 (arch not built)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -243,7 +243,7 @@ LATEST_JSON="$STAGING/latest.json"
 node "$ROOT/scripts/generate-latest-json.mjs" "$LATEST_JSON" "$VERSION" "$PUB_DATE" "${LATEST_ARGS[@]}"
 node "$ROOT/scripts/release-notes.mjs" set-latest "$LATEST_JSON" "$VERSION"
 
-RELEASE_ARGS=(release create "$TAG" --repo "$REPO" --title "Better Screenshoot $TAG")
+RELEASE_ARGS=(release create "$TAG" --repo "$REPO" --title "Zashot $TAG")
 if [[ "$DRAFT" == true ]]; then
   RELEASE_ARGS+=(--draft)
 fi

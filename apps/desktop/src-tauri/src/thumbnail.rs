@@ -96,7 +96,7 @@ pub async fn present(app: &AppHandle, capture: &SavedCapture, expires: bool) -> 
     });
 
     let window = match WebviewWindowBuilder::new(app, &label, WebviewUrl::App("/thumbnail".into()))
-        .title("Better Screenshoot")
+        .title("Zashot")
         .inner_size(SIZE.0, SIZE.1)
         .decorations(false)
         .transparent(true)

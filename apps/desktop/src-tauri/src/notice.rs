@@ -145,7 +145,7 @@ fn open(app: &AppHandle, notice: Notice) -> Result<(), String> {
     let label = format!("notice-{}", &Uuid::new_v4().to_string()[..8]);
     *current() = Some(Current::new(label.clone(), notice));
     let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("/notice".into()))
-        .title("Better Screenshoot")
+        .title("Zashot")
         .inner_size(SIZE.0, SIZE.1)
         .decorations(false)
         .transparent(true)
