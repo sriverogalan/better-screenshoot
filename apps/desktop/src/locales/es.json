@@ -433,9 +433,9 @@
     "stop": "Detener",
     "done": "Listo",
     "finishing": "Guardando…",
-    "scrollHint": "Baja por la página del marco",
-    "scrollProgress": "{height} px capturados · sigue bajando",
-    "scrollLost": "Demasiado rápido. Sube un poco"
+    "scrollHint": "Desplaza la página, arriba o abajo",
+    "scrollProgress": "{height} px capturados · sigue",
+    "scrollLost": "Demasiado rápido. Vuelve un poco atrás"
   },
   "thumbnail": {
     "copy": "Copiar",

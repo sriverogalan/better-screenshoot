@@ -17,6 +17,12 @@
 //! from the frame that showed it best: away from the edges, where sticky bars are and
 //! content is still being painted, and the later the better.
 
+//!
+//! The page grows at either end, so a capture can start at the bottom and go up.
+
+use std::collections::VecDeque;
+use std::ops::Range;
+
 use image::RgbaImage;
 
 /// Columns in a row signature. Enough to tell body text apart without being exact.
@@ -58,9 +64,9 @@ type Signature = [f32; COLUMNS];
 /// What happened to the frame handed to [`ScrollStitcher::push`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PushOutcome {
-    /// Rows were appended; the value is how many rows the content moved.
+    /// The page grew by this many rows, at the end or at the start.
     Appended(usize),
-    /// The frame adds nothing new (the page did not scroll, or scrolled back up).
+    /// The frame adds nothing new (the page did not scroll, or went back over what is there).
     Duplicate,
     /// The frame shares no usable overlap with the last one: it scrolled too far at once.
     NoOverlap,
@@ -72,13 +78,25 @@ pub enum PushOutcome {
 pub struct ScrollStitcher {
     width: u32,
     frame_height: usize,
-    /// The page so far, RGBA.
-    pixels: Vec<u8>,
+    /// The rows of the page so far, RGBA. In pieces, so it can also grow at the start.
+    rows: VecDeque<Box<[u8]>>,
     /// How well each row of the page was seen; see [`ScrollStitcher::place`].
-    seen: Vec<u32>,
+    seen: VecDeque<u32>,
+    /// Where `rows` starts. Row 0 is the top of the first frame, so never above 0.
+    top: isize,
     /// Row of the page at the top of the last placed frame.
     position: isize,
     last: Vec<Signature>,
+    /// Whether the last move was up.
+    upwards: bool,
+    /// The part of the page with something in it up to its ends; see
+    /// [`ScrollStitcher::whole_page`].
+    solid: Range<isize>,
+    /// Rows that stay at the top and at the bottom of the last frame that moved.
+    bars: (Vec<u8>, Vec<u8>),
+    /// The fewest rows that stayed there in any move. Empty rows of the page next to a bar
+    /// look like part of it, so one move alone says too many.
+    bar_rows: (usize, usize),
     /// How far the last placed frame moved. `None` once a frame could not be placed.
     speed: Option<isize>,
     advanced: bool,
@@ -94,9 +112,14 @@ impl ScrollStitcher {
             seen: (0..frame_height)
                 .map(|row| view_quality(row, frame_height))
                 .collect(),
-            pixels: first.into_raw(),
+            rows: split_rows(&first).map(Box::from).collect(),
+            top: 0,
             position: 0,
             last,
+            upwards: false,
+            solid: 0..frame_height as isize,
+            bars: (Vec::new(), Vec::new()),
+            bar_rows: (frame_height / 2, frame_height / 2),
             speed: None,
             advanced: false,
         }
@@ -111,7 +134,7 @@ impl ScrollStitcher {
         self.seen.len() as u32
     }
 
-    /// Row of the page at the top of the last placed frame. Negative above the start.
+    /// Row of the page at the top of the last placed frame. Negative above the first one.
     pub fn position(&self) -> isize {
         self.position
     }
@@ -133,7 +156,7 @@ impl ScrollStitcher {
             Vote::Still => 0,
             Vote::Unclear(ballot) => match past_blank(&self.last, &next) {
                 Some(rows) => rows,
-                None => match ballot.settle(find_shift(&self.last, &next), speed) {
+                None => match ballot.settle(find_move(&self.last, &next, self.upwards), speed) {
                     Shift::Down(rows) => rows as isize,
                     Shift::Up(rows) => -(rows as isize),
                     Shift::Repainted => 0,
@@ -150,14 +173,22 @@ impl ScrollStitcher {
             },
         };
 
-        let end = self.position + shift + self.frame_height as isize;
-        let added = (end - self.seen.len() as isize).max(0) as usize;
+        let start = self.position + shift;
+        let (over, under) = (
+            (self.top - start).max(0) as usize,
+            (start + self.frame_height as isize - self.end()).max(0) as usize,
+        );
+        // A frame is as tall as the first one, so it never passes both ends.
+        let added = over + under;
         if self.seen.len() + added > MAX_STITCHED_HEIGHT as usize {
             return PushOutcome::Full;
         }
         self.speed = Some(shift);
-        self.position += shift;
-        self.place(frame, &next, shift);
+        self.position = start;
+        if shift != 0 {
+            self.upwards = shift < 0;
+        }
+        self.place(frame, &next, shift, over);
         self.last = next;
         if added == 0 {
             return PushOutcome::Duplicate;
@@ -166,11 +197,16 @@ impl ScrollStitcher {
         PushOutcome::Appended(added)
     }
 
+    /// The row after the last one.
+    fn end(&self) -> isize {
+        self.top + self.seen.len() as isize
+    }
+
     /// Writes the rows of `frame` that show the page at least as well as what is there. A
     /// row is seen best away from the edges of the view. In a sticky bar, or while it is
-    /// not painted, it is not seen at all, and only fills what was never seen.
-    fn place(&mut self, frame: &RgbaImage, next: &[Signature], shift: isize) {
-        let stride = self.width as usize * 4;
+    /// not painted, it is not seen at all, and only fills what was never seen. The first
+    /// `over` rows are above everything there is.
+    fn place(&mut self, frame: &RgbaImage, next: &[Signature], shift: isize, over: usize) {
         let height = self.frame_height;
         let (header, footer) = if shift != 0 {
             (
@@ -180,9 +216,14 @@ impl ScrollStitcher {
         } else {
             (0, 0)
         };
-        // The last frame may have left its sticky bar at the end of the page.
-        for row in height - footer..height {
-            let at = self.position - shift + row as isize;
+        // The last frame may have left its sticky bar at the end the page grows from.
+        let left = match shift {
+            1.. => height - footer..height,
+            0 => 0..0,
+            _ => 0..header,
+        };
+        for row in left {
+            let at = self.position - shift + row as isize - self.top;
             if let Some(seen) = usize::try_from(at)
                 .ok()
                 .and_then(|at| self.seen.get_mut(at))
@@ -192,33 +233,111 @@ impl ScrollStitcher {
                 }
             }
         }
+
         let blank = unpainted_rows(next);
-        for (row, pixels) in frame.as_raw().chunks_exact(stride).enumerate() {
-            let Ok(at) = usize::try_from(self.position + row as isize) else {
-                // Above where the capture started.
-                continue;
-            };
-            let mut quality = view_quality(row, height);
+        let quality = |row: usize| {
             if row < header || row >= height - footer {
-                quality = COVERED;
-            } else if blank[row] && quality < view_quality(height / 2, height) {
+                COVERED
+            } else if blank[row] && view_quality(row, height) < view_quality(height / 2, height) {
                 // Only near the edges: what is still blank further in, is blank.
-                quality = BLANK;
+                BLANK
+            } else {
+                view_quality(row, height)
             }
+        };
+        let rows: Vec<&[u8]> = split_rows(frame).collect();
+        for row in (0..over).rev() {
+            self.rows.push_front(rows[row].into());
+            self.seen.push_front(quality(row));
+        }
+        self.top -= over as isize;
+        for row in over..height {
+            let at = (self.position + row as isize - self.top) as usize;
             if at >= self.seen.len() {
-                self.pixels.extend_from_slice(pixels);
-                self.seen.push(quality);
-            } else if quality >= self.seen[at] {
-                self.pixels[at * stride..][..stride].copy_from_slice(pixels);
-                self.seen[at] = quality;
+                self.rows.push_back(rows[row].into());
+                self.seen.push_back(quality(row));
+            } else if quality(row) >= self.seen[at] {
+                self.rows[at].copy_from_slice(rows[row]);
+                self.seen[at] = quality(row);
             }
+        }
+
+        if shift != 0 {
+            self.bars = (rows[..header].concat(), rows[height - footer..].concat());
+            self.bar_rows = (self.bar_rows.0.min(header), self.bar_rows.1.min(footer));
+        }
+        let (header, footer) = self.bar_rows;
+        let view = self.position..self.position + height as isize;
+        let new = (self.solid.start - view.start).max(0) as usize;
+        if new > 0 && !is_empty(&next[header..(header + new).min(height)]) {
+            self.solid.start = view.start;
+        }
+        let new = (view.end - self.solid.end).max(0) as usize;
+        let last = height - footer;
+        if new > 0 && !is_empty(&next[last.saturating_sub(new)..last]) {
+            self.solid.end = view.end;
         }
     }
 
-    pub fn into_image(self) -> RgbaImage {
-        RgbaImage::from_raw(self.width, self.seen.len() as u32, self.pixels)
+    /// The page without what only showed while it bounced. At its ends macOS lets a page go
+    /// a little further, over nothing, and brings it back. So an empty end stays only if the
+    /// last frame is still there. A few rows do not matter, and may be a line of the page.
+    fn whole_page(&self) -> Range<isize> {
+        let view = self.position..self.position + self.frame_height as isize;
+        let few = (self.frame_height / 40) as isize;
+        let (start, end) = (
+            self.solid.start.min(view.start),
+            self.solid.end.max(view.end),
+        );
+        Range {
+            start: if start - self.top > few { start } else { self.top },
+            end: if self.end() - end > few { end } else { self.end() },
+        }
+    }
+
+    pub fn into_image(mut self) -> RgbaImage {
+        let page = self.whole_page();
+        // What bounced was painted over the bars of the frames before.
+        let (header, footer) = std::mem::take(&mut self.bars);
+        let stride = self.width as usize * 4;
+        let mut restore = |bar: &[u8], from: isize| {
+            for (row, pixels) in bar.chunks_exact(stride).enumerate() {
+                let at = (from - self.top) as usize + row;
+                if self.seen[at] <= BLANK {
+                    self.rows[at].copy_from_slice(pixels);
+                }
+            }
+        };
+        if self.position == page.start {
+            restore(&header, page.start);
+        }
+        if self.position + self.frame_height as isize == page.end {
+            restore(&footer, page.end - (footer.len() / stride) as isize);
+        }
+
+        let height = (page.end - page.start) as usize;
+        let mut pixels = Vec::with_capacity(height * stride);
+        self.rows.drain(..(page.start - self.top) as usize);
+        self.rows.truncate(height);
+        while let Some(row) = self.rows.pop_front() {
+            pixels.extend_from_slice(&row);
+        }
+        RgbaImage::from_raw(self.width, height as u32, pixels)
             .expect("rows are always added whole")
     }
+}
+
+fn split_rows(image: &RgbaImage) -> impl Iterator<Item = &[u8]> {
+    image.as_raw().chunks_exact(image.width().max(1) as usize * 4)
+}
+
+/// Whether there is nothing in these rows but paper.
+fn is_empty(rows: &[Signature]) -> bool {
+    let Some(first) = rows.first() else {
+        return true;
+    };
+    let shade = [first[0]; COLUMNS];
+    rows.iter().all(|row| max_difference(row, &shade) < DETAIL)
 }
 
 /// A sticky bar is over it.
@@ -252,6 +371,8 @@ struct Ballot {
     likely: bool,
     /// Whether every edge is where it was.
     in_place: bool,
+    /// Whether more stayed around what changed than changed, and no move explains most of it.
+    held: bool,
 }
 
 impl Ballot {
@@ -310,16 +431,20 @@ impl Ballot {
             };
         };
         let middle = self.shares.len() / 2;
-        let backed = |rows: usize| {
-            let fit = self.fits[middle + rows];
-            fit >= 0.85 || (fit >= 0.5 && self.shares[middle + rows] >= share * 0.7)
+        let backed = |index: usize| {
+            let fit = self.fits[index];
+            fit >= 0.85 || (fit >= 0.5 && self.shares[index] >= share * 0.7)
         };
         match compared {
-            Shift::Down(rows) if backed(rows) => compared,
-            Shift::Down(_) | Shift::Unknown if share < 0.25 => Shift::Unknown,
+            Shift::Down(rows) if backed(middle + rows) => compared,
+            Shift::Up(rows) if backed(middle - rows) => compared,
+            Shift::Down(_) | Shift::Up(_) | Shift::Unknown if share < 0.25 => Shift::Unknown,
+            Shift::Unknown if self.held => Shift::None,
             Shift::Unknown if !self.likely => compared,
-            Shift::Down(_) | Shift::Unknown if rival <= share * 0.8 => Shift::by(best),
-            Shift::Down(_) => Shift::Unknown,
+            Shift::Down(_) | Shift::Up(_) | Shift::Unknown if rival <= share * 0.8 => {
+                Shift::by(best)
+            }
+            Shift::Down(_) | Shift::Up(_) => Shift::Unknown,
             other => other,
         }
     }
@@ -444,7 +569,11 @@ fn vote(old: &[Signature], new: &[Signature]) -> Vote {
         .filter(|(other, _)| other.abs_diff(index) > 3)
         .map(|(_, weight)| *weight)
         .fold(0.0, f32::max);
-    let alone = share > 0.0 && others <= raw[index] * ALONE;
+    let alone = share > 0.0 && others <= raw[index] * ALONE && around < changed * 0.5;
+    // A picture that fades in can look like it moves. If more stayed around it than changed,
+    // the comparison of whole rows says.
+    ballot.held = share < 0.6 && around >= changed;
+    let stands_out = stands_out && !ballot.held;
     if alone || stands_out && ballot.likely {
         return Vote::Moved(best);
     }
@@ -501,7 +630,6 @@ fn past_blank(old: &[Signature], new: &[Signature]) -> Option<isize> {
 
 enum Shift {
     Down(usize),
-    /// Only from [`Ballot::settle`].
     Up(usize),
     None,
     /// Nothing moved, but a band that was blank has its content now.
@@ -537,8 +665,27 @@ fn max_difference(a: &Signature, b: &Signature) -> f32 {
         .fold(0.0, f32::max)
 }
 
-/// How many rows the content moved up between `old` and `new`.
-fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
+/// How far the view went, down or up, by comparing whole rows. On repeated rows both ways
+/// can fit just as well: then it goes on the way it was going, `upwards` or not.
+fn find_move(old: &[Signature], new: &[Signature], upwards: bool) -> Shift {
+    let flipped = |rows: &[Signature]| rows.iter().rev().copied().collect::<Vec<_>>();
+    let look = |upwards: bool| {
+        if !upwards {
+            return find_shift(old, new);
+        }
+        // Upside down, a page that goes up goes down.
+        find_shift(&flipped(old), &flipped(new)).map(|shift| match shift {
+            Shift::Down(rows) => Shift::Up(rows),
+            other => other,
+        })
+    };
+    look(upwards)
+        .or_else(|| look(!upwards))
+        .unwrap_or(Shift::None)
+}
+
+/// How many rows the content moved up between `old` and `new`. `None` if it moved down.
+fn find_shift(old: &[Signature], new: &[Signature]) -> Option<Shift> {
     let height = new.len();
     let columns: Vec<usize> = (0..COLUMNS)
         .filter(|&column| {
@@ -548,7 +695,7 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
         })
         .collect();
     if columns.is_empty() {
-        return Shift::None;
+        return Some(Shift::None);
     }
 
     let top = static_rows(old.iter().zip(new), height);
@@ -556,14 +703,14 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
 
     // A caret, a spinner or a hover state changes a sliver of the region. A scroll does not.
     if bottom.saturating_sub(top) < height / 8 {
-        return Shift::None;
+        return Some(Shift::None);
     }
 
     let detailed: Vec<usize> = (top..bottom)
         .filter(|&row| has_detail(new, row, &columns))
         .collect();
     if detailed.len() < MIN_EVIDENCE {
-        return Shift::Unknown;
+        return Some(Shift::Unknown);
     }
     let detailed = with_row_above(&detailed, top);
 
@@ -579,7 +726,7 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
         max_difference(&old[row], &new[row]) < CHANGED
     });
     if in_place && anchors >= MIN_EVIDENCE {
-        return Shift::Repainted;
+        return Some(Shift::Repainted);
     }
 
     let columns = match columns.partition_point(|&column| column < COLUMNS - EDGE) {
@@ -600,14 +747,22 @@ fn find_shift(old: &[Signature], new: &[Signature]) -> Shift {
         }
         found => found,
     }
-    .map_or(Shift::Unknown, |shift| match shift {
-        0 => Shift::None,
-        rows => Shift::Down(rows),
+    .map_or(Some(Shift::Unknown), |best| match best {
+        Best::Back => None,
+        Best::On(0) => Some(Shift::None),
+        Best::On(rows) => Some(Shift::Down(rows)),
     })
 }
 
-/// The move that explains `new` best, if any explains it well; 0 is staying put. Rows of
-/// `old` marked in `skipped` are not compared. A move back up adds nothing, so it is 0 too.
+enum Best {
+    /// So many rows on; 0 is staying put.
+    On(usize),
+    /// It went the other way.
+    Back,
+}
+
+/// The move that explains `new` best, if any explains it well. Rows of `old` marked in
+/// `skipped` are not compared.
 #[allow(clippy::too_many_arguments)]
 fn best_shift(
     old: &[Signature],
@@ -618,7 +773,7 @@ fn best_shift(
     bottom: usize,
     columns: &[usize],
     keep: usize,
-) -> Option<usize> {
+) -> Option<Best> {
     let (narrow_old, narrow_new) = (only(old, columns), only(new, columns));
     let shared = |shift: usize| -> Vec<usize> {
         detailed
@@ -653,14 +808,14 @@ fn best_shift(
                 .is_some_and(|error| error <= TOLERANCE)
     });
     if up {
-        return Some(0);
+        return Some(Best::Back);
     }
 
     let (shift, _) = best?;
     let error = score(old, new, shift, &shared(shift), bottom, columns, keep)?;
     // Barely moving is not the same as fitting nowhere, which the user has to know about.
     let allowed = if shift == 0 { IN_PLACE } else { TOLERANCE };
-    (error <= allowed).then_some(shift)
+    (error <= allowed).then_some(Best::On(shift))
 }
 
 /// Rows inside a long run without any detail: a band the page had not painted yet, or
@@ -1023,6 +1178,95 @@ mod tests {
             PushOutcome::Appended(200)
         );
         assert!(stitcher.into_image().as_raw() == slice(&original, 0, 600).as_raw());
+    }
+
+    #[test]
+    fn a_page_scrolled_from_the_bottom_up_is_whole() {
+        let original = page(240, 1600);
+        let tops = [1200, 1050, 800, 640, 333, 120, 37, 0];
+        let frames: Vec<_> = tops.iter().map(|top| slice(&original, *top, 400)).collect();
+        assert!(stitch(&frames).as_raw() == original.as_raw());
+    }
+
+    #[test]
+    fn a_page_can_grow_at_both_ends() {
+        let original = page(240, 1600);
+        let mut stitcher = ScrollStitcher::new(slice(&original, 600, 400));
+        assert_eq!(stitcher.push(&slice(&original, 450, 400)), PushOutcome::Appended(150));
+        assert_eq!(stitcher.position(), -150);
+        assert_eq!(stitcher.push(&slice(&original, 600, 400)), PushOutcome::Duplicate);
+        assert_eq!(stitcher.push(&slice(&original, 800, 400)), PushOutcome::Appended(200));
+        assert_eq!(stitcher.push(&slice(&original, 500, 400)), PushOutcome::Duplicate);
+        assert_eq!(stitcher.push(&slice(&original, 250, 400)), PushOutcome::Appended(200));
+        assert_eq!(stitcher.height(), 950);
+        assert!(stitcher.into_image().as_raw() == slice(&original, 250, 950).as_raw());
+    }
+
+    /// The page in the middle of nothing, as macOS shows it when it bounces, with or
+    /// without a bar at the top and another at the bottom.
+    fn bouncing(original: &RgbaImage, top: i64, bars: bool) -> RgbaImage {
+        let mut image = RgbaImage::from_pixel(240, 400, Rgba([255, 255, 255, 255]));
+        image::imageops::replace(&mut image, original, 0, -top);
+        for y in 0..if bars { 40 } else { 0 } {
+            for x in 0..240 {
+                image.put_pixel(x, y, Rgba([(x % 200) as u8, 90, 160, 255]));
+                image.put_pixel(x, 399 - y, Rgba([160, (x % 180) as u8, 20, 255]));
+            }
+        }
+        image
+    }
+
+    #[test]
+    fn the_bounce_at_the_ends_leaves_no_empty_band() {
+        let written = page(240, 1600);
+        // The more frames, the better the bars are told from the blank next to them.
+        let up: Vec<i64> = (0..=20)
+            .map(|step| 700 - step * 35)
+            .chain([-40, -70, -50, -20, 0])
+            .collect();
+        let down: Vec<i64> = up.iter().map(|top| 1148 - top).collect();
+        for bars in [false, true] {
+            // It ends with a line of text, or with the room a page leaves under its bars.
+            let mut original = slice(&written, 0, 1548);
+            for y in (0..40).chain(1508..1548).filter(|_| bars) {
+                (0..240).for_each(|x| original.put_pixel(x, y, Rgba([255, 255, 255, 255])));
+            }
+            for tops in [&up, &down] {
+                let frames: Vec<_> = tops.iter().map(|top| bouncing(&original, *top, bars)).collect();
+                let stitched = stitch(&frames);
+                let (first, last) = (*tops.iter().min().unwrap(), *tops.iter().max().unwrap());
+                let start = first.max(0) as u32;
+                let height = (last.min(1148) + 400) as u32 - start;
+                assert_eq!(stitched.height(), height, "{tops:?}, bars: {bars}");
+                let expected = |row: u32| match row {
+                    0..=39 if bars => slice(&frames[0], row, 1),
+                    _ if bars && row >= height - 40 => slice(&frames[0], row + 400 - height, 1),
+                    _ => slice(&original, start + row, 1),
+                };
+                let wrong = (0..height)
+                    .find(|&row| slice(&stitched, row, 1).as_raw() != expected(row).as_raw());
+                assert_eq!(wrong, None, "{tops:?}, bars: {bars}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_empty_end_where_the_user_stops_stays() {
+        let original = page(240, 1000);
+        let frames = [500, 300, 100, 0, -60].map(|top| bouncing(&original, top, false));
+        assert_eq!(stitch(&frames).height(), 960);
+    }
+
+    #[test]
+    fn a_page_that_is_too_tall_stops_going_up_too() {
+        let original = page(120, MAX_STITCHED_HEIGHT + 600);
+        let mut stitcher = ScrollStitcher::new(slice(&original, MAX_STITCHED_HEIGHT + 200, 400));
+        let outcome = (0..=(MAX_STITCHED_HEIGHT + 200) / 200)
+            .rev()
+            .map(|step| stitcher.push(&slice(&original, step * 200, 400)))
+            .find(|outcome| *outcome == PushOutcome::Full);
+        assert_eq!(outcome, Some(PushOutcome::Full));
+        assert!(stitcher.height() <= MAX_STITCHED_HEIGHT);
     }
 
     #[test]
