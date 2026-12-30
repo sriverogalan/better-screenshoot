@@ -25,7 +25,6 @@
     "captureShortcuts": "Capture shortcuts",
     "captureShortcutsHint": "Use global shortcuts to capture. You can also use the tray icon menu.",
     "captureRegion": "Capture region",
-    "captureRepeat": "Repeat region",
     "captureScreen": "Capture screen",
     "customizeShortcuts": "Customize shortcuts in Settings",
     "loadingCaptures": "Loading captures…",

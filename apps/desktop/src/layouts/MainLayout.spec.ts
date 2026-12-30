@@ -53,7 +53,7 @@ describe("MainLayout", () => {
   it("keeps the settings pages out of the library rail", async () => {
     await mountAt("/history");
 
-    expect(captures()).toHaveLength(7);
+    expect(captures()).toHaveLength(6);
     expect(links()).toEqual(["/history", "/settings/general"]);
   });
 
