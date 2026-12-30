@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { i18n } from "../i18n/index";
-import { releaseNotes } from "../lib/changelog";
+import { newSince } from "../lib/changelog";
 import { takeUpdatedFrom } from "../lib/tauri";
+import ReleaseChanges from "./ReleaseChanges.vue";
 import WhatsNewDialog from "./WhatsNewDialog.vue";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -30,8 +31,8 @@ describe("WhatsNewDialog", () => {
     await open("0.12.0");
 
     expect(dialog()?.querySelector("h2")?.textContent).toContain("Novedades de Zashot 0.13.0");
-    expect(dialog()?.querySelectorAll("li")).toHaveLength(releaseNotes("es")[0].changes.length);
-    expect(dialog()?.querySelector("code")?.textContent).toBe("brew upgrade");
+    const [{ changes }] = newSince("0.12.0", "0.13.0", "es");
+    expect([...(dialog()?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual(changes);
     expect(dialog()?.querySelector("h3")).toBeNull();
   });
 
@@ -40,6 +41,13 @@ describe("WhatsNewDialog", () => {
 
     const headings = [...(dialog()?.querySelectorAll("h3") ?? [])].map((h) => h.textContent?.trim());
     expect(headings).toEqual(["Version 0.13.0", "Version 0.12.0"]);
+  });
+
+  it("shows what is inside backticks as code", () => {
+    wrapper = mount(ReleaseChanges, { props: { changes: ["Run `brew upgrade` once."] } });
+
+    expect(wrapper.get("code").text()).toBe("brew upgrade");
+    expect(wrapper.get("li").text()).toBe("Run brew upgrade once.");
   });
 
   it("closes with its button", async () => {
