@@ -26,7 +26,7 @@ for (let index = 0; index < entries.length; index += 3) {
 
 const manifest = {
   version,
-  notes: `Better Screenshoot ${version}`,
+  notes: `Zashot ${version}`,
   pub_date: pubDate,
   platforms,
 };

@@ -1,7 +1,7 @@
 {
   "name": "better-screenshoot",
   "private": true,
-  "version": "0.12.0",
+  "version": "0.13.0",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
@@ -10,6 +10,7 @@
     "build:mac": "pnpm --filter @better-screenshoot/desktop tauri build -- --bundles dmg",
     "release:mac": "bash scripts/release-mac.sh",
     "sync-version": "node scripts/sync-version.mjs",
+    "notices": "node scripts/third-party-notices.mjs",
     "lint": "pnpm -r lint",
     "test": "pnpm -r --filter '!@better-screenshoot/cli' test && pnpm test:scripts",
     "test:scripts": "node --test scripts/*.test.mjs",

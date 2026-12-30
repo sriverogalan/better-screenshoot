@@ -1,8 +1,10 @@
-# Better Screenshoot: guide for agents and contributors
+# Zashot: guide for agents and contributors
 
 ## What it is
 
 A free, source-available (PolyForm Shield) menu bar screenshot app for macOS 12+ on Apple Silicon. Capture a region, a screen, a window, a scrolling page or a short GIF, annotate it in the built-in editor, and copy or save it. Captures go to a folder the user picks, in `YYYY-MM-DD` subfolders, with a searchable local history.
+
+It was called Better Screenshoot until 0.12. The identifier, the links and other things installed copies depend on keep that name on purpose: see the entry about the name in [docs/decisions.md](docs/decisions.md).
 
 ## What it is not
 
@@ -19,7 +21,7 @@ A free, source-available (PolyForm Shield) menu bar screenshot app for macOS 12+
 - **Plain, direct copy in six languages:** English, Spanish, French, German, Portuguese and Italian. Second person, no slogans.
 - **Never present a feature that is not built.** No placeholders, teasers or "coming soon".
 
-Background and reasons: [docs/decisions.md](docs/decisions.md). Product truth: [docs/PRODUCT.md](docs/PRODUCT.md).
+Background and reasons: [docs/decisions.md](docs/decisions.md). What to do next: [docs/roadmap.md](docs/roadmap.md). Product truth: [docs/PRODUCT.md](docs/PRODUCT.md).
 
 ## Repo map
 
@@ -48,6 +50,7 @@ pnpm typecheck                   # vue-tsc and tsc
 pnpm lint                        # typecheck plus the locale key check
 cargo test --workspace --locked  # Rust tests
 cargo clippy --workspace --all-targets
+pnpm notices                     # rewrite THIRD-PARTY-NOTICES.txt after changing dependencies
 pnpm build:mac                   # local DMG build
 ```
 
@@ -62,7 +65,7 @@ Releases are built by GitHub Actions from a `v*` tag on `main`. See [docs/branch
 - Bump the version only in the root `package.json`. `pnpm sync-version` and CI update the rest.
 - Every UI string goes into all six files in `apps/desktop/src/locales/` (and `apps/desktop/src-tauri/locales/` for the tray). `pnpm lint` fails when keys differ. See [docs/i18n.md](docs/i18n.md).
 - Every fix comes with a test that fails without it.
-- Each release needs `docs/release-notes/<version>.md`, short and plain.
+- Each release needs `docs/release-notes/<version>.md`, short and plain, and its translations in `docs/release-notes/<language>/`: the app shows them after the update.
 - Record new project decisions in [docs/decisions.md](docs/decisions.md).
 
 ## Safety rules

@@ -9,11 +9,13 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::capture_session::{self, CaptureSessionGuard, SessionCheck};
 use crate::countdown::CountdownOutcome;
-use crate::commands::capture::{capture_from_png_bytes, display_under_cursor, finalize_capture};
+use crate::commands::capture::{
+    capture_from_png_bytes, display_under_cursor, finalize_capture, grab_region,
+};
 use crate::errors::{parse_invoke_error, AppErrorPayload};
-use crate::state::{AppSettings, AppState, HotkeyConfig};
+use crate::state::{AppSettings, AppState, HotkeyConfig, RegionSelector};
 use crate::system_capture::Selection;
-use crate::{capture_prep, recorder, region_selector, window_layout};
+use crate::{capture_prep, last_region, recorder, region_selector, region_text, window_layout};
 
 /// Actions whose shortcut could not be registered last time, by settings key
 /// (`capture_area`, ...). The settings show a warning next to each one.
@@ -84,13 +86,15 @@ pub fn register_hotkeys(app: &AppHandle) -> Result<Vec<String>, String> {
 }
 
 /// Settings key, shortcut and action of every global shortcut.
-fn hotkey_entries(hotkeys: &HotkeyConfig) -> [(&'static str, String, &'static str); 6] {
+fn hotkey_entries(hotkeys: &HotkeyConfig) -> [(&'static str, String, &'static str); 8] {
     [
         ("capture_area", hotkeys.capture_area.clone(), "capture-area"),
+        ("capture_repeat", hotkeys.capture_repeat.clone(), "capture-repeat"),
         ("capture_screen", hotkeys.capture_screen.clone(), "capture-screen"),
         ("capture_window", hotkeys.capture_window.clone(), "capture-window"),
         ("capture_scroll", hotkeys.capture_scroll.clone(), "capture-scroll"),
         ("capture_gif", hotkeys.capture_gif.clone(), "capture-gif"),
+        ("capture_text", hotkeys.capture_text.clone(), "capture-text"),
         ("open_history", hotkeys.open_history.clone(), "open-history"),
     ]
 }
@@ -145,59 +149,80 @@ pub fn handle_hotkey_action(app: &AppHandle, action: &str) {
 
     match action {
         "capture-area" => start_area_capture(app),
+        "capture-repeat" => repeat_last_region(app),
         "capture-window" => start_window_capture(app),
         "capture-screen" => start_screen_capture(app),
         "capture-scroll" => start_region_tool(app, "scroll"),
         "capture-gif" => start_region_tool(app, "gif"),
+        "capture-text" => start_text_capture(app),
         "open-history" => show_main_window(app, "/history"),
         _ => {}
     }
 }
 
-/// Runs a still capture from start to finish.
-///
-/// `take` returns the image, or `None` if the user cancelled; then, and on any error, the
-/// windows that were open come back. It gets a [`SessionCheck`] so it can stop before
-/// touching the screen once the user has asked for something else.
+/// Runs a still capture from start to finish and shows it.
 fn run_capture<F, Fut>(app: &AppHandle, take: F)
 where
     F: FnOnce(AppHandle, SessionCheck) -> Fut + Send + 'static,
     Fut: Future<Output = Result<Option<capture_core::CaptureImage>, String>> + Send,
 {
     let app = app.clone();
-    // The single-instance listener blocks a runtime worker on its next read, so a task
-    // spawned from that callback does not start. A thread always does.
-    std::thread::spawn(move || {
-        tauri::async_runtime::block_on(async move {
-            region_selector::dismiss(&app);
-            let session = CaptureSessionGuard::begin(&app);
-            if !session.is_owner() {
-                return;
+    on_own_thread(async move {
+        if let Some((image, _session)) = take_picture(&app, take).await {
+            if let Err(error) = finalize_capture(&app, image).await {
+                capture_failed(&app, &error);
             }
-            if !crate::commands::permissions::capture_allowed(&app) {
-                report_capture_error(&app, &AppErrorPayload::new("macosPermissionRequired"));
-                return;
-            }
-
-            capture_prep::hide_app_windows_before_capture(&app).await;
-            let taken = take(app.clone(), session.check()).await;
-            // The user opened the library or the settings meanwhile.
-            if !session.is_current() {
-                return;
-            }
-            let error = match taken {
-                Ok(Some(image)) => match finalize_capture(&app, image).await {
-                    Ok(_) => return,
-                    Err(error) => error,
-                },
-                Ok(None) => return capture_prep::go_back(&app),
-                Err(error) => error,
-            };
-            capture_prep::restore_hidden_windows(&app);
-            crate::app_warn!("the capture failed: {error}");
-            report_capture_error(&app, &parse_invoke_error(&error));
-        });
+        }
     });
+}
+
+/// The single-instance listener blocks a runtime worker on its next read, so a task spawned
+/// from that callback does not start. A thread always does.
+fn on_own_thread(task: impl Future<Output = ()> + Send + 'static) {
+    std::thread::spawn(move || tauri::async_runtime::block_on(task));
+}
+
+/// Takes a picture with the app out of the way. The capture lasts until the guard goes.
+///
+/// `take` returns the image, or `None` if the user cancelled; then, and on any error, the
+/// windows that were open come back. It gets a [`SessionCheck`] so it can stop before
+/// touching the screen once the user has asked for something else.
+async fn take_picture<F, Fut>(
+    app: &AppHandle,
+    take: F,
+) -> Option<(capture_core::CaptureImage, CaptureSessionGuard)>
+where
+    F: FnOnce(AppHandle, SessionCheck) -> Fut,
+    Fut: Future<Output = Result<Option<capture_core::CaptureImage>, String>>,
+{
+    region_selector::dismiss(app);
+    let session = CaptureSessionGuard::begin(app);
+    if !session.is_owner() {
+        return None;
+    }
+    if !crate::commands::permissions::capture_allowed(app) {
+        report_capture_error(app, &AppErrorPayload::new("macosPermissionRequired"));
+        return None;
+    }
+
+    capture_prep::hide_app_windows_before_capture(app).await;
+    let taken = take(app.clone(), session.check()).await;
+    // The user opened the library or the settings meanwhile.
+    if !session.is_current() {
+        return None;
+    }
+    match taken {
+        Ok(Some(image)) => return Some((image, session)),
+        Ok(None) => capture_prep::go_back(app),
+        Err(error) => capture_failed(app, &error),
+    }
+    None
+}
+
+fn capture_failed(app: &AppHandle, error: &str) {
+    capture_prep::restore_hidden_windows(app);
+    crate::app_warn!("the capture failed: {error}");
+    report_capture_error(app, &parse_invoke_error(error));
 }
 
 /// Shows an error where the user can read it: the library, opened if needed.
@@ -257,11 +282,50 @@ fn start_screen_capture(app: &AppHandle) {
 
 #[cfg(target_os = "macos")]
 fn start_area_capture(app: &AppHandle) {
+    if setting(app, |settings| settings.region_selector) == RegionSelector::App {
+        return start_region_tool(app, "area");
+    }
     run_capture(app, |app, _session| async move {
-        crate::system_capture::capture_interactive(&app, Selection::Area)
-            .await?
-            .map(capture_from_png_bytes)
-            .transpose()
+        let image = pick_area(app).await?;
+        if image.is_some() {
+            last_region::forget();
+        }
+        Ok(image)
+    });
+}
+
+/// Captures the last region again. Without one, or when its screen has changed, the user
+/// picks it with the app's selector, which remembers it for the next time.
+fn repeat_last_region(app: &AppHandle) {
+    let displays = app.state::<AppState>().provider.list_displays();
+    match last_region::place(&displays.unwrap_or_default()) {
+        Some((display_id, region)) => run_capture(app, move |app, _session| async move {
+            grab_region(&app, display_id, region).await.map(Some)
+        }),
+        None => start_region_tool(app, "area"),
+    }
+}
+
+#[cfg(target_os = "macos")]
+async fn pick_area(app: AppHandle) -> Result<Option<capture_core::CaptureImage>, String> {
+    crate::system_capture::capture_interactive(&app, Selection::Area)
+        .await?
+        .map(capture_from_png_bytes)
+        .transpose()
+}
+
+/// Copies the text or the QR code of a region. Nothing is saved.
+#[cfg(target_os = "macos")]
+fn start_text_capture(app: &AppHandle) {
+    let app = app.clone();
+    on_own_thread(async move {
+        let picture = take_picture(&app, |app, _session| pick_area(app)).await;
+        if let Some((image, session)) = picture {
+            // Reading can take a while: the user is free to go on, or to capture again.
+            capture_prep::go_back(&app);
+            drop(session);
+            region_text::copy_from(&app, image.png_bytes).await;
+        }
     });
 }
 
@@ -332,10 +396,12 @@ mod tests {
     fn config() -> HotkeyConfig {
         HotkeyConfig {
             capture_area: "CommandOrControl+Shift+X".into(),
+            capture_repeat: "CommandOrControl+Shift+Option+R".into(),
             capture_screen: "CommandOrControl+Shift+Option+S".into(),
             capture_window: "".into(),
             capture_scroll: "CommandOrControl+Shift+Option+L".into(),
             capture_gif: "CommandOrControl+Shift+Option+G".into(),
+            capture_text: "CommandOrControl+Shift+Option+T".into(),
             open_history: "Control+Shift+H".into(),
         }
     }
@@ -368,9 +434,11 @@ mod tests {
             registered,
             vec![
                 "capture-area",
+                "capture-repeat",
                 "capture-screen",
                 "capture-scroll",
                 "capture-gif",
+                "capture-text",
                 "open-history"
             ],
             "one failure does not stop the rest, and an empty shortcut is skipped"

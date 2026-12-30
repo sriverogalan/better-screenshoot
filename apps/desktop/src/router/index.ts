@@ -7,6 +7,7 @@ import OnboardingView from "../views/OnboardingView.vue";
 import PinView from "../views/PinView.vue";
 import ThumbnailView from "../views/ThumbnailView.vue";
 import CountdownView from "../views/CountdownView.vue";
+import NoticeView from "../views/NoticeView.vue";
 import RecorderFrameView from "../views/RecorderFrameView.vue";
 import RecorderView from "../views/RecorderView.vue";
 import GeneralSettingsView from "../views/settings/GeneralSettingsView.vue";
@@ -39,6 +40,7 @@ const router = createRouter({
     { path: "/pin", component: PinView },
     { path: "/thumbnail", component: ThumbnailView },
     { path: "/countdown", component: CountdownView },
+    { path: "/notice", component: NoticeView },
     { path: "/recorder", component: RecorderView },
     { path: "/recorder-frame", component: RecorderFrameView },
     { path: "/onboarding", component: OnboardingView },

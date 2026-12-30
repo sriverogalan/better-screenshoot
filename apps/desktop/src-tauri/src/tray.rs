@@ -35,7 +35,7 @@ fn load_tray_labels(locale: &str) -> TrayLabels {
     serde_json::from_str::<TrayLocaleFile>(json)
         .map(|file| file.tray)
         .unwrap_or_else(|_| TrayLabels {
-            tooltip: "Better Screenshoot".into(),
+            tooltip: "Zashot".into(),
         })
 }
 

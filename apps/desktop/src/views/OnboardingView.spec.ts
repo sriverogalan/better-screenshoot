@@ -185,7 +185,7 @@ describe("OnboardingView", () => {
     expect(resetScreenCapturePermission).toHaveBeenCalledTimes(1)
     expect(requestScreenCapturePermission).toHaveBeenCalledTimes(1)
     expect(button.attributes("disabled")).toBeDefined()
-    expect(wrapper.text()).toContain("Restart Better Screenshoot")
+    expect(wrapper.text()).toContain("Restart Zashot")
     wrapper.unmount()
   })
 
@@ -220,7 +220,7 @@ describe("OnboardingView", () => {
 
   it("offers a restart when macOS cannot say whether the permission is there", async () => {
     const wrapper = await mountAtPermissionStep(captureStatus("macosPermissionUnknown"))
-    const restart = buttonNamed(wrapper, "Restart Better Screenshoot")
+    const restart = buttonNamed(wrapper, "Restart Zashot")
     expect(restart).toBeDefined()
     await restart!.trigger("click")
     expect(relaunch).toHaveBeenCalledTimes(1)

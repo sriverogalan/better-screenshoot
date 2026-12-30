@@ -46,7 +46,7 @@ Do not rename the secrets to `APPLE_CERTIFICATE`. Tauri would import the certifi
 To check a downloaded release by hand:
 
 ```bash
-./scripts/macos-signing.sh verify <sha1> Better.Screenshoot_X.Y.Z_aarch64.dmg
+./scripts/macos-signing.sh verify <sha1> Zashot_X.Y.Z_aarch64.dmg
 ```
 
 ## The updater key

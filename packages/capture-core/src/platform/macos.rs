@@ -191,6 +191,34 @@ pub fn frontmost_app_pid() -> Option<u32> {
     .map(|window| window.pid)
 }
 
+/// Where a window is on the desktop, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowPlace {
+    pub pid: u32,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The windows of other apps on screen, front to back.
+pub fn windows_in_sight() -> Vec<WindowPlace> {
+    let own_pid = std::process::id();
+    list_windows_with(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+    )
+    .into_iter()
+    .filter(|window| is_ordinary_window(window, own_pid))
+    .map(|window| WindowPlace {
+        pid: window.pid,
+        x: window.x,
+        y: window.y,
+        width: window.width,
+        height: window.height,
+    })
+    .collect()
+}
+
 /// What the window list says about the Screen Recording permission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WindowTitleEvidence {
@@ -348,7 +376,7 @@ impl CaptureProvider for MacOSProvider {
         let monitors = Monitor::all().map_err(|e| CaptureError::CaptureFailed(e.to_string()))?;
         if monitors.is_empty() {
             return Err(CaptureError::PermissionDenied(
-                "macOS returned no displays. Enable Screen Recording for Better Screenshoot in System Settings → Privacy & Security.".into(),
+                "macOS returned no displays. Enable Screen Recording for Zashot in System Settings → Privacy & Security.".into(),
             ));
         }
 
@@ -778,7 +806,7 @@ mod tests {
         ];
         assert_eq!(count_window_titles(&windows, 1).windows, 0);
 
-        let own = [raw("Better Screenshoot", "Library", 980, 660, 0)];
+        let own = [raw("Zashot", "Library", 980, 660, 0)];
         assert_eq!(count_window_titles(&own, 4242).windows, 0);
     }
 
@@ -832,7 +860,7 @@ mod tests {
     fn drops_our_own_windows() {
         let own_pid = 4242;
         assert!(!is_capturable_raw_window(
-            &raw("Better Screenshoot", "History", 980, 660, 0),
+            &raw("Zashot", "History", 980, 660, 0),
             own_pid
         ));
     }

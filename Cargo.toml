@@ -7,10 +7,10 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.12.0"
+version = "0.13.0"
 edition = "2021"
 license-file = "LICENSE"
-authors = ["Better Screenshoot"]
+authors = ["Zashot"]
 
 [workspace.dependencies]
 capture-core = { path = "packages/capture-core" }

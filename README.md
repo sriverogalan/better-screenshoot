@@ -28,7 +28,7 @@ brew install --cask sriverogalan/tap/zashot
 
 Open the app and it stays in your menu bar. The first time, it helps you allow **Screen Recording**, the permission macOS asks for to capture the screen.
 
-It was called Better Screenshoot before, and the current version still shows that name on your Mac. It is the same app: when the name changes in an update, your history and settings stay.
+It was called Better Screenshoot before: it is the same app, and it keeps your history and settings.
 
 You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no Intel build.
 
@@ -41,7 +41,7 @@ You need macOS 12 (Monterey) or later and a Mac with Apple Silicon. There is no 
 2. The app is not signed with an Apple Developer certificate, so macOS blocks a direct download. Run this once:
 
 ```sh
-xattr -cr "/Applications/Better Screenshoot.app"
+xattr -cr "/Applications/Zashot.app"
 ```
 
 Homebrew does this step for you.
@@ -108,8 +108,10 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 
 ### And also
 
+- **Copy text or a QR code from the screen.** Press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>T</kbd> and select a region: what it says is ready to paste, and no capture is saved.
+- **Repeat a region.** Press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>R</kbd> to capture the same place again without selecting it. The first time, you select it. To repeat every region you capture, choose the app's own selector in **Settings → Capture**.
 - **Menu bar panel.** Every kind of capture and your latest ones, one click away.
-- **Floating thumbnail.** Each capture appears in a corner. Drag it into another app, copy it, edit it or pin it.
+- **Floating thumbnail.** Each capture appears in a corner. Drag it into another app, copy it, edit it or pin it. In **Settings → Capture** you can open the editor instead, or only copy and save.
 - **Capture delay.** Wait 3, 5 or 10 seconds to catch an open menu.
 - **Clean desktop.** Leave the desktop icons out of full-screen captures.
 - **System shortcuts.** Use the app in place of the macOS captures, and go back whenever you want.
@@ -121,10 +123,12 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 | Action | Shortcut |
 |:--|:--|
 | Capture region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd> |
+| Repeat last region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>R</kbd> |
 | Capture screen | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>S</kbd> |
 | Capture window | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>W</kbd> |
 | Scrolling capture | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>L</kbd> |
 | Record GIF | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>G</kbd> |
+| Copy text or QR code | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>T</kbd> |
 | Open history | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> |
 
 Change them in **Settings → Shortcuts**. The **Editor** tab has the ones for the editor.
@@ -146,7 +150,7 @@ Change them in **Settings → Shortcuts**. The **Editor** tab has the ones for t
 
 <br>
 
-Open **System Settings → Privacy & Security → Screen Recording** and turn on the app, which is listed as Better Screenshoot. If the app was already open, restart it.
+Open **System Settings → Privacy & Security → Screen Recording** and turn on Zashot. If the app was already open, restart it.
 
 </details>
 
@@ -220,5 +224,7 @@ pnpm dev
 - You cannot sell it, or use it to offer a product that competes with it, even a free one.
 
 Versions up to 0.11.1 were released under the MIT License and stay under it. The [Raycast extension](packages/better-screenshoot/LICENSE) is still MIT.
+
+The app includes work by others under their own licenses, listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 By sending a contribution, you let the owner of the project use it and license it under other terms, including commercial ones.

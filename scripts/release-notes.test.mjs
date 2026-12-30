@@ -33,7 +33,7 @@ test("the release body starts with what changed and ends with the install guide"
 });
 
 test("latest.json gets what changed and keeps everything else", () => {
-  const manifest = JSON.stringify({ version: "1.0.0", notes: "Better Screenshoot 1.0.0", platforms: { a: 1 } });
+  const manifest = JSON.stringify({ version: "1.0.0", notes: "Zashot 1.0.0", platforms: { a: 1 } });
   const result = JSON.parse(withNotes(manifest, "- Fixed pins"));
   assert.deepEqual(result, { version: "1.0.0", notes: "- Fixed pins", platforms: { a: 1 } });
 });

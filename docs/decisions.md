@@ -178,3 +178,80 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** When a `betterscreenshoot://` link opens the app, its action runs as soon as the app is ready. A capture link leaves the library closed, also on the first start of a new version. Until the first setup is finished, a link that opens the app leads to the setup.
 - **Why:** People who come from Raycast often have the app closed. The link was lost, and the library opened over what they wanted to capture.
 - **Consequences:** macOS delivers that link before `setup`, so it is read from the plugin with `launch_action`, not from the listener. An event sent at start does not reach a page that is still loading: a route for the library waits in `StartRoute`.
+
+## The app carries the licences of what it includes
+
+- **Date:** 2026-12-29
+- **Decision:** `THIRD-PARTY-NOTICES.txt` lists the font, icons and npm and Rust packages in the app, with their licence texts. It is generated with `pnpm notices` and goes inside the app.
+- **Why:** Most of those licences allow free use only if their notice goes with every copy, and the app did not carry any.
+- **Consequences:** CI fails when dependencies change and the file does not. A package without a licence text stops the script: take the text from its repository and add it to `scripts/third-party-licenses/`. Look at the licence of a new dependency before adding it: GPL and AGPL do not fit an app under PolyForm Shield.
+
+## Integrations grow around the links, without a cloud
+
+- **Date:** 2026-12-29
+- **Decision:** After Raycast come AI agents (MCP), the macOS share menu and Stream Deck, mixed with new capture and editor features. The packages for launchers and devices are MIT; the app stays under PolyForm Shield. Links take no parameters.
+- **Why:** Few people find the app, and each catalogue is another place to find it. Any web page can try to open a link, so a link must not carry file paths or addresses to answer to.
+- **Consequences:** No direct uploads to Slack, Notion or Drive. No Alfred workflow for now: workflows need its paid Powerpack, and its Gallery is usually by invitation. Access for AI agents needs its own decision here and is off by default. Every launcher is checked against the actions in `deep_link.rs`. An Apple Developer account is left for later.
+
+## Video comes later, edited with the user's own AI agent
+
+- **Date:** 2026-12-29
+- **Decision:** Recording stays GIF only for now. Video with an editor is a goal for later, and people will be able to connect their own AI agent to it. This replaces the roadmap rule against a video editor.
+- **Why:** Captures, the editor and the integrations matter more today. An agent the user already has needs no servers or keys from us.
+- **Consequences:** The MCP server is the base for it and comes first. The app does not call an AI service itself. AGENTS.md and PRODUCT.md keep saying "GIF only" until video ships.
+
+## Scrolling captures follow the screen at 60 frames per second
+
+- **Date:** 2026-12-29
+- **Decision:** A scrolling capture reads the region from a ScreenCaptureKit stream, and stitches in another thread. Each part of the page that changed votes for how far it moved, and the comparison of whole rows only decides when the vote is not clear. The page is followed down and up, and each row is kept from the frame that showed it away from the edges. The user still scrolls: scrolling for them needs Accessibility, which the app does not ask for.
+- **Why:** With a picture every 90 ms, a normal scroll in a short region moved further than the region between two pictures, and the app asked to go back up. A video, pictures that load late or a header that shrinks also made most frames fail.
+- **Consequences:** ScreenCaptureKit exists from macOS 12.3 and the app runs on 12.0, so it is loaded at run time and never linked. Without it, the region is grabbed over and over. The system does not leave protected windows out of a stream, so the bar and the outline are left out by number. A stream sends nothing while the screen is still: do not wait for a frame to answer a button. `scroll_joins.rs` has the page types and speeds that must join exactly; its ignored tests report on many more.
+
+## A scrolling capture can start from a window
+
+- **Date:** 2026-12-29
+- **Decision:** In the scrolling selector a click picks the window under the pointer and a drag picks a region. Of a window, only the part that scrolls is kept: what never changes above, below or beside it is cut off when the user finishes.
+- **Why:** Drawing a region around a page is slow and easy to get wrong. macOS gives the frame of a window but not where the page starts inside it: that needs Accessibility, which the app does not ask for. Watching what moves works in any app.
+- **Consequences:** A header, banner or side panel of the page that never moves is cut off as well, as if it were part of the browser; dragging a region keeps it. A side column is kept if anything in it changes, because cutting text is worse than keeping a panel. The region is what is on screen, so another window on top of the page is captured too.
+
+## Copying text from the screen leaves no capture
+
+- **Date:** 2026-12-29
+- **Decision:** "Copy text" picks a region with the macOS selector, copies its text or QR code and saves nothing. A QR code that covers at least a tenth of the region is copied instead of the text; a smaller one, only when there is no text. The address in a code is never opened.
+- **Why:** People who want the text do not want one more picture in their library. Whoever frames a code wants the code, and a small one in the corner of a page is not what they are reading. A code can lead anywhere, so opening it is up to the user.
+- **Consequences:** A short message near the bottom of the screen says what was copied, because nothing else shows it. It lives in `notice.rs`, never takes the keyboard and clicks go through it; use it for other actions that leave nothing to see. The capture ends before the reading starts, because macOS can take half a minute the first time. The global action is `capture_text`; `copy_text` is the editor's.
+
+## Repeating a region never repeats an old one
+
+- **Date:** 2026-12-29
+- **Decision:** "Repeat last region" captures at once the last region picked with the app's own selector. A setting uses that selector for every region capture; the macOS one stays the default. A capture with the macOS selector makes the app forget the region it knew, and with none to repeat the own selector opens.
+- **Why:** The macOS selector returns an image, not a place. If an older region stayed, repeating after ⌘⇧X would silently capture the wrong place, and people who keep the default could never pick another one.
+- **Consequences:** The region lives in memory, in `last_region.rs`, not in the settings: the settings window saves the whole object and would overwrite it. It is repeated only on the same screen at the same size. The capture delay does not apply, as in any region capture. Regions for a GIF, a scrolling page or copying text do not count.
+
+## A capture that is shown nowhere is never lost
+
+- **Date:** 2026-12-29
+- **Decision:** A capture can be only copied and saved, without a thumbnail or the editor. A short message says which of the two happened. If the settings do neither, the thumbnail appears anyway; if copying or saving fails, the editor opens, as with the other choices.
+- **Why:** People who capture many times in a row do not want a window each time. But a capture that is not shown, copied or saved would be gone without a word.
+- **Consequences:** `shown_in` in `commands/capture.rs` decides it for stills, scrolling captures and GIFs. The thumbnail stays the default.
+
+## The app is called Zashot
+
+- **Date:** 2026-12-29. Replaces the name in every earlier entry.
+- **Decision:** Better Screenshoot becomes Zashot, from "¡zas!" and "screenshot", in the app, the DMG, the cask, the Raycast extension and the documents. What installed copies depend on keeps the old name: the bundle identifier, the certificate, the updater key, the program inside the bundle, the `betterscreenshoot://` links, the database, the folder of the copies and the login item.
+- **Why:** The old name read as a misspelling, a search for it showed guides and other apps, and it was easy to confuse with BetterShot, a similar and better known app. Few people had installed it, so changing it was cheap.
+- **Consequences:** `scripts/app-name.test.mjs` fails if one of the kept names changes. The updater keeps the file it replaces, so the first start renames `Better Screenshoot.app` to `Zashot.app`; from the DMG it closes the old app and moves it to the Trash (`bundle_name.rs`). It only touches an app with the same identifier and no newer version, and leaves the ones Homebrew installed, because `brew upgrade` makes the change and fails if it is already done. The tap renames the cask with `cask_renames.json`, and the release tells it the name of the app. Captures already in `Pictures/BetterScreenshoot` stay there. The Raycast extension keeps its address in the Store. Never reuse the old cask name.
+
+## The GitHub repository is called zashot
+
+- **Date:** 2026-12-29. Replaces "The GitHub repository goes back to better-screenshoot".
+- **Decision:** The repository is `sriverogalan/zashot`, and every address points to it, the updater's included. The local folders, the npm and Cargo packages and the address in the Raycast Store keep the old name.
+- **Why:** People look for the app by its name, and the videos and posts show this address.
+- **Consequences:** Never create a repository called `better-screenshoot` or `better-screenshot`. Versions up to 0.12 look for updates at those addresses and depend on GitHub's redirect.
+
+## The app says what is new after each update
+
+- **Date:** 2026-12-30
+- **Decision:** The first start after an update shows the changes in the library window, once, with those of every version the user skipped. Settings > Updates keeps the list. The text is the release notes, which now have a translation per language in `docs/release-notes/<language>/`. A first install shows nothing.
+- **Why:** The notes only appeared before updating, cut to three lines and in English, so people did not find out about new features.
+- **Consequences:** A version needs its notes in the six languages: `changelog.test.ts` fails without them. The notes travel inside the app, so reading them needs no network. Versions before 0.12.0 are not translated and are not listed. The version that ran before is in the `last-version` file of the data folder.

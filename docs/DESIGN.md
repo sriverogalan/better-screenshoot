@@ -1,5 +1,5 @@
 ---
-name: Better Screenshoot
+name: Zashot
 description: A macOS menu-bar capture tool that annotates, copies, and files screenshots like a carbon duplicate pad.
 colors:
   sheet: "#f7f6f2"
@@ -136,13 +136,13 @@ components:
     rounded: "{rounded.sheet}"
 ---
 
-# Design System: Better Screenshoot
+# Design System: Zashot
 
 ## Overview
 
 **Creative North Star: "Carbon duplicate pad"**
 
-Better Screenshoot is a carbon duplicate pad (talonario carbón). The daylight desk is a warm top sheet on a carbon-blue rail. A capture is filed when the canary second sheet shows under the thumbnail and when Copy and save is the canary action. The working plate stays small, shortcuts and macOS permissions stay visible, and the product name is spelled Better Screenshoot.
+Zashot is a carbon duplicate pad (talonario carbón). The daylight desk is a warm top sheet on a carbon-blue rail. A capture is filed when the canary second sheet shows under the thumbnail and when Copy and save is the canary action. The working plate stays small, shortcuts and macOS permissions stay visible, and the product name is spelled Zashot.
 
 Light appearance is that desk. Dark appearance is the blue carbon tissue, because appearance stays a setting rather than a second product. Structure, type, and radii do not change. Navigation, tools, thickness, toggles, theme selection, and primary buttons are carbon blue or the light top sheet. Canary is not a general accent.
 
@@ -322,7 +322,7 @@ Theme choice is three 68×46 thumbnails with a 7px corner. The selected thumbnai
 
 ### Do:
 
-- **Do** spell the product Better Screenshoot.
+- **Do** spell the product Zashot.
 - **Do** use self-hosted Libre Franklin at weights 400–700, with Helvetica Neue, system-ui, and sans-serif behind it.
 - **Do** keep Copy and save on canary with Ink text, and Copy and discard on the secondary control fill with no yellow.
 - **Do** default a new annotation stroke to mark red (#d23b2f) in both appearances.

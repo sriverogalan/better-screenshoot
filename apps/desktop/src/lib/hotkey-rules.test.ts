@@ -71,6 +71,8 @@ describe("restoredHotkeys", () => {
     capture_window: "",
     capture_scroll: "F5",
     capture_gif: "A",
+    capture_text: "T",
+    capture_repeat: "R",
     open_history: "Control+H",
   };
 

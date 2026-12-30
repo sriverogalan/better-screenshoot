@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license-file.workspace = true
 authors.workspace = true
-description = "Better Screenshoot desktop app"
+description = "Zashot desktop app"
 
 [lib]
 name = "better_screenshoot_lib"

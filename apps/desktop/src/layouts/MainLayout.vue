@@ -9,13 +9,16 @@ import {
   IconCrop,
   IconDeviceDesktop,
   IconLayoutBottombar,
+  IconRepeat,
   IconSettings,
+  IconTextScan2,
   IconVideo,
 } from "@tabler/icons-vue";
 import appIcon from "../assets/app-icon.png";
 import { LIBRARY_NAV, SETTINGS_NAV, type NavItem } from "../lib/navigation";
 import { useAppUpdater } from "../composables/useAppUpdater";
 import AppUpdatePrompt from "../components/AppUpdatePrompt.vue";
+import WhatsNewDialog from "../components/WhatsNewDialog.vue";
 import { useSettingsStore } from "../stores/settings";
 import { formatHotkey } from "../lib/format-hotkey";
 
@@ -49,6 +52,13 @@ const captureActions = computed(() => [
     primary: true,
   },
   {
+    action: "capture-repeat" as const,
+    label: t("history.captureRepeat"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_repeat),
+    icon: IconRepeat,
+    primary: false,
+  },
+  {
     action: "capture-screen" as const,
     label: t("history.captureScreen"),
     hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_screen),
@@ -76,6 +86,13 @@ const captureActions = computed(() => [
     icon: IconVideo,
     primary: false,
   },
+  {
+    action: "capture-text" as const,
+    label: t("history.captureText"),
+    hotkey: formatHotkey(settingsStore.settings.hotkeys.capture_text),
+    icon: IconTextScan2,
+    primary: false,
+  },
 ]);
 
 function isActive(item: NavItem) {
@@ -85,10 +102,12 @@ function isActive(item: NavItem) {
 async function triggerCapture(
   action:
     | "capture-area"
+    | "capture-repeat"
     | "capture-screen"
     | "capture-window"
     | "capture-scroll"
-    | "capture-gif",
+    | "capture-gif"
+    | "capture-text",
 ) {
   await invoke("handle_capture_action", { action });
 }
@@ -174,6 +193,7 @@ onMounted(() => {
     <main class="relative min-w-0 flex-1 bg-content">
       <RouterView />
       <AppUpdatePrompt v-if="showPrompt && route.path !== '/settings/updates'" />
+      <WhatsNewDialog />
     </main>
   </div>
 </template>

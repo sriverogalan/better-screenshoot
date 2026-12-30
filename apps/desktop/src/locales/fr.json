@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Better Screenshoot",
+    "appName": "Zashot",
     "cancel": "Annuler",
     "close": "Fermer",
     "and": "et",
@@ -25,6 +25,7 @@
     "captureShortcuts": "Raccourcis de capture",
     "captureShortcutsHint": "Utilisez les raccourcis globaux pour capturer. Vous pouvez aussi utiliser le menu de la barre des menus.",
     "captureRegion": "Capturer une région",
+    "captureRepeat": "Répéter la région",
     "captureScreen": "Capturer l'écran",
     "customizeShortcuts": "Personnaliser les raccourcis dans Réglages",
     "loadingCaptures": "Chargement des captures…",
@@ -35,14 +36,15 @@
     "deleteCapture": "Supprimer la capture",
     "openMacosPermissions": "Ouvrir les autorisations macOS",
     "repairPermission": "Réparer l'autorisation",
-    "repairWaiting": "En attente de l'enregistrement de l'écran. Activez Better Screenshoot dans Réglages Système. S'il ne redémarre pas tout seul, redémarrez-le ici.",
-    "restartApp": "Redémarrer Better Screenshoot",
+    "repairWaiting": "En attente de l'enregistrement de l'écran. Activez Zashot dans Réglages Système. S'il ne redémarre pas tout seul, redémarrez-le ici.",
+    "restartApp": "Redémarrer Zashot",
     "devBinary": "Binaire de développement : {path}",
     "count": "Aucune capture | 1 capture | {count} captures",
     "openInEditor": "Ouvrir dans l'éditeur",
     "captureWindow": "Capturer une fenêtre",
     "captureScroll": "Capture défilante",
     "captureGif": "Enregistrer un GIF",
+    "captureText": "Copier le texte",
     "pin": "Épingler à l'écran",
     "searchPlaceholder": "Rechercher par nom, date ou étiquette",
     "favorites": "Favoris",
@@ -97,17 +99,17 @@
     "allowExternalControl": "Autoriser le contrôle externe (Raycast, CLI, schéma URL)",
     "urlSchemeHint": "Schéma URL : {scheme}",
     "systemCaptureModeLegend": "Mode de capture système",
-    "independentModeTitle": "Raccourcis Better Screenshoot",
+    "independentModeTitle": "Raccourcis Zashot",
     "independentModeHint": "macOS conserve {cmd3} et {cmd4}.",
     "replaceModeTitle": "Remplacer les captures système",
-    "replaceModeHint": "Désactive les raccourcis natifs et les réassigne à Better Screenshoot.",
+    "replaceModeHint": "Désactive les raccourcis natifs et les réassigne à Zashot.",
     "activeOnMacos": "Actif sur macOS",
     "restoreSystemCaptures": "Restaurer les captures système",
     "restoreSystemCapturesHint": "Réactive {cmd3} et {cmd4} sur macOS et revient aux raccourcis de l'application.",
     "repairState": "Réparer l'état",
     "repairScreenRecordingDescription": "macOS peut conserver une ancienne autorisation d'enregistrement de l'écran après une mise à jour.",
     "repairScreenRecordingPermission": "Réparer l'autorisation",
-    "repairScreenRecordingConfirm": "Cette action réinitialisera l'autorisation d'enregistrement de l'écran de Better Screenshoot et macOS la redemandera. L'app redémarre dès que vous l'autorisez.",
+    "repairScreenRecordingConfirm": "Cette action réinitialisera l'autorisation d'enregistrement de l'écran de Zashot et macOS la redemandera. L'app redémarre dès que vous l'autorisez.",
     "capturePermissionImpact": {
       "granted": "La capture est disponible.",
       "denied": "L'autorisation d'enregistrement de l'écran est requise pour que les captures fonctionnent.",
@@ -118,6 +120,7 @@
     },
     "hotkeys": {
       "captureArea": "Capturer une région",
+      "captureRepeat": "Répéter la dernière région",
       "captureAreaHint": "Sur macOS, ouvre le sélecteur système natif",
       "captureScreen": "Capturer l'écran",
       "openHistory": "Ouvrir l'historique",
@@ -130,6 +133,7 @@
       "captureWindow": "Capturer une fenêtre",
       "captureScroll": "Capture défilante",
       "captureGif": "Enregistrer un GIF",
+      "captureText": "Copier le texte ou le code QR",
       "needsModifier": "Ajoutez ⌘, ⌃ ou ⌥",
       "alreadyUsed": "Déjà utilisé par « {action} ». Choisissez une autre combinaison.",
       "registrationFailed": "macOS n'a pas accepté ce raccourci. Une autre app l'utilise sans doute. Choisissez une autre combinaison.",
@@ -149,6 +153,12 @@
       "dismissNotification": "Fermer la notification de mise à jour",
       "automatic": "Rechercher les mises à jour automatiquement",
       "automaticDescription": "Interroge GitHub, où sont publiées les nouvelles versions, au démarrage puis une fois par jour.",
+      "whatsNew": {
+        "dialogTitle": "Nouveautés de Zashot {version}",
+        "title": "Nouveautés",
+        "version": "Version {version}",
+        "close": "Continuer"
+      },
       "status": {
         "checking": "Recherche de mises à jour…",
         "downloading": "Téléchargement de la mise à jour…",
@@ -161,16 +171,16 @@
         "installFailed": "Impossible d'installer la mise à jour.",
         "installing": "Copie de vos données et installation…",
         "backupFailed": "La mise à jour n'a pas été installée, car vos données n'ont pas pu être sauvegardées avant. Vérifiez qu'il reste de l'espace sur le disque et réessayez.",
-        "unsafeLocation": "La mise à jour n'a pas été installée, car l'app ne s'exécute pas depuis son emplacement habituel. Déplacez Better Screenshoot dans le dossier Applications, ouvrez l'app depuis ce dossier et réessayez."
+        "unsafeLocation": "La mise à jour n'a pas été installée, car l'app ne s'exécute pas depuis son emplacement habituel. Déplacez Zashot dans le dossier Applications, ouvrez l'app depuis ce dossier et réessayez."
       }
     },
     "pageDescriptions": {
-      "general": "Choisissez l'apparence de Better Screenshoot et sa langue.",
+      "general": "Choisissez l'apparence de Zashot et sa langue.",
       "capture": "Décidez de ce qu'il advient de chaque capture et de son emplacement.",
       "shortcuts": "Modifiez les raccourcis pour capturer depuis n’importe quelle app et ceux de l’éditeur.",
-      "captureMode": "Utilisez Better Screenshoot avec les captures de macOS ou remplacez-les entièrement.",
+      "captureMode": "Utilisez Zashot avec les captures de macOS ou remplacez-les entièrement.",
       "integrations": "Autorisez Raycast, la CLI et d'autres apps à lancer des captures.",
-      "updates": "Gardez Better Screenshoot à jour avec les dernières améliorations."
+      "updates": "Gardez Zashot à jour avec les dernières améliorations."
     },
     "runSetupWizardHint": "Passez en revue les autorisations et préférences étape par étape.",
     "openSetupWizard": "Ouvrir…",
@@ -193,7 +203,15 @@
       "label": "Afficher la capture dans",
       "editor": "Éditeur",
       "thumbnail": "Vignette",
-      "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes."
+      "nothing": "Nulle part",
+      "footer": "La vignette apparaît dans un coin de l’écran sans vous interrompre. Faites-la glisser vers une autre app, ou ignorez-la et elle disparaît après quelques secondes. Avec « Nulle part », elle est seulement copiée et enregistrée, et un court message le confirme. Si les deux options sont désactivées, la vignette apparaît pour ne pas perdre la capture."
+    },
+    "regionSelector": {
+      "title": "Région",
+      "label": "Sélectionner la région avec",
+      "system": "macOS",
+      "app": "Zashot",
+      "footer": "Celui de macOS permet aussi de choisir une fenêtre. Celui de Zashot mémorise la région : « Répéter la dernière région » la capture de nouveau sans sélection."
     },
     "editorShortcuts": {
       "scope": "Raccourcis à afficher",
@@ -210,7 +228,7 @@
   "overlay": {
     "regionSelector": "Sélecteur de région de capture",
     "hint": "Faites glisser pour sélectionner · Échap pour annuler",
-    "hintScroll": "Faites glisser sur la partie de la page qui défile · Échap pour annuler",
+    "hintScroll": "Cliquez sur une fenêtre ou tracez une zone · Échap pour annuler",
     "hintGif": "Faites glisser sur la zone à enregistrer · Échap pour annuler"
   },
   "editor": {
@@ -286,7 +304,7 @@
   },
   "systemScreenshotDialog": {
     "title": "Remplacer les captures système ?",
-    "description": "Better Screenshoot désactivera les raccourcis natifs de macOS et les réassignera à ses propres captures. Nous conserverons une sauvegarde pour les restaurer si vous changez d'avis.",
+    "description": "Zashot désactivera les raccourcis natifs de macOS et les réassignera à ses propres captures. Nous conserverons une sauvegarde pour les restaurer si vous changez d'avis.",
     "willBeDisabled": "Sera désactivé",
     "confirm": "Remplacer les raccourcis système"
   },
@@ -320,15 +338,15 @@
     "openSystemSettingsFailed": "Impossible d'ouvrir les réglages système",
     "repairScreenRecordingPermissionFailed": "Impossible de réinitialiser l'autorisation d'enregistrement de l'écran",
     "displaysDetected": "{count} écran(s) détecté(s).",
-    "macosPermissionRequired": "macOS n'autorise pas la capture d'écran. Allez dans Réglages système → Confidentialité et sécurité → Enregistrement d'écran et activez Better Screenshoot.",
-    "macosPermissionStale": "Better Screenshoot a été mis à jour et macOS n'applique plus son autorisation d'enregistrement de l'écran, même si Réglages Système l'affiche comme activée. Réparez-la pour capturer à nouveau : macOS redemandera l'accès et l'app redémarrera.",
-    "macosPermissionUnknown": "Impossible de confirmer l'autorisation d'enregistrement de l'écran, les captures sont donc suspendues. Si Better Screenshoot est déjà activé dans Réglages Système, redémarrez-le.",
+    "macosPermissionRequired": "macOS n'autorise pas la capture d'écran. Allez dans Réglages système → Confidentialité et sécurité → Enregistrement d'écran et activez Zashot.",
+    "macosPermissionStale": "Zashot a été mis à jour et macOS n'applique plus son autorisation d'enregistrement de l'écran, même si Réglages Système l'affiche comme activée. Réparez-la pour capturer à nouveau : macOS redemandera l'accès et l'app redémarrera.",
+    "macosPermissionUnknown": "Impossible de confirmer l'autorisation d'enregistrement de l'écran, les captures sont donc suspendues. Si Zashot est déjà activé dans Réglages Système, redémarrez-le.",
     "macosDevBinaryHint": " Si vous utilisez `pnpm dev`, autorisez aussi le binaire dans target/debug/better-screenshoot.",
     "systemCapturesRestored": "Captures système restaurées.",
-    "alreadyIndependent": "Les raccourcis Better Screenshoot sont déjà utilisés.",
+    "alreadyIndependent": "Les raccourcis Zashot sont déjà utilisés.",
     "alreadyReplaced": "Les captures système sont déjà remplacées.",
     "independentModeActive": "Mode indépendant actif.",
-    "systemCapturesRestoredFull": "Captures système restaurées. Better Screenshoot utilise ses propres raccourcis.",
+    "systemCapturesRestoredFull": "Captures système restaurées. Zashot utilise ses propres raccourcis.",
     "systemCapturesReplaced": "Captures système remplacées : ⌘⇧3 écran, ⌘⇧4 région.",
     "driftReplaceIndependent": "Les raccourcis macOS sont toujours actifs alors que l'application est en mode remplacement.",
     "driftIndependentReplace": "macOS a désactivé les captures système mais l'application n'est pas en mode remplacement.",
@@ -346,13 +364,13 @@
   },
   "onboarding": {
     "stepWelcome": {
-      "title": "Bienvenue dans Better Screenshoot",
+      "title": "Bienvenue dans Zashot",
       "description": "Configurons tout en quelques étapes.",
       "next": "Démarrer"
     },
     "stepPermission": {
       "title": "Enregistrement d'écran",
-      "description": "Better Screenshoot a besoin de l'autorisation d'enregistrement d'écran pour capturer votre écran.",
+      "description": "Zashot a besoin de l'autorisation d'enregistrement d'écran pour capturer votre écran.",
       "openSettings": "Ouvrir les réglages système",
       "next": "Continuer",
       "waiting": "En attente de l'autorisation…",
@@ -361,8 +379,8 @@
     },
     "stepAutostart": {
       "title": "Lancer au démarrage",
-      "description": "Démarrez Better Screenshoot automatiquement à la connexion pour qu'il soit toujours prêt.",
-      "toggle": "Lancer Better Screenshoot au démarrage",
+      "description": "Démarrez Zashot automatiquement à la connexion pour qu'il soit toujours prêt.",
+      "toggle": "Lancer Zashot au démarrage",
       "next": "Suivant"
     },
     "stepQuickSettings": {
@@ -374,14 +392,14 @@
     },
     "stepDone": {
       "title": "Tout est prêt !",
-      "description": "Better Screenshoot est prêt à l'emploi. Appuyez sur un raccourci global ou utilisez l'icône de la barre des menus pour capturer.",
-      "done": "Commencer à utiliser Better Screenshoot"
+      "description": "Zashot est prêt à l'emploi. Appuyez sur un raccourci global ou utilisez l'icône de la barre des menus pour capturer.",
+      "done": "Commencer à utiliser Zashot"
     },
     "language": "Langue",
     "step": "Étape {current} sur {total}"
   },
   "tray": {
-    "tooltip": "Better Screenshoot"
+    "tooltip": "Zashot"
   },
   "menubar": {
     "recentCaptures": "Captures récentes",
@@ -401,13 +419,22 @@
   "countdown": {
     "waiting": "Capture dans {seconds}"
   },
+  "notice": {
+    "reading": "Lecture du texte…",
+    "text": "Texte copié",
+    "code": "Code QR copié",
+    "nothing": "Aucun texte ici",
+    "captured": "Capture copiée et enregistrée",
+    "copied": "Capture copiée",
+    "saved": "Capture enregistrée"
+  },
   "recorder": {
     "gifReady": "Prêt à enregistrer",
     "start": "Enregistrer",
     "stop": "Arrêter",
     "done": "Terminé",
     "finishing": "Enregistrement…",
-    "scrollHint": "Faites défiler lentement dans le cadre",
+    "scrollHint": "Faites défiler dans le cadre",
     "scrollProgress": "{height} px capturés · continuez",
     "scrollLost": "Trop vite. Remontez un peu"
   },

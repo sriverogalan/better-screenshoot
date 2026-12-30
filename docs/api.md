@@ -1,4 +1,4 @@
-# Better Screenshoot — Integration API
+# Zashot — Integration API
 
 ## URL Scheme
 
@@ -13,6 +13,8 @@ Requires **Allow external control** to be enabled in Settings.
 | `betterscreenshoot://capture-window` | Opens the window picker |
 | `betterscreenshoot://capture-scroll` | Opens the region selector for a scrolling capture |
 | `betterscreenshoot://capture-gif` | Opens the region selector for a GIF recording |
+| `betterscreenshoot://capture-repeat` | Captures the last region again, or opens the region selector if there is none to repeat. Since version 0.13.0 |
+| `betterscreenshoot://capture-text` | Opens the region selector and copies the text or QR code of the region. Since version 0.13.0 |
 | `betterscreenshoot://open-history` | Opens history |
 | `betterscreenshoot://open-settings` | Opens settings |
 

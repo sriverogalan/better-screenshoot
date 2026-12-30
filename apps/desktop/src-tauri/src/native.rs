@@ -203,31 +203,34 @@ mod macos {
             .filter(|number| *number != 0)
     }
 
-    /// Whether the user can see the window now. Tauri also calls a window visible when it is
-    /// on a Space the user is not looking at.
-    pub fn is_on_screen(window: &WebviewWindow) -> bool {
-        if !window.is_visible().unwrap_or(false) {
-            return false;
-        }
+    /// The same, from any thread.
+    pub fn window_number_from_any_thread(window: &WebviewWindow) -> Option<u32> {
         let (sender, receiver) = std::sync::mpsc::channel();
         let target = window.clone();
         // Runs at once when this is already the main thread.
-        let asked = window.run_on_main_thread(move || {
-            let _ = sender.send(window_number(&target));
-        });
-        asked.is_ok()
-            && receiver
-                .recv()
-                .ok()
-                .flatten()
-                .is_some_and(capture_core::window_is_on_screen)
+        window
+            .run_on_main_thread(move || {
+                let _ = sender.send(window_number(&target));
+            })
+            .ok()?;
+        receiver.recv().ok().flatten()
+    }
+
+    /// Whether the user can see the window now. Tauri also calls a window visible when it is
+    /// on a Space the user is not looking at.
+    pub fn is_on_screen(window: &WebviewWindow) -> bool {
+        window.is_visible().unwrap_or(false)
+            && window_number_from_any_thread(window).is_some_and(capture_core::window_is_on_screen)
     }
 
     /// Gives the keyboard back to the app the user was in before ours took it.
     pub fn activate_previous_app(app: &AppHandle) {
-        let Some(pid) = capture_core::frontmost_app_pid() else {
-            return;
-        };
+        if let Some(pid) = capture_core::frontmost_app_pid() {
+            activate_app(app, pid);
+        }
+    }
+
+    pub fn activate_app(app: &AppHandle, pid: u32) {
         let _ = app.run_on_main_thread(move || {
             if let Some(previous) =
                 NSRunningApplication::runningApplicationWithProcessIdentifier(pid as i32)

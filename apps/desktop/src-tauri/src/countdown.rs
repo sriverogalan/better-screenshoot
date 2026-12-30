@@ -42,7 +42,7 @@ pub async fn run_countdown(app: &AppHandle, secs: u32) -> CountdownOutcome {
 
     let url = format!("/countdown?secs={secs}");
     let window = match WebviewWindowBuilder::new(app, COUNTDOWN_LABEL, WebviewUrl::App(url.into()))
-        .title("Better Screenshoot")
+        .title("Zashot")
         .inner_size(132.0, 132.0)
         .decorations(false)
         .transparent(true)

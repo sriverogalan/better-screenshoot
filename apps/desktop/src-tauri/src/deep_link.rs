@@ -65,6 +65,8 @@ fn parse_action(url: &str) -> Option<&str> {
 pub fn dispatch_action(app: &AppHandle, action: &str) {
     match action {
         "capture-area" | "capture-screen" | "capture-window" | "capture-scroll"
+        | "capture-repeat"
+        | "capture-text"
         | "open-history" => {
             handle_hotkey_action(app, action);
         }
@@ -88,7 +90,7 @@ fn notify_external_blocked(app: &AppHandle, locale: &str) {
     let _ = app
         .notification()
         .builder()
-        .title("Better Screenshoot")
+        .title("Zashot")
         .body(body)
         .show();
 }

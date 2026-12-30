@@ -14,8 +14,9 @@ use uuid::Uuid;
 
 use crate::errors::{app_error, AppErrorPayload};
 use crate::shortcuts::setting;
+use crate::notice::{self, Notice};
 use crate::state::{AfterCapture, AppState};
-use crate::{capture_prep, capture_session, clipboard, editor, thumbnail};
+use crate::{capture_prep, capture_session, clipboard, editor, last_region, thumbnail};
 
 const EXPORT_JPEG_QUALITY: u8 = 90;
 /// Working files are kept this long in case something still points at them.
@@ -34,7 +35,7 @@ pub struct SavedCapture {
     pub fresh: bool,
 }
 
-/// A path in the library, `{save_directory}/YYYY-MM-DD/BetterScreenshoot-HHMMSS.{ext}`,
+/// A path in the library, `{save_directory}/YYYY-MM-DD/Zashot-HHMMSS.{ext}`,
 /// that no file uses yet, and the moment it stands for.
 pub(crate) fn library_file_path(
     save_directory: &str,
@@ -53,12 +54,12 @@ fn library_day_dir(save_directory: &str, now: chrono::DateTime<Local>) -> Result
 
 fn unique_path(dir: &Path, now: chrono::DateTime<Local>, extension: &str) -> PathBuf {
     let stamp = now.format("%H%M%S").to_string();
-    let primary = dir.join(format!("BetterScreenshoot-{stamp}.{extension}"));
+    let primary = dir.join(format!("Zashot-{stamp}.{extension}"));
     if !primary.exists() {
         return primary;
     }
     let suffix = &Uuid::new_v4().to_string()[..6];
-    dir.join(format!("BetterScreenshoot-{stamp}-{suffix}.{extension}"))
+    dir.join(format!("Zashot-{stamp}-{suffix}.{extension}"))
 }
 
 /// Working files: captures the user chose not to keep, and pinned images.
@@ -145,7 +146,7 @@ pub(crate) async fn add_to_library(
     Ok(record)
 }
 
-/// Stores a capture according to the settings and shows it: in the editor or as a thumbnail.
+/// Stores a capture according to the settings and shows it where they say.
 ///
 /// With "save captures" on there is one file and one history entry, the one the editor
 /// works on. With it off the capture is a working file until the user saves it.
@@ -203,8 +204,18 @@ pub(crate) async fn finalize_capture(
     Ok(record)
 }
 
-/// Shows a capture where the settings say. `as_asked` is false when copying or saving it
-/// failed: only the editor has room to say so and lets the user save it.
+/// Where a capture is shown. `kept` is false when it is neither in the clipboard nor in the
+/// library: not shown either, it would be lost. `as_asked` is false when copying or saving
+/// it failed: only the editor has room to say so and lets the user save it.
+fn shown_in(after: AfterCapture, kept: bool, as_asked: bool) -> AfterCapture {
+    match after {
+        _ if !as_asked => AfterCapture::Editor,
+        AfterCapture::Nothing if !kept => AfterCapture::Thumbnail,
+        after => after,
+    }
+}
+
+/// Shows a capture where the settings say, as [`shown_in`] decides.
 pub(crate) async fn show_result(
     app: &AppHandle,
     record: &SavedCapture,
@@ -212,11 +223,18 @@ pub(crate) async fn show_result(
     as_asked: bool,
 ) -> Result<(), String> {
     let after = setting(app, |settings| settings.after_capture);
-    if after == AfterCapture::Thumbnail && as_asked {
-        match thumbnail::present(app, record, copied || record.in_library).await {
+    let kept = copied || record.in_library;
+    match shown_in(after, kept, as_asked) {
+        AfterCapture::Nothing => {
+            capture_prep::return_hidden_windows(app);
+            notice::show_after_capture(app, Notice::capture(copied, record.in_library));
+            return Ok(());
+        }
+        AfterCapture::Thumbnail => match thumbnail::present(app, record, kept).await {
             Ok(()) => return Ok(()),
             Err(error) => crate::app_warn!("no thumbnail, opening the editor: {error}"),
-        }
+        },
+        AfterCapture::Editor => {}
     }
     editor::present(app, record)
 }
@@ -248,13 +266,15 @@ pub(crate) fn display_under_cursor(app: &AppHandle) -> Option<DisplayInfo> {
         })
 }
 
-/// The region picked in the overlay: a still on Windows, a recording everywhere.
+/// The region picked in the overlay, for a still or for a recording. With `window_pid` it is
+/// a whole window of that app.
 #[tauri::command]
 pub async fn complete_region_selection(
     app: AppHandle,
     tool: String,
     display_id: u32,
     region: Region,
+    window_pid: Option<u32>,
 ) -> Result<(), String> {
     crate::region_selector::dismiss(&app);
     let kind = match tool.as_str() {
@@ -269,7 +289,7 @@ pub async fn complete_region_selection(
             return Ok(());
         }
     };
-    crate::recorder::record(app, kind, display_id, region).await;
+    crate::recorder::record(app, kind, display_id, region, window_pid).await;
     Ok(())
 }
 
@@ -278,9 +298,26 @@ async fn capture_region(app: AppHandle, display_id: u32, region: Region) -> Resu
     if !session.is_owner() {
         return Err(app_error("captureAlreadyRunning"));
     }
-    crate::region_selector::wait_until_gone(&app).await?;
+    let image = grab_region(&app, display_id, region).await?;
+    // The user opened the library or the settings meanwhile.
+    if !session.is_current() {
+        return Ok(());
+    }
+    if let Ok(displays) = app.state::<AppState>().provider.list_displays() {
+        last_region::remember(&displays, display_id, region);
+    }
+    finalize_capture(&app, image).await.map(|_| ())
+}
+
+/// The pixels of a region, once the selector is out of the picture.
+pub(crate) async fn grab_region(
+    app: &AppHandle,
+    display_id: u32,
+    region: Region,
+) -> Result<CaptureImage, String> {
+    crate::region_selector::wait_until_gone(app).await?;
     let worker = app.clone();
-    let image = tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         worker
             .state::<AppState>()
             .provider
@@ -288,8 +325,7 @@ async fn capture_region(app: AppHandle, display_id: u32, region: Region) -> Resu
             .map_err(|error| error.to_string())
     })
     .await
-    .map_err(|error| error.to_string())??;
-    finalize_capture(&app, image).await.map(|_| ())
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -414,10 +450,7 @@ fn encode_for<'a>(path: &Path, png: &'a [u8]) -> Result<std::borrow::Cow<'a, [u8
 #[tauri::command]
 pub async fn export_edited_image(app: AppHandle, request: Request<'_>) -> Result<bool, String> {
     let png = body_bytes(&request)?;
-    let name = format!(
-        "BetterScreenshoot {}",
-        Local::now().format("%Y-%m-%d %H.%M.%S")
-    );
+    let name = format!("Zashot {}", Local::now().format("%Y-%m-%d %H.%M.%S"));
     let mut dialog = rfd::AsyncFileDialog::new()
         .add_filter("PNG", &["png"])
         .add_filter("JPEG", &["jpg", "jpeg"])
@@ -474,6 +507,16 @@ mod tests {
     }
 
     #[test]
+    fn a_capture_goes_unseen_only_when_it_is_kept_somewhere() {
+        use AfterCapture::{Editor, Nothing, Thumbnail};
+        assert_eq!(shown_in(Nothing, true, true), Nothing);
+        assert_eq!(shown_in(Nothing, false, true), Thumbnail, "it would be lost");
+        assert_eq!(shown_in(Nothing, true, false), Editor, "saving or copying failed");
+        assert_eq!(shown_in(Thumbnail, false, true), Thumbnail);
+        assert_eq!(shown_in(Editor, true, true), Editor);
+    }
+
+    #[test]
     fn library_day_dir_nests_under_date_folder() {
         let root = temp_dir();
         let day = library_day_dir(root.to_str().unwrap(), moment()).unwrap();
@@ -486,7 +529,7 @@ mod tests {
     fn two_captures_in_the_same_second_do_not_collide() {
         let root = temp_dir();
         let first = unique_path(&root, moment(), "png");
-        assert!(first.ends_with("BetterScreenshoot-143052.png"));
+        assert!(first.ends_with("Zashot-143052.png"));
         std::fs::write(&first, b"x").unwrap();
         assert_ne!(first, unique_path(&root, moment(), "png"));
         let _ = std::fs::remove_dir_all(&root);
