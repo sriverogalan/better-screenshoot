@@ -53,7 +53,7 @@ describe("HotkeysSettingsSection", () => {
     await flushPromises();
     const recorders = wrapper.findAll("button[aria-pressed]");
     // Capture GIF gets ⌘⇧X, which belongs to Capture region.
-    const gif = recorders[4]!;
+    const gif = recorders[3]!;
     await gif.trigger("click");
     await gif.trigger("keydown", { key: "x", code: "KeyX", metaKey: true, shiftKey: true });
     await flushPromises();
@@ -83,6 +83,17 @@ describe("HotkeysSettingsSection", () => {
     expect(wrapper.text()).toContain("this key stops working in other apps");
     expect(wrapper.text()).toContain("A");
     expect(savedSettings()).toBeUndefined();
+  });
+
+  it("offers to repeat the last region, off until the user sets a shortcut", async () => {
+    const wrapper = mountSection();
+    await flushPromises();
+    const repeat = wrapper.get('button[aria-label="Repeat last region"]');
+    expect(repeat.text()).toBe("No shortcut");
+    await repeat.trigger("click");
+    await repeat.trigger("keydown", { key: "F6", code: "F6" });
+    await flushPromises();
+    expect(savedSettings()?.hotkeys).toEqual({ ...DEFAULT_HOTKEYS, capture_repeat: "F6" });
   });
 
   it("restores the original shortcuts", async () => {

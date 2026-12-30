@@ -123,7 +123,6 @@ Every capture goes to a folder you choose, sorted by date. Search the history by
 | Action | Shortcut |
 |:--|:--|
 | Capture region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>X</kbd> |
-| Repeat last region | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>R</kbd> |
 | Capture screen | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>S</kbd> |
 | Capture window | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>W</kbd> |
 | Scrolling capture | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>⌥</kbd> <kbd>L</kbd> |

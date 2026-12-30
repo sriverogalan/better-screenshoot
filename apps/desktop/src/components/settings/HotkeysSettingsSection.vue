@@ -28,13 +28,13 @@ const hotkeyFields = computed(() => [
     label: t("settings.hotkeys.captureArea"),
     hint: t("settings.hotkeys.captureAreaHint"),
   },
-  { key: "capture_repeat" as const, label: t("settings.hotkeys.captureRepeat") },
   { key: "capture_screen" as const, label: t("settings.hotkeys.captureScreen") },
   { key: "capture_window" as const, label: t("settings.hotkeys.captureWindow") },
   { key: "capture_scroll" as const, label: t("settings.hotkeys.captureScroll") },
   { key: "capture_gif" as const, label: t("settings.hotkeys.captureGif") },
   { key: "capture_text" as const, label: t("settings.hotkeys.captureText") },
   { key: "open_history" as const, label: t("settings.hotkeys.openHistory") },
+  { key: "capture_repeat" as const, label: t("settings.hotkeys.captureRepeat") },
 ]);
 
 const captureHotkeyKeys: Array<keyof HotkeyConfig> = ["capture_area", "capture_screen"];
