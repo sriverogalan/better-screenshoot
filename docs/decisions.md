@@ -269,3 +269,10 @@ A dated log of the decisions that shape Better Screenshoot. Add new ones at the 
 - **Decision:** The page grows at whichever end the user scrolls to, so a capture can start at the bottom and go up, or in the middle and go both ways. There is no setting for it: the scroll says which way.
 - **Why:** Chats and logs open at the end. The app followed the page up but threw away everything above the first frame, so starting at the bottom captured nothing more, without a word.
 - **Consequences:** On repeated rows a move up can look like one down; then it is taken to go on the way it was going. When a page bounces at an end, macOS shows nothing beyond it for a moment, and those empty rows are left out unless the user stops there. The joining tests run every page up as well as down.
+
+## In a window, the page is what moves as far as the scroll
+
+- **Date:** 2026-12-30. Replaces how "A scrolling capture can start from a window" finds the part that scrolls.
+- **Decision:** What goes exactly as far as the scroll is the page. What stays, or changes some other way all the time, is not, and is cut off: a badge or the section being read in a side panel, a tab that loads, a line count, a minimap, a translucent bar. A panel that goes up with the page before it sticks is kept whole.
+- **Why:** Up to 0.13.2 any change made something part of the page, so one unread badge kept the whole side panel. In 104 drawn windows of 26 kinds, 36 were cut right before and 101 now. It was also tried on public websites, and on TextEdit, Preview, System Settings, Font Book, Tips, VS Code and Brave.
+- **Consequences:** When it is not clear, it is kept, because cutting text is worse. So a minimap may stay in a very short scroll, and so may a live chat beside the page that moves when the page does. Between a panel without a border and the page, some empty paper is left.
