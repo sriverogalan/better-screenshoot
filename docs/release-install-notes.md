@@ -6,7 +6,7 @@ This build is **not** signed with an Apple Developer certificate. Install via Ho
 
 **Updating?** If macOS stops applying the Screen Recording permission, Zashot tells you when it opens. Press **Repair permission** and allow it again.
 
-**Was it called Better Screenshoot?** Yes, it is the same app, with your history and settings. The first time it opens, Zashot moves the old **Better Screenshoot** in **Applications** to the Trash. With Homebrew, `brew upgrade` replaces it.
+**Was it called Better Screenshoot?** Yes, it is the same app, with your history and settings. The first time it opens, Zashot moves the old **Better Screenshoot** in **Applications** to the Trash. If you update from the app, it only changes its name.
 
 ### Option 1: Homebrew (recommended)
 
@@ -33,7 +33,7 @@ Allow **Screen Recording** when prompted.
 
 **¿Actualizas?** Si macOS deja de aplicar el permiso de Grabación de pantalla, Zashot te avisa al abrirse. Pulsa **Reparar permiso** y vuelve a permitirlo.
 
-**¿Antes se llamaba Better Screenshoot?** Sí, es la misma app, con tu historial y tus ajustes. La primera vez que se abre, Zashot mueve a la Papelera el **Better Screenshoot** antiguo de **Aplicaciones**. Con Homebrew, `brew upgrade` lo sustituye.
+**¿Antes se llamaba Better Screenshoot?** Sí, es la misma app, con tu historial y tus ajustes. La primera vez que se abre, Zashot mueve a la Papelera el **Better Screenshoot** antiguo de **Aplicaciones**. Si actualizas desde la app, solo cambia de nombre.
 
 **Opción 1 — Homebrew (recomendado):**
 
